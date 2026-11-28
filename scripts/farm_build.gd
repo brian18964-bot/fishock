@@ -66,6 +66,26 @@ const MUD_WALL_HIGH := 1.05
 const MUD_WALL_THICK := 0.45
 const MUD_WALL_SPAN := 1.6
 const MUD_WALL := Color(0.55, 0.42, 0.29)
+## User request (the walls with a purpose - the Japanese shrine's precinct and rice fields): the stone
+## fence's height, how far apart its posts, its rails' heights (m) and its granite; a rice rack's length,
+## height (m), how far apart its sheaves, its poles' wood and the straw; a scarecrow's coat and head
+## cloth; a field's ridges' height, width, how long a piece (m) and their grassy earth - all mine.
+const TAMAGAKI_HIGH := 0.9
+const TAMAGAKI_POST := 1.2
+const TAMAGAKI_RAILS := [0.72, 0.3]
+const TAMAGAKI_STONE := Color(0.56, 0.55, 0.51)
+const RACK_LONG := 4.2
+const RACK_HIGH := 1.55
+const RACK_SHEAF := 0.17
+const RACK_WOOD := Color(0.36, 0.28, 0.18)
+const RACK_STRAW := Color(0.66, 0.54, 0.3)
+const RACK_EARS := Color(0.5, 0.38, 0.17)
+const SCARECROW_COAT := Color(0.24, 0.29, 0.4)
+const SCARECROW_CLOTH := Color(0.74, 0.7, 0.6)
+const RIDGE_HIGH := 0.1
+const RIDGE_WIDE := 0.45
+const RIDGE_SPAN := 1.5
+const RIDGE_EARTH := Color(0.3, 0.3, 0.17)
 ## (a round bale: its radius and length, m; its straw)
 const BALE_R := 0.72
 const BALE_LONG := 1.25
@@ -177,6 +197,10 @@ static func props(holder: Node3D, list: Array, land_y: Callable) -> void:
 		var node := Node3D.new()
 		if sp.kind == "bale":
 			node.add_child(_bale(rng))
+		elif sp.kind == "hazakake":
+			node.add_child(_rack(rng))
+		elif sp.kind == "scarecrow":
+			node.add_child(_scarecrow(rng))
 		elif sp.model != "" or MODELS.has(sp.kind):
 			# (its theme's model for it, or its kind's)
 			var name := sp.model
@@ -337,6 +361,8 @@ static func fences(holder: Node3D, list: Array, land_y: Callable) -> void:
 				_tile_wall(st, a, b, land_y, rng)
 			"mud_wall":
 				_mud_wall(st, a, b, land_y, rng)
+			"tamagaki":
+				_tamagaki(st, a, b, land_y, rng)
 			_:
 				_wood_fence(st, a, b, land_y, rng)
 		if fence.style == "hedge":
@@ -485,6 +511,148 @@ static func _mud_wall(st: SurfaceTool, a: Vector2, b: Vector2, land_y: Callable,
 		cap.a = 1.0
 		_slab(st, mid + Vector3(0.0, high + 0.05, 0.0), along, Vector3(span + 0.02, 0.1, MUD_WALL_THICK * 0.85), cap, rng, 1.1)
 		_slab(st, mid + Vector3(0.0, high + 0.13, 0.0), along, Vector3(span, 0.07, MUD_WALL_THICK * 0.55), cap, rng, 1.15)
+
+
+## User request (the walls with a purpose - a shrine's precinct): its low stone fence (玉垣) - square
+## granite posts with a pointed top every TAMAGAKI_POST m, two stone rails between them.
+static func _tamagaki(st: SurfaceTool, a: Vector2, b: Vector2, land_y: Callable, rng: RandomNumberGenerator) -> void:
+	var length := a.distance_to(b) / PX
+	var dir2 := (b - a).normalized()
+	var along := Vector3(dir2.x, 0.0, dir2.y)
+	var posts := maxi(1, ceili(length / TAMAGAKI_POST))
+	for i in posts + 1:
+		var at := _along(a, b, float(i) / float(posts), land_y)
+		var stone := _shade(TAMAGAKI_STONE, rng, 0.88, 1.08)
+		_slab(st, at + Vector3(0.0, TAMAGAKI_HIGH * 0.5, 0.0), along, Vector3(0.2, TAMAGAKI_HIGH, 0.2), stone, rng, 1.06)
+		# (its top a low point)
+		var top := at + Vector3(0.0, TAMAGAKI_HIGH, 0.0)
+		var across := along.cross(Vector3.UP).normalized()
+		var tip := top + Vector3(0.0, 0.1, 0.0)
+		var c := [top + (along + across) * 0.1, top + (along - across) * 0.1, top + (-along - across) * 0.1, top + (-along + across) * 0.1]
+		for k in 4:
+			var p0: Vector3 = c[k]
+			var p1: Vector3 = c[(k + 1) % 4]
+			_tri(st, p0, p1, tip, ((p0 + p1) * 0.5 - top).normalized() + Vector3.UP, stone * 1.05)
+	for i in posts:
+		var p0 := _along(a, b, float(i) / float(posts), land_y)
+		var p1 := _along(a, b, float(i + 1) / float(posts), land_y)
+		for h: float in TAMAGAKI_RAILS:
+			var mid := (p0 + p1) * 0.5 + Vector3(0.0, h, 0.0)
+			_slab(st, mid, along, Vector3(p0.distance_to(p1), 0.1, 0.12), _shade(TAMAGAKI_STONE, rng, 0.85, 1.0), rng, 1.08)
+
+
+## User request (the walls with a purpose - the Japanese rice fields): a rack the cut rice hangs on to
+## dry (はざ掛け) - our own: at each end a pair of poles crossed into an A, two poles laid along between
+## them, sheaves of rice straddling them all along, hanging down either side. Along its length (x).
+static func _rack(rng: RandomNumberGenerator) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := RACK_LONG * 0.5
+	for x: float in [-half, half]:
+		for z: float in [-0.42, 0.42]:
+			_beam(st, Vector3(x, 0.0, z), Vector3(x, RACK_HIGH + 0.18, -z * 0.15), 0.035, _shade(RACK_WOOD, rng, 0.85, 1.1))
+	for h: float in [RACK_HIGH, RACK_HIGH * 0.62]:
+		_beam(st, Vector3(-half - 0.25, h, 0.0), Vector3(half + 0.25, h, 0.0), 0.03, _shade(RACK_WOOD, rng, 0.8, 1.0))
+		# (the sheaves, close along the pole - the lower pole's not quite full)
+		var x := -half + 0.1
+		while x < half - 0.05:
+			if h < RACK_HIGH and rng.randf() < 0.25:
+				x += RACK_SHEAF
+				continue
+			# (a sheaf over the pole: its straw down either side, splaying, the heavy ears of rice at its
+			# ends - darker, thicker, hanging every which way a little)
+			var straw := _shade(RACK_STRAW, rng, 0.8, 1.12)
+			var ears := _shade(RACK_EARS, rng, 0.85, 1.1)
+			var hang := rng.randf_range(0.5, 0.66)
+			for s: float in [-1.0, 1.0]:
+				var top := Vector3(x, h + 0.03, s * 0.02)
+				var knee := Vector3(x + rng.randf_range(-0.03, 0.03), h - hang * 0.55, s * rng.randf_range(0.1, 0.14))
+				var end := knee + Vector3(rng.randf_range(-0.05, 0.05), -hang * 0.45, s * rng.randf_range(0.04, 0.1))
+				_beam(st, top, knee, 0.05, straw)
+				_beam(st, knee, end, rng.randf_range(0.06, 0.08), ears)
+			x += RACK_SHEAF * rng.randf_range(0.85, 1.1)
+	var mi := MeshInstance3D.new()
+	mi.name = "Rack"
+	mi.mesh = st.commit()
+	mi.material_override = _wood_mat
+	return mi
+
+
+## User request (the walls with a purpose - the rice fields): a scarecrow - our own: a post, a pole
+## across for its arms with straw at their ends, a faded indigo work coat, a cloth head under a straw
+## hat (笠), leaning a little.
+static func _scarecrow(rng: RandomNumberGenerator) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood := _shade(RACK_WOOD, rng, 0.85, 1.05)
+	_beam(st, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 1.7, 0.0), 0.04, wood)
+	_beam(st, Vector3(-0.62, 1.3, 0.0), Vector3(0.62, 1.32, 0.0), 0.028, wood)
+	var coat := _shade(SCARECROW_COAT, rng, 0.85, 1.1)
+	_slab(st, Vector3(0.0, 1.05, 0.0), Vector3.RIGHT, Vector3(0.44, 0.58, 0.14), coat, rng, 1.05)
+	_slab(st, Vector3(0.0, 1.3, 0.0), Vector3.RIGHT, Vector3(0.9, 0.12, 0.12), coat * 0.92, rng, 1.05)
+	for s: float in [-1.0, 1.0]:
+		for k in 3:
+			_beam(st, Vector3(s * 0.48, 1.3, 0.0), Vector3(s * (0.62 + rng.randf_range(0.0, 0.08)), 1.3 - rng.randf_range(0.12, 0.22),
+				rng.randf_range(-0.06, 0.06)), 0.018, _shade(RACK_STRAW, rng, 0.85, 1.1))
+	for k in 5:
+		_beam(st, Vector3(rng.randf_range(-0.16, 0.16), 0.78, 0.0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.55, 0.65),
+			rng.randf_range(-0.05, 0.05)), 0.02, _shade(RACK_STRAW, rng, 0.85, 1.1))
+	_slab(st, Vector3(0.0, 1.56, 0.0), Vector3.RIGHT, Vector3(0.24, 0.24, 0.22), _shade(SCARECROW_CLOTH, rng, 0.9, 1.05), rng, 1.05)
+	# (the hat: a shallow cone of straw)
+	var hat := _shade(RACK_STRAW, rng, 0.9, 1.1)
+	var rim := 1.66
+	var tip := Vector3(0.0, rim + 0.16, 0.0)
+	var n := 12
+	for k in n:
+		var a0 := TAU * k / n
+		var a1 := TAU * (k + 1) / n
+		var p0 := Vector3(cos(a0) * 0.34, rim, sin(a0) * 0.34)
+		var p1 := Vector3(cos(a1) * 0.34, rim, sin(a1) * 0.34)
+		var up := ((p0 + p1) * 0.5 - Vector3(0.0, rim, 0.0)).normalized() * 0.4 + Vector3.UP
+		_tri(st, p0, p1, tip, up.normalized(), hat)
+		_tri(st, p0, tip, p1, -up.normalized(), hat * 0.7)
+	var mi := MeshInstance3D.new()
+	mi.name = "Scarecrow"
+	mi.mesh = st.commit()
+	mi.material_override = _wood_mat
+	mi.rotation = Vector3(rng.randf_range(-0.06, 0.06), 0.0, rng.randf_range(-0.07, 0.07))
+	return mi
+
+
+## User request (the walls with a purpose - the rice fields): the low earth ridges (畦) round each field
+## after the rice harvest (FarmField.ridged) - a grassy bank a little raised, walked over - one mesh.
+static func ridges(holder: Node3D, list: Array, land_y: Callable) -> void:
+	_materials()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	for f in list:
+		var field := f as FarmField
+		if not field.ridged:
+			continue
+		any = true
+		var rng := RandomNumberGenerator.new()
+		rng.seed = field.seed_value + 7
+		var r := field.rect
+		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+		for k in 4:
+			var a: Vector2 = corners[k]
+			var b: Vector2 = corners[(k + 1) % 4]
+			var dir2 := (b - a).normalized()
+			var along := Vector3(dir2.x, 0.0, dir2.y)
+			var spans := maxi(1, ceili(a.distance_to(b) / PX / RIDGE_SPAN))
+			for i in spans:
+				var p0 := _along(a, b, float(i) / float(spans), land_y)
+				var p1 := _along(a, b, float(i + 1) / float(spans), land_y)
+				var mid := (p0 + p1) * 0.5 + Vector3(0.0, RIDGE_HIGH * 0.5, 0.0)
+				_slab(st, mid, along, Vector3(p0.distance_to(p1) + 0.02, RIDGE_HIGH, RIDGE_WIDE), _shade(RIDGE_EARTH, rng, 0.88, 1.08), rng, 1.25)
+	if not any:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Ridges"
+	mi.mesh = st.commit()
+	mi.material_override = CityBuild.vcol_material(0.95)
+	holder.add_child(mi)
 
 
 ## A hedge (the English village's): lumps of clipped green along it, each its own size and shade,

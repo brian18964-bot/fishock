@@ -12,6 +12,9 @@ const CROPS := ["plough", "stubble", "pumpkin", "greens", "pasture"]
 var rect := Rect2()
 var crop := "plough"
 var seed_value := 0
+## User request (the walls with a purpose - the Japanese rice fields): bounded by low earth ridges (畦)
+## round it (FarmBuild.ridges) - walked over.
+var ridged := false
 
 
 func _ready() -> void:

@@ -362,8 +362,10 @@ const THEMES := {
 		"trees": 16, "rocks": 3, "bushes": 4, "ground": 0,
 		"tree_families": {"pine": 1.0},
 		"rock_pool": [0, 1, 2],
-		"farm": {"steads": 3, "landmark": "jp_house_2", "houses": ["jp_house_1"], "barns": ["jp_shrine", "jp_house_1", "jp_shed"],
-			"extras": ["jp_gate", "jp_ema_1", "jp_shrine", "jp_shed"], "extra": Vector2i(0, 2),
+		# (user request "繼續完成" - the walls with a purpose: the small shrine only in its precinct now, not
+		# as a farm's outbuilding)
+		"farm": {"steads": 3, "landmark": "jp_house_2", "houses": ["jp_house_1"], "barns": ["jp_house_1", "jp_shed"],
+			"extras": ["jp_gate", "jp_ema_1", "jp_shed"], "extra": Vector2i(0, 2),
 			"scale": Vector2(0.85, 1.0), "yard": 150.0, "water_gap": 70.0,
 			"fields": 3, "field_min": Vector2(300, 220), "field_max": Vector2(620, 420),
 			# User report ("菜園只應該出現在鄉村或是中式地圖"): no vegetable plots here - its rice fields
@@ -372,7 +374,18 @@ const THEMES := {
 			# bamboo fence kept the deer off the vegetable plots, and with the plots gone it walled in bare
 			# stubble for nothing (a rice field's bounded by its ridges, not fenced).
 			"crops": {"stubble": 1.0, "plough": 0.6}, "fenced": 0.0, "fences": {"bamboo": 1.0},
-			"gate": Vector2(80, 120), "bales": Vector2i(0, 0)},
+			"gate": Vector2(80, 120), "bales": Vector2i(0, 0),
+			# User request (the walls with a purpose, "繼續完成"): (a) the shrine's precinct - its shrine at
+			# the back, a low stone fence (玉垣) round it, its front open toward the camp with the torii
+			# standing in the opening, a pair of stone lanterns either side of the way in, the basin to
+			# wash at by the entrance, the votive plaques' stand; (b) each house's own yard closed in by a
+			# bamboo fence or a clipped hedge, open where its track goes out; (c) the rice fields after the
+			# harvest bounded by their ridges (畦), the rice hung to dry on racks (はざ掛け), now and then
+			# a scarecrow - our own shapes (FarmBuild). All mine for now.
+			"precinct": {"shrine": "jp_shrine", "size": Vector2(380, 320), "fence": "tamagaki", "opening": 170.0,
+				"torii": "jp_torii", "lanterns": ["jp_toro", "jp_toro_moss"], "basin": "jp_basin", "ema": "jp_ema_2"},
+			"yard_fence": {"styles": {"bamboo": 0.6, "hedge": 0.4}, "margin": 46.0, "gate": 100.0},
+			"paddy": {"racks": Vector2i(1, 2), "scarecrow": 0.5}},
 		"yard": {"lit_most": 4, "things": [
 			{"kind": "torii", "models": ["jp_torii"], "count": 2, "where": "across", "size": Vector2(10, 155)},
 			# (user request, "補強日式": the user's mossy stone lanterns among the shrine set's - tools/
@@ -1858,6 +1871,10 @@ func _place_farms() -> void:
 	var steads := maxi(1, roundi(float(spec.steads) * share))
 	var fields := maxi(1, roundi(float(spec.fields) * share))
 	var farms := 0
+	# (the shrine's precinct before all else - 10-1 is "神社池", and on a small map beside its river the
+	# big hall left it no room)
+	if spec.has("precinct"):
+		_shrine_precinct(spec)
 	if spec.has("landmark"):
 		# (the village's landmark first - the English chapel, the Japanese hall - on its own, where it fits)
 		var mark := spec.duplicate()
@@ -1865,7 +1882,7 @@ func _place_farms() -> void:
 		mark.extra = Vector2i(0, 0)
 		var yard := _farmstead(mark, false)
 		if yard != Vector2.INF:
-			_farm_track(yard, TRACK_HALF * 2.0)
+			_farm_track_fenced(yard, spec)
 	for i in maxi(steads, fields):
 		if i < steads:
 			var yard := _farmstead(spec, true)
@@ -1875,7 +1892,7 @@ func _place_farms() -> void:
 				alone.scale = Vector2((spec.scale as Vector2).x * 0.85, (spec.scale as Vector2).x)
 				yard = _farmstead(alone, false)
 			if yard != Vector2.INF:
-				_farm_track(yard, TRACK_HALF * 2.0)
+				_farm_track_fenced(yard, spec)
 				farms += 1
 		if i < fields:
 			_farm_field(spec, ceili(float(fields) * FIELD_LEAST))
@@ -1933,26 +1950,42 @@ func _farmstead(spec: Dictionary, with_barn: bool) -> Vector2:
 					placed.append(got)
 					break
 		for entry in placed:
-			var rect: Rect2 = entry.rect
-			var ruin := Ruin.new()
-			ruin.name = "Ruin%d" % _ruins.size()
-			ruin.kind = "model"
-			ruin.model = entry.model
-			ruin.model_yaw = entry.yaw
-			ruin.model_scale = entry.scale
-			ruin.storeys = 1
-			ruin.size = rect.size
-			ruin.position = rect.get_center()
-			ruin.seed_value = randi()
-			for circle in ruin.footprint_circles():
-				_taken.append([circle[0], circle[1], circle[1], true])
-			_ruins.append(rect)
-			get_parent().add_child.call_deferred(ruin)
+			_add_model_ruin(entry.rect, entry.model, entry.yaw, entry.scale)
 		# (the yard itself kept open)
 		_taken.append([c, yard_w * 0.4, 0.0])
 		_yards.append(c)
+		_last_stead = placed.map(func(entry): return entry.rect)
 		return c
 	return Vector2.INF
+
+
+## (a building of ours at `rect` - one of the user's models, `name`, turned `yaw`, scaled `k`; its ground
+## kept)
+func _add_model_ruin(rect: Rect2, name: String, yaw: float, k: float) -> void:
+	var ruin := Ruin.new()
+	ruin.name = "Ruin%d" % _ruins.size()
+	ruin.kind = "model"
+	ruin.model = name
+	ruin.model_yaw = yaw
+	ruin.model_scale = k
+	ruin.storeys = 1
+	ruin.size = rect.size
+	ruin.position = rect.get_center()
+	ruin.seed_value = randi()
+	for circle in ruin.footprint_circles():
+		_taken.append([circle[0], circle[1], circle[1], true])
+	_ruins.append(rect)
+	get_parent().add_child.call_deferred(ruin)
+
+
+## A farm's track out to the map's edge (_farm_track) and, where its style closes its yards in
+## ("yard_fence"), the fence round the yard and its buildings (_last_stead) - open where the track
+## goes out, or toward the camp if it found no way out.
+func _farm_track_fenced(yard: Vector2, spec: Dictionary) -> void:
+	var tracks := farm_tracks.size()
+	_farm_track(yard, TRACK_HALF * 2.0)
+	if spec.has("yard_fence"):
+		_fence_yard(yard, _last_stead, spec.yard_fence, farm_tracks.size() > tracks)
 
 
 ## A farm building (`name`, scaled within `scale`, a quarter turn either way) by the yard: out along
@@ -2088,6 +2121,18 @@ func _farm_field(spec: Dictionary, at_least := 1) -> void:
 		get_parent().add_child.call_deferred(field)
 		if randf() < float(spec.fenced):
 			_fence_field(rect, spec.gate, _weighted(spec.get("fences", {"wood": 1.0})))
+		# User request (the walls with a purpose - (c) the rice fields): a field after the rice harvest
+		# bounded by its ridges (FarmField.ridged - FarmBuild.ridges), its rice hung to dry on racks along
+		# it and now and then a scarecrow standing in it
+		if field.crop == "stubble" and spec.has("paddy"):
+			field.ridged = true
+			var paddy: Dictionary = spec.paddy
+			var long := 0.0 if rect.size.x >= rect.size.y else PI * 0.5
+			var racks: Vector2i = paddy.racks
+			for _r in randi_range(racks.x, racks.y):
+				_field_thing("hazakake", rect, long)
+			if randf() < float(paddy.scarecrow):
+				_field_thing("scarecrow", rect, randf() * TAU)
 		if field.crop == "stubble":
 			var bales: Vector2i = spec.bales
 			for _b in randi_range(bales.x, bales.y):
@@ -2131,6 +2176,182 @@ func _field_clear(rect: Rect2, gap: float) -> bool:
 	return true
 
 
+## User request ("你可以設計圍牆，但是你要有目的…繼續完成"): (a) the shrine's precinct (theme farm
+## "precinct"): a rectangle of ground clear of everything, its front toward the camp - the way the
+## traveller comes - its shrine at the back facing the opening, the low stone fence round it, the torii
+## in the opening, a pair of stone lanterns either side of the way in, the basin by the entrance and the
+## votive plaques' stand beside the shrine. None if no room.
+func _shrine_precinct(spec: Dictionary) -> void:
+	# (a smaller one where its full size finds no room)
+	for k: float in PRECINCT_SIZES:
+		if _precinct_at(spec, (spec.precinct.size as Vector2) * k):
+			return
+
+
+func _precinct_at(spec: Dictionary, size: Vector2) -> bool:
+	var p: Dictionary = spec.precinct
+	var gap := float(spec.water_gap)
+	var inset := size * 0.5 + Vector2.ONE * (PROP_MARGIN + 30.0)
+	if inset.x * 2.0 >= Player.WORLD_WIDTH or inset.y * 2.0 >= Player.WORLD_HEIGHT:
+		return false
+	for _try in PRECINCT_TRIES:
+		var c := Vector2(randf_range(inset.x, Player.WORLD_WIDTH - inset.x), randf_range(inset.y, Player.WORLD_HEIGHT - inset.y))
+		var to := SPAWN_POS - c
+		var front := Vector2(signf(to.x), 0.0) if absf(to.x) > absf(to.y) else Vector2(0.0, signf(to.y))
+		var side := Vector2(-front.y, front.x)
+		var deep := absf(front.x) * size.x + absf(front.y) * size.y
+		var wide := absf(side.x) * size.x + absf(side.y) * size.y
+		var rect := Rect2(c - size * 0.5, size)
+		# (room round it, and in front of its opening to come in by)
+		var door := c + front * deep * 0.5
+		var porch := Rect2(door + front * 50.0 - Vector2.ONE * 60.0, Vector2.ONE * 120.0)
+		if not _field_clear(rect.grow(20.0), gap) or not _ruin_clear(rect.grow(20.0), gap) or not _ruin_clear(porch, gap):
+			continue
+		# (the stone fence first - its sides, the front open in the middle)
+		var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+		for k in 4:
+			var a: Vector2 = corners[k]
+			var b: Vector2 = corners[(k + 1) % 4]
+			var mid := (a + b) * 0.5
+			var opening := (mid - c).normalized().dot(front) > 0.9
+			_fence_line(a, b, str(p.fence), a.distance_to(b) * 0.5 if opening else -1.0, float(p.opening))
+		# (the shrine at the back, facing the opening)
+		var name := str(p.shrine)
+		var yaw := atan2(front.x, front.y)
+		var foot := Ruin.model_footprint(name, yaw, 1.0)
+		var at := c - front * (deep * 0.5 - (absf(front.x) * foot.x + absf(front.y) * foot.y) * 0.5 - 50.0)
+		_add_model_ruin(Rect2(at - foot * 0.5, foot), name, yaw, 1.0)
+		# (the torii astride the opening, its posts either side of the way in)
+		_put_prop("torii", str(p.torii), door + front * 14.0, side.angle(), Vector2(10.0, 155.0))
+		var lanterns: Array = p.lanterns
+		for s: float in [-1.0, 1.0]:
+			_put_prop("lantern", str(lanterns.pick_random()), c + front * deep * 0.2 + side * s * 72.0, side.angle(), Vector2(13.0, 0.0))
+		_put_prop("basin", str(p.basin), c + front * deep * 0.3 - side * wide * 0.32, side.angle(), Vector2(11.0, 0.0))
+		_put_prop("ema", str(p.ema), at + side * wide * 0.3, side.angle(), Vector2(20.0, 57.0))
+		precinct = rect
+		return true
+	return false
+
+
+## (one of the yard's things put where it's been made room for - no checks; its ground kept)
+func _put_prop(kind: String, model: String, at: Vector2, yaw: float, size: Vector2) -> StreetProp:
+	var prop := StreetProp.new()
+	prop.name = "StreetProp%d" % _farm_props
+	_farm_props += 1
+	prop.kind = kind
+	prop.model = model
+	prop.size = size
+	prop.yaw = yaw
+	prop.position = at
+	prop.seed_value = randi()
+	if size.y > 0.0:
+		var along := Vector2(cos(yaw), sin(yaw)) * (size.y * 0.5 - size.x)
+		_taken.append([at + along, size.x, 0.0])
+		_taken.append([at - along, size.x, 0.0])
+	else:
+		_taken.append([at, size.x, 0.0])
+	get_parent().add_child.call_deferred(prop)
+	return prop
+
+
+## User request (the walls with a purpose): (b) a house's own yard closed in - a fence round its yard
+## and buildings (`rects`), "margin" px out from them, of one of "styles"; open where the farm's track
+## goes out through it (the fence leaves the track be), or (`has_track` false) in the middle of the side
+## toward the camp.
+func _fence_yard(yard: Vector2, rects: Array, spec: Dictionary, has_track: bool) -> void:
+	var box := Rect2(yard, Vector2.ZERO)
+	for r: Rect2 in rects:
+		box = box.merge(r)
+	box = box.grow(float(spec.margin))
+	var style := _weighted(spec.styles)
+	var c := box.get_center()
+	var to := SPAWN_POS - c
+	var front := Vector2(signf(to.x), 0.0) if absf(to.x) > absf(to.y) else Vector2(0.0, signf(to.y))
+	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+	for k in 4:
+		var a: Vector2 = corners[k]
+		var b: Vector2 = corners[(k + 1) % 4]
+		var opening := not has_track and (((a + b) * 0.5 - c).normalized().dot(front) > 0.9)
+		_fence_line(a, b, style, a.distance_to(b) * 0.5 if opening else -1.0, float(spec.gate))
+
+
+## A fence along `a`-`b` of `style`, in runs where it can stand (_fence_spot_ok - so it stops short of a
+## track, the water, a building, a field) and, `open_at` px along it (when >= 0), open `open_w` px wide.
+func _fence_line(a: Vector2, b: Vector2, style: String, open_at := -1.0, open_w := 0.0) -> void:
+	var length := a.distance_to(b)
+	if length < 1.0:
+		return
+	var thick := Fence.thick_of(style)
+	var steps := maxi(1, ceili(length / FENCE_PROBE))
+	var start := -1.0
+	var last := 0.0
+	for i in steps + 1:
+		var t := length * float(i) / float(steps)
+		var ok := _fence_spot_ok(a.lerp(b, t / length), thick)
+		if open_at >= 0.0 and absf(t - open_at) < open_w * 0.5:
+			ok = false
+		if ok:
+			if start < 0.0:
+				start = t
+			last = t
+		if (not ok or i == steps) and start >= 0.0:
+			if last - start >= FENCE_LEAST:
+				_lay_fence(a.lerp(b, start / length), a.lerp(b, last / length), style)
+			start = -1.0
+
+
+## (one of a field's own things - a rice rack, a scarecrow - somewhere inside `rect`, turned `yaw`)
+func _field_thing(kind: String, rect: Rect2, yaw: float) -> void:
+	var reach := StreetProp.reach_of(kind)
+	var inner := rect.grow(-reach - 20.0)
+	if inner.size.x <= 0.0 or inner.size.y <= 0.0:
+		return
+	for _t in 12:
+		var at := inner.position + Vector2(randf() * inner.size.x, randf() * inner.size.y)
+		if _fits_street(at, reach + 12.0) and _add_farm_prop({"kind": kind}, at, yaw) != null:
+			return
+
+
+## (whether a stretch of fence `thick` px thick can stand at `p`: on the map, off the camp, the water, the
+## tracks, the buildings, the fields, the walkways and what's placed)
+func _fence_spot_ok(p: Vector2, thick: float) -> bool:
+	if p.x < PROP_MARGIN or p.y < PROP_MARGIN or p.x > Player.WORLD_WIDTH - PROP_MARGIN or p.y > Player.WORLD_HEIGHT - PROP_MARGIN:
+		return false
+	if p.distance_to(SPAWN_POS) < SPAWN_CLEAR_RADIUS or _in_any_water(p) or _shore_distance(p) < 24.0:
+		return false
+	if _on_track(p, thick * 0.5 + 14.0) or _in_ruin(p, thick * 0.5 + 8.0):
+		return false
+	for f in _fields:
+		if _rect_distance(f, p) < thick + 10.0:
+			return false
+	for w in _walk_rects:
+		if w.grow(thick + 20.0).has_point(p):
+			return false
+	for e in _entrances:
+		if p.distance_to(e) < ENTRANCE_CLEARANCE:
+			return false
+	for t in _taken:
+		if p.distance_to(t[0]) < float(t[1]) + thick * 0.5 + 6.0:
+			return false
+	return true
+
+
+## (a run of fence from `p0` to `p1` of `style`; its ground kept)
+func _lay_fence(p0: Vector2, p1: Vector2, style: String) -> void:
+	var fence := Fence.new()
+	fence.name = "Fence%d" % _fence_count
+	_fence_count += 1
+	fence.position = (p0 + p1) * 0.5
+	fence.half = p0.distance_to(p1) * 0.5
+	fence.yaw = (p1 - p0).angle()
+	fence.style = style
+	fence.seed_value = randi()
+	get_parent().add_child.call_deferred(fence)
+	var steps := maxi(1, ceili(p0.distance_to(p1) / 40.0))
+	for i in steps + 1:
+		_taken.append([p0.lerp(p1, float(i) / float(steps)), Fence.thick_of(style), 0.0])
+
+
 ## The fence round a field (of `style` - Fence.STYLES): along each side but now and then one, with a
 ## gap (`gate` px wide, somewhere along it) to walk through; runs too short left out.
 func _fence_field(rect: Rect2, gate: Vector2, style: String) -> void:
@@ -2148,20 +2369,7 @@ func _fence_field(rect: Rect2, gate: Vector2, style: String) -> void:
 			var r1: float = run[1]
 			if r1 - r0 < FENCE_LEAST:
 				continue
-			var p0 := a.lerp(b, r0 / length)
-			var p1 := a.lerp(b, r1 / length)
-			var fence := Fence.new()
-			fence.name = "Fence%d" % _fence_count
-			_fence_count += 1
-			fence.position = (p0 + p1) * 0.5
-			fence.half = (r1 - r0) * 0.5
-			fence.yaw = (p1 - p0).angle()
-			fence.style = style
-			fence.seed_value = randi()
-			get_parent().add_child.call_deferred(fence)
-			var steps := maxi(1, ceili((r1 - r0) / 40.0))
-			for i in steps + 1:
-				_taken.append([p0.lerp(p1, float(i) / float(steps)), Fence.thick_of(style), 0.0])
+			_lay_fence(a.lerp(b, r0 / length), a.lerp(b, r1 / length), style)
 
 
 ## What stands about the farms (`theme` "yard" - its "things", each a StreetProp `kind` with its
@@ -2289,7 +2497,7 @@ func _add_farm_prop(thing: Dictionary, at: Vector2, yaw: float, where := "") -> 
 	# hanging lanterns, a gate's top beam out past its posts - not just its foot (what grows aside: its
 	# leaves may meet, its stems kept apart).
 	var drawn := _model_reach(model) if not kind in FarmBuild.GROWN else 0.0
-	if kind != "bale":
+	if not kind in FIELD_THINGS:
 		if where == "across":
 			# (a gate: each of its two posts clear, the track running between them; its beam's ends -
 			# all of the model's length - clear of the buildings too)
@@ -2368,6 +2576,13 @@ const TRACK_WANDER := 260.0
 const TRACK_TRIES := 4
 ## (fields: how far apart; how likely a side is left unfenced; a fence's least run, px)
 const FIELD_GAP := 70.0
+## (walls with a purpose: how far apart a fence's run is tried along its line, px; how many places a
+## shrine's precinct is tried at)
+const FENCE_PROBE := 20.0
+## (what stands in a field - in it, not kept off it)
+const FIELD_THINGS := ["bale", "hazakake", "scarecrow"]
+const PRECINCT_TRIES := 160
+const PRECINCT_SIZES := [1.0, 0.8, 0.66]
 const FIELD_TRIES := 60
 const FIELD_SCAN := 60.0
 ## (how many of a map's fields are looked for over the whole map when random tries miss - _farm_field)
@@ -2381,6 +2596,10 @@ const FENCE_OPEN_SIDE := 0.15
 const FENCE_LEAST := 40.0
 ## The fields placed (their rectangles, px); the farms' yards (px).
 var _fields: Array = []
+## (the farm placed last - its buildings' rectangles, for its yard's fence)
+var _last_stead: Array = []
+## The shrine's precinct (px; empty if none).
+var precinct := Rect2()
 ## (a scan of the whole map has found no room for another field - _farm_field)
 var _no_room := false
 var _yards: Array = []

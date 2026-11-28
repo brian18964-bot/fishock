@@ -177,6 +177,7 @@ const TESTS := [
 	"test_buildings_aged",
 	"test_river_maps_keep_their_fields",
 	"test_lamps_lit_within",
+	"test_japanese_walls_with_purpose",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -14117,7 +14118,7 @@ func test_japan_and_england_maps() -> void:
 	# countryside is, each its own buildings, fences, things and fish; and (user request, "中國風第 11
 	# 章") chapter 8, the Chinese village; and (user request, "換成土屋主題") chapter 7, the adobe village.
 	var villages := [
-		{"chapter": 10, "theme": "japan", "name": "日式山村", "level": "10-3", "small": "10-1", "prefix": "jp_", "fences": [],
+		{"chapter": 10, "theme": "japan", "name": "日式山村", "level": "10-3", "small": "10-1", "prefix": "jp_", "fences": ["tamagaki", "bamboo", "hedge"],
 			"fish": ["yamame", "ugui", "kawamutsu", "goldfish", "biwa_catfish", "amago", "sakura_masu", "hasu", "nigoro", "biwa_trout", "akame"]},
 		{"chapter": 9, "theme": "england", "name": "英式村莊", "level": "9-3", "small": "9-1", "prefix": "eng_", "fences": ["stone", "hedge"],
 			"fish": ["roach", "rudd", "tench", "dace", "atlantic_salmon", "gudgeon", "chub", "barbel", "zander", "sea_trout", "ferox_trout"]},
@@ -14187,7 +14188,8 @@ func test_japan_and_england_maps() -> void:
 		if v.theme == "japan":
 			# (a torii astride a path near its house: the path between its posts, its posts off it)
 			var gen = main.get_node("MapGenerator")
-			var torii := props.filter(func(q): return (q as StreetProp).kind == "torii")
+			# (the paths' torii - not the shrine precinct's, standing in its opening)
+			var torii := props.filter(func(q): return (q as StreetProp).kind == "torii" and not gen.precinct.grow(40.0).has_point((q as StreetProp).global_position))
 			var astride := true
 			for q in torii:
 				var sp := q as StreetProp
@@ -14850,6 +14852,96 @@ func test_lamps_lit_within() -> void:
 			var g := (red.get_node("LanternGlow") as MeshInstance3D).material_override as ShaderMaterial
 			var c: Color = g.get_shader_parameter("colour")
 			check(l.light_color.r > l.light_color.g + 0.4 and c.r > c.g * 3.0, "the red lanterns' light faint red, their glow red")
+
+
+## User request ("我在日式地圖還是有看到圍牆圍一個區域…你可以設計圍牆，但是你要有目的"; then "繼續完成" to
+## the three proposed): the Japanese village's walls each for something - (a) the shrine's precinct: its
+## shrine inside, a low stone fence round it, open at the front toward the camp with the torii standing in
+## the opening, the stone lanterns and the basin inside; (b) a house's own yard closed in by a bamboo
+## fence or a hedge, open where its track goes out; (c) the rice fields after the harvest bounded by
+## their ridges, the rice drying on racks in them, now and then a scarecrow - and no fence round a field.
+## Everything walled in can be walked into.
+func test_japanese_walls_with_purpose() -> void:
+	Campaign.dev_all_open = true
+	for v in [{"level": "10-1", "seed": 4, "audit": false}, {"level": "10-3", "seed": 1, "audit": true}]:
+		seed(v.seed)
+		await play_level(v.level)
+		var view: RunView3D = null
+		for _i in 900:
+			view = RunView3D.active
+			if view != null and view.built:
+				break
+			await frames(1)
+		var gen = main.get_node("MapGenerator")
+		var rect: Rect2 = gen.precinct
+		var ruins := get_tree().get_nodes_in_group("ruins")
+		var shrines := ruins.filter(func(r): return (r as Ruin).model == "jp_shrine")
+		var fences := get_tree().get_nodes_in_group("fences")
+		var stone := fences.filter(func(f): return (f as Fence).style == "tamagaki")
+		var props := get_tree().get_nodes_in_group("street_props")
+		# (a) the precinct
+		var to := MapGenerator.SPAWN_POS - rect.get_center()
+		var front := Vector2(signf(to.x), 0.0) if absf(to.x) > absf(to.y) else Vector2(0.0, signf(to.y))
+		var deep := absf(front.x) * rect.size.x + absf(front.y) * rect.size.y
+		var door := rect.get_center() + front * deep * 0.5
+		var on_edge := func(q: Vector2) -> bool:
+			return rect.grow(4.0).has_point(q) and not rect.grow(-4.0).has_point(q)
+		var stone_round := stone.size() >= 3 and stone.all(func(f): return on_edge.call((f as Fence).ends()[0]) and on_edge.call((f as Fence).ends()[1]))
+		var torii := props.filter(func(q): return (q as StreetProp).kind == "torii" and (q as StreetProp).global_position.distance_to(door) < 30.0)
+		var inside := props.filter(func(q): return rect.has_point((q as StreetProp).global_position))
+		var lanterns := inside.filter(func(q): return (q as StreetProp).kind == "lantern").size()
+		var basins := inside.filter(func(q): return (q as StreetProp).kind == "basin").size()
+		# (its opening clear: no stone fence across the door)
+		var door_open := stone.all(func(f): return Geometry2D.get_closest_point_to_segment(door, (f as Fence).ends()[0], (f as Fence).ends()[1]).distance_to(door) > 70.0)
+		check(rect.size != Vector2.ZERO and shrines.size() == 1 and rect.has_point((shrines[0] as Ruin).position) and stone_round
+			and torii.size() == 1 and door_open and lanterns >= 2 and basins >= 1,
+			"%s: the shrine in its precinct, its stone fence round it (%d), the torii in its open front, %d lanterns and the basin inside" % [v.level, stone.size(), lanterns])
+		# (b) the houses' yards: their fences near them, bamboo or hedge; (c) no fence along a field
+		var houses := ruins.filter(func(r): return (r as Ruin).model in ["jp_house_1", "jp_house_2"])
+		var fenced := []
+		for r in houses:
+			var ru := r as Ruin
+			for f in fences:
+				var fe := f as Fence
+				var near := Geometry2D.get_closest_point_to_segment(ru.position, fe.ends()[0], fe.ends()[1]).distance_to(ru.position)
+				if fe.style in ["bamboo", "hedge"] and near < maxf(ru.size.x, ru.size.y) * 0.5 + 220.0:
+					fenced.append(ru)
+					break
+		var fields := get_tree().get_nodes_in_group("farm_fields")
+		var along_field := []
+		for f in fences:
+			var mid := (f as Fence).global_position
+			for fl in fields:
+				var fr: Rect2 = (fl as FarmField).rect
+				if fr.grow(2.0).has_point(mid) and not fr.grow(-2.0).has_point(mid):
+					along_field.append(f)
+		check(fences.all(func(f): return (f as Fence).style in ["tamagaki", "bamboo", "hedge"]) and houses.size() >= 1
+			and fenced.size() * 2 >= houses.size() and along_field.is_empty(),
+			"%s: %d of its %d houses' yards fenced, bamboo or hedge; no fence round a field" % [v.level, fenced.size(), houses.size()])
+		# (c) the rice fields
+		var stubble := fields.filter(func(f): return (f as FarmField).crop == "stubble")
+		var in_field := func(q: StreetProp) -> bool:
+			return stubble.any(func(f): return (f as FarmField).rect.has_point(q.global_position))
+		var racks := props.filter(func(q): return (q as StreetProp).kind == "hazakake")
+		var crows := props.filter(func(q): return (q as StreetProp).kind == "scarecrow")
+		check(stubble.all(func(f): return (f as FarmField).ridged) and racks.all(func(q): return in_field.call(q))
+			and crows.all(func(q): return in_field.call(q)) and (stubble.is_empty() or (racks.size() >= 1
+			and view.find_children("Ridges", "MeshInstance3D", true, false).size() == 1 and view.find_children("Rack", "MeshInstance3D", true, false).size() == racks.size())),
+			"%s: %d rice fields ridged, %d racks and %d scarecrows standing in them" % [v.level, stubble.size(), racks.size(), crows.size()])
+		if v.audit:
+			# (everything walled in can be walked into: no pocket of ground cut off in the precinct or a yard)
+			var got: Dictionary = preload("res://tests/map_audit.gd").audit(player(), main)
+			var shut := []
+			for pk in got.pockets:
+				var at: Vector2 = pk.at
+				if rect.grow(10.0).has_point(at) or houses.any(func(r): return (r as Ruin).position.distance_to(at) < 260.0):
+					shut.append(pk)
+			check(got.unreached.is_empty() and shut.is_empty(), "%s: the precinct and the yards walked into, every place got to (%s %s)" % [v.level, str(shut), str(got.unreached)])
+	# Not the other villages': no precinct in the English one.
+	seed(3)
+	await play_level("9-3")
+	await frames(2)
+	check(main.get_node("MapGenerator").precinct.size == Vector2.ZERO, "no shrine's precinct in the English village")
 
 
 func test_wet_footprints() -> void:

@@ -23,7 +23,10 @@ const BENCH_LONG := 37.0
 ## its length, 0 a round one) - about its model's size.
 const FARM := {"lantern": [7.0, 0.0], "well": [40.0, 0.0], "logs": [16.0, 0.0], "lumber": [15.0, 86.0],
 	"barrel": [9.0, 0.0], "wagon": [20.0, 119.0], "barrow": [15.0, 68.0], "trough": [10.0, 54.0],
-	"milk": [6.0, 0.0], "bale": [19.0, 34.0], "fruit": [30.0, 0.0]}
+	"milk": [6.0, 0.0], "bale": [19.0, 34.0], "fruit": [30.0, 0.0],
+	# (user request, the Japanese rice fields: a rack the rice hangs to dry on, its two ends' legs; a
+	# scarecrow's post)
+	"hazakake": [9.0, 124.0], "scarecrow": [8.0, 0.0]}
 
 var kind := "car"
 ## User request (the human world's villages): which model it is, if its theme names one (the yard's

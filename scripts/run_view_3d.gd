@@ -621,6 +621,8 @@ func _build() -> void:
 		FarmBuild.props(self, get_tree().get_nodes_in_group("street_props"), land_y)
 		FarmBuild.fences(self, get_tree().get_nodes_in_group("fences"), land_y)
 		FarmBuild.crops(self, get_tree().get_nodes_in_group("farm_fields"), land_y, low_end())
+		# (user request, the walls with a purpose: the rice fields' ridges)
+		FarmBuild.ridges(self, get_tree().get_nodes_in_group("farm_fields"), land_y)
 		_ruin_mat.set_shader_parameter("fade_min", FADE_NEAR)
 		_ruin_mat.set_shader_parameter("fade_max", FADE_FAR)
 	if _cliff:
