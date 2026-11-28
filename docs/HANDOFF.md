@@ -4,7 +4,7 @@
 
 ## 一、目前狀態
 - 所有工作都在 `claude/focused-fermi-96pp3r` 分支，它也是這個 repo 的預設分支；最後一次推送的 CI（Web build）通過並已部署。
-- 本機全套測試：6285 項、0 失敗（`tests/run_tests.gd`）。
+- 本機全套測試：6293 項、0 失敗（`tests/run_tests.gd`）。
 - 遊戲：Godot 4.7.2，3D 夜釣（俯視鏡頭、夜間、煤燈），手機觸控為主，也支援鍵盤。
 
 ## 二、這段期間做了什麼（依時間）
@@ -227,7 +227,19 @@
 - **商店**：煤燈、手電筒、刀具與槍移到「道具」（道具頁順序：煤燈、手電筒、電池、武器、子彈、藥劑、點心）；
   「釣具」留釣竿、鏟子、打氧魚箱、活魚扣、撈網。
 - **日式圍牆**：日式地圖的圍牆只有田的竹籬（75% 的田）。原本是擋鹿進菜園，菜園改成收割後的稻田和犁過的田之後，
-  竹籬就只是圍著空地、沒有目的，已拿掉（稻田的邊界是田埂，不圍籬）。有目的的圍牆（神社境內、自家院子）的提案見第五節 19。
+  竹籬就只是圍著空地、沒有目的，已拿掉（稻田的邊界是田埂，不圍籬）。
+
+### 23. 日式地圖有目的的圍牆（11/28，使用者對三個提案說「繼續完成」）
+- **(a) 神社境內**：每張日式地圖先放一個（10-1 是「神社池」；小地圖放不下就縮小再試）：一塊空地，正面朝營地，
+  小神社（`jp_shrine`）在後方面向入口，四周圍石造玉垣（我們自己做的：花崗岩方柱、尖頂、兩道石欄），
+  正面中間開口、鳥居立在開口，入口兩側一對石燈籠，入口旁手水缽，神社旁繪馬架（`MapGenerator._shrine_precinct()`）。
+  小神社不再當民家的附屬建築。
+- **(b) 民家院子**：每戶（含大屋）的院子和房子外圍一圈竹籬或綠籬，土路出去的地方自動留門口；
+  遇到水、別的建築、田、步道會停開（`_fence_yard()`、`_fence_line()`、`_fence_spot_ok()`）；找不到土路就在朝營地那邊留門口。
+- **(c) 稻田**：收割後的稻田四周有低矮的草田埂（可以走過去，`FarmField.ridged`、`FarmBuild.ridges()`），
+  田裡 1～2 座掛稻架（はざ掛け：兩端 A 字腳、兩根橫竿、稻束跨在竿上、稻穗下垂，`FarmBuild._rack()`），
+  一半的稻田有稻草人（木樁、橫臂、靛藍工作服、斗笠，`FarmBuild._scarecrow()`）——都是我們自己做的模型，使用者之後給模型可以換。
+- 驗證：穿圖檢查 10-1～10-5 都是 0；10-3 用可達性檢查確認神社境內和院子都走得進去、沒有被圍死的地方。
 
 ## 三、已定案（使用者決定的，不用再問）
 ### 劇情與分支
@@ -313,7 +325,7 @@
 | 鄉村的作物與籬笆外觀 | 南瓜 0.4～0.57 m、每 1.4～2.3 m 一顆（隔一排）；菜每 0.85～1.15 m；籬笆每 2.2 m 一根柱子、高 1.15 m；乾草捆半徑 0.72 m；提燈亮度 2.2、範圍 7 m | `FarmBuild` 的 `PUMPKIN_*`、`GREENS_*`、`FENCE_*`、`BALE_*`、`LANTERN_*` |
 | 鄉村的魚 | 主題魚 青鱂魚、溪哥、鰟鮍、黃顙魚＋鱖魚；分支獨有魚見 `docs/RUINED_WORLD.md` 第七節 | `FishData.FISH`、`STYLE_FISH.countryside`、`LENGTH_CM` |
 | 第 10 章日式、第 9 章英式 | 各五個分支的大小、額度、時間、小鬼、天氣、獨有魚、首通獎勵（260～560 金幣）；10-2 竹林 5 片、9-2 圍牆 95%、9-3 每戶小石塔、10-4／9-4 狼 | `Campaign.LEVELS` 的 10-1～9-5 |
-| 日式山村的擺放 | 每個基準面積 3 戶、院子寬 150 px、3 塊田（收割後的稻田、犁過的田；不圍籬）；鳥居 2 座、石燈籠 7（60% 亮、最多 4 盞）、木燈籠 3、繪馬架 1、長椅 2、手水缽 2、竹籃 3；竹林 3 片（2～3 × 3～5 叢，間隔 120 px） | `MapGenerator.THEMES.japan` 的 `farm`、`yard` |
+| 日式山村的擺放 | 每個基準面積 3 戶、院子寬 150 px、3 塊田（收割後的稻田、犁過的田；不圍籬）；神社境內 380×320 px（放不下縮成 80%、66%）、入口寬 170 px；院子圍籬：竹籬 60%／綠籬 40%、離建築 46 px、沒土路時門口寬 100 px；稻田每塊 1～2 座掛稻架、50% 有稻草人；鳥居 2 座、石燈籠 7（60% 亮、最多 4 盞）、木燈籠 3、繪馬架 1、長椅 2、手水缽 2、竹籃 3；竹林 3 片（2～3 × 3～5 叢，間隔 120 px） | `MapGenerator.THEMES.japan` 的 `farm`、`yard` |
 | 英式村莊的擺放 | 每個基準面積 3 戶、院子寬 160 px、5 塊田（牧場 1.4、犁過 0.8、收割 0.8、菜 0.3；85% 圍石牆或樹籬，石牆:樹籬 = 1:0.7）；提燈 5、水井 1、柴堆 3、木材 2、水槽 2、乾草車 2、手推車 2；蘋果園 1 座 | `THEMES.england` 的 `farm`、`yard` |
 | 竹籬、石牆、樹籬外觀 | 竹籬高 1.2 m、柱距 1.8 m；石牆高 0.78 m、三層、厚 0.55 m；樹籬高 1.15 m、厚 0.85 m | `FarmBuild` 的 `BAMBOO_*`、`WALL_*`、`HEDGE_*`；碰撞厚度 `Fence.STYLES` |
 | 日式、英式的魚 | 日式主題魚 山女魚、珠星三塊魚、河鱲、金魚＋琵琶湖大鯰；英式 擬鯉、紅眼魚、丁鱥、歐洲鰷＋大西洋鮭 | `FishData.STYLE_FISH.japan`、`.england` |
@@ -339,6 +351,7 @@
 | 分支季節 | 10-1 春；10-2、10-5 夏；10-3、10-4 秋；9-1、9-2 夏；9-3～9-5 秋 | `scripts/campaign.gd` 各關 `rules.season`；樹種 `MapTree.SEASON_KINDS` |
 | 和鱷魚先生對話 | 視窗開著時角色和他都不走（最多 30 分鐘）；視窗 4 秒內沒打開就不等 | `CampLife.TALK_MOST`、`TALK_OPENS`；`CampCroc.held` |
 | 3-1 的第二顆星 | 營火的油剩一半以上（開場的油的 50%）離開 | `Campaign.LEVELS` 的 3-1 `stars`、統計 `fire_left` |
+| 玉垣、掛稻架、稻草人、田埂 | 玉垣高 0.9 m、柱距 1.2 m、石欄高 0.72／0.3 m；掛稻架長 4.2 m、高 1.55 m、稻束間距 0.17 m；田埂高 0.1 m、寬 0.45 m | `FarmBuild.TAMAGAKI_*`、`RACK_*`、`SCARECROW_*`、`RIDGE_*` |
 | 出發視窗的地圖清單 | 每列高 46 px、列距 5 px、清單高 322 px（其餘往下捲） | `DepartChooser.ROW_H`、`ROW_GAP`、`LIST_H` |
 | 商店的左側清單 | 清單寬 108 px、每列高 62 px、列距 8 px、清單和商品間距 8 px；商品卡寬 204 px（收購頁照舊）；分類圖示：裝備＝釣竿、餌＝活蜘蛛、道具＝電池、強化＝煤燈、收購＝金幣 | `scripts/shop.gd` 的 `LIST_W`、`ROW_H`、`ROW_GAP`、`LIST_GAP`、`CARD_W`、`TAB_ICONS` |
 | 建築做舊的程度 | 都市 舊 1.0、青苔 0.35、鏽 0.7；鄉村 0.8、0.3、0.3；日式 0.8、0.5、0；英式 0.85、0.55、0；中式 0.85、0.45、0；土屋 0.75、0、0（污垢與褪色偏沙色）；做舊的細節比例（褪色 60%、斑塊暗 45%、水漬暗 60%、牆腳污垢 1.8～2.5 m 高）在 shader 裡 | `MapGenerator.THEMES.*.aged`；`CityBuild.WEATHER` 的 `weather()` |
@@ -366,10 +379,7 @@
     （`StreetProp.FARM` 的尺寸、`Solids`），小動物避開營地的範圍再放大一點。
 16. 出發視窗的清單和河流已做（第二節 19）。河目前幾乎都是上下貫穿（營地在正中間、地圖是橫的），要橫的河就得讓河離營地近一點或把營地移開。
     卡通風的櫻花樹（Tree.zip）風格和其他寫實素材不搭，先沒用。
-19. **有目的的圍牆（等使用者決定）**：日式田的竹籬已拿掉。可以做的、有目的的圍牆：
-    (a) 神社境內：地標的社殿（`jp_house_2`）四周圍石造或木造的玉垣，正面留一個口、鳥居立在入口（鳥居目前是跨在土路上）；
-    (b) 自家院子：日式民家四周圍竹垣或生垣（綠籬），朝土路留門口；
-    (c) 稻田改成有目的的樣子：田埂（我們自己做）、掛稻架（はざ掛け，竹子做，我們自己做），稻草人需要模型。
+19. **有目的的圍牆**：日式三項都做了（第二節 23）。稻草人、掛稻架是我們自己做的簡單模型，使用者有模型可以換。
     其他主題的圍牆目的：鄉村木籬笆＝擋牲畜進田；英式石牆／樹籬＝圍牧場（9-2 的關卡就是找缺口進出）；中式白牆＝圍菜園；土屋土牆＝擋風沙和牲畜。
 15. 動物：烏鴉的翅膀是用旋轉把展開的翅膀收到身側（原檔是展翅姿勢），近看羽毛會有一點散；牛（Cow.zip 的 .max）仍打不開，目前用小牛。
 3. 月光鰺目前和浪人鰺同一個模型形狀；更細長的版本已寫好算圖設定（`tools/render_fish.py` 的 moon_jack），要有 Blender（bpy）才能重算。
@@ -390,7 +400,7 @@
   `test_bag_full_reminders`、`test_character_unlocks`、`test_croc_quests`、`test_croc_waits_and_soaks`、`test_free_ruin_maps`、`test_village_trees_fields_and_cars`、`test_croc_errands_on_run`、`test_zodiac_coins`、`test_city_map`、
   `test_countryside_map`、`test_japan_and_england_maps`、`test_bridges`、`test_field_maples`、`test_wet_footprints`、
   `test_village_sway`、`test_nothing_in_anything`、`test_rivers`、`test_no_oil_drum`、`test_shop_category_list`、
-  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`。
+  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`、`test_japanese_walls_with_purpose`。
 - `tools/verify/verify.gd`（用法寫在檔案開頭）：
   - `tool=bot`：機器人用真實操作（拋竿、揚竿、搏魚、獻祭、逃離）逐關玩，輸出每關用時、額度、漁獲、獨有魚、教學進度、失敗原因。
   - `tool=play`：關掉開發者全開，依序通關 26 關，檢查解鎖順序、星數、首次通關獎勵。
@@ -430,6 +440,7 @@
 | 十二星座硬幣 | `scripts/zodiac.gd`（`CHANCE`、`PRICE`、`roll()`）；給予：`scripts/game_state.gd` 的 `escape()`；轉換工具：`tools/make_zodiac_coins.py` |
 | 商店（左側分類清單、收購） | `scripts/shop.gd`：`_category_row()`、`_style_row()`、`_show_tab()`、`_fill_sell_pane()`、`_sell_drag()`、`SellBoard` |
 | 人類世界的章節順序與舊存檔搬移 | `scripts/campaign.gd` 的 `ERA_MOVED`、`CHAPTERS`、`LEVELS`；`scripts/profile.gd` 的 `_move_eras()`（`era_order`）；自由夜釣清單 `DepartChooser.RUIN_MAPS` |
+| 日式有目的的圍牆 | 神社境內：`MapGenerator._shrine_precinct()`、`_precinct_at()`、`precinct`；院子圍籬：`_farm_track_fenced()`、`_fence_yard()`、`_fence_line()`、`_fence_spot_ok()`、`_lay_fence()`；稻田：`_farm_field()` 的 `paddy`、`_field_thing()`；3D：`FarmBuild._tamagaki()`、`_rack()`、`_scarecrow()`、`ridges()`；設定在 `THEMES.japan.farm` 的 `precinct`、`yard_fence`、`paddy` |
 | 燈具的光與隨機變暗 | `scripts/lamp_flicker.gd`（`STYLES`、`GLOW_SHADER`、`glow()`、`step()`）；村莊的燈：`FarmBuild._light()`、`LAMP_LOOKS`；都市路燈：`CityBuild._lamp()` |
 | 建築、圍牆做舊 | 圍牆、籬笆：`scripts/farm_build.gd` 的 `fences()`（樹籬另一個 surface）、`CityBuild.VCOL_SHADER`、`vcol_material()`；建築：`scripts/city_build.gd` 的 `WEATHER`（`weather()`、`age`、`moss`、`rust`、`grime`、`fade_to`；`SHADER`、`TEX_SHADER` 都引用它）、`_weathered()`、`CityBuild.aged`（`RunView3D._build()` 依主題設定）；各風格強度 `MapGenerator.THEMES.*.aged` |
 | 用在魚身上的道具的選魚視窗 | `scripts/fish_pick_panel.gd`：`show_fish()` |
