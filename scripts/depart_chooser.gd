@@ -26,15 +26,17 @@ const RUIN_MAPS := [["adobe", "土屋聚落", "map_adobe", "泥磚土屋和椰�
 	["japan", "日式山村", "map_japan", "竹林、鳥居和石燈籠，神社池子裡游著日本魚。"],
 	["countryside", "鄉村", "map_countryside", "收割過的田與穀倉，灌溉水塘裡游著田間的魚。"],
 	["city", "荒廢都市", "map_city", "龜裂的街道與空蕩大樓，積水裡游著人類的魚。"]]
-## User request ("地圖目前12風格，在選擇視窗的左側呈現出來 ... 點擊後會出現各自的分支"; "用捲動清單，12 張
-## 一眼就看得到"): the twelve maps listed down the window's left, by chapter - each a row with its little
-## picture - scrolled if a screen's too short for them all; the one picked on the right, its picture,
-## its words and its branches. The list's width and height (px), a row's height and the gap between
-## rows; the picture's height on the right (flatter with the curses under it).
+## User request ("地圖目前12風格，在選擇視窗的左側呈現出來 ... 點擊後會出現各自的分支"): the twelve maps
+## listed down the window's left, by chapter - each a row with its little picture; the one picked on
+## the right, its picture, its words and its branches. User report ("地圖清單列高太小，導致點擊困難，列高
+## 可以做高一些，超過視窗範圍也沒關係，玩家可以手動往下滑"): the rows tall enough to tap, the list running on
+## past the window and dragged up under a finger (DragScroll). The list's width and height (px), a row's
+## height and the gap between rows (mine for now); the picture's height on the right (flatter with the
+## curses under it).
 const LIST_W := 230.0
 const LIST_H := 322.0
-const ROW_H := 25.0
-const ROW_GAP := 2
+const ROW_H := 46.0
+const ROW_GAP := 5
 const BIG_H := 150.0
 const BIG_H_CURSES := 110.0
 ## A tap that soon after it opened is the opening tap's echo (a phone sends it twice): not a close.
@@ -226,6 +228,16 @@ func _open_story() -> void:
 
 # ---------------------------------------------------------------- 自由模式：地圖
 
+## (how far down the map list was scrolled when a row was picked: the window's built again for the pick,
+## and the list comes back where it was, not at its top)
+var _list_scroll := 0
+
+
+func _keep_scroll(scroll: ScrollContainer) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = _list_scroll
+
 func _build_maps() -> void:
 	var head := UiKit.label("自由模式・單人：選擇地圖", 18, UiKit.GOLD, true)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -235,7 +247,7 @@ func _build_maps() -> void:
 	pane.add_theme_constant_override("separation", 14)
 	_body.add_child(pane)
 	# (left: the twelve, one under another by chapter)
-	var scroll := ScrollContainer.new()
+	var scroll := DragScroll.new()
 	scroll.name = "MapList"
 	scroll.custom_minimum_size = Vector2(LIST_W, LIST_H)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -256,11 +268,10 @@ func _build_maps() -> void:
 		row.flat = true
 		row.custom_minimum_size = Vector2(LIST_W - 14.0, ROW_H)
 		var frame := PanelContainer.new()
-		# (the slot frame, its top and bottom margins thinned so a row stays ROW_H tall and the twelve
-		# fit the list without scrolling)
+		# (the slot frame, its top and bottom margins thinned so a row stays ROW_H tall)
 		var box := UiKit.slot_box()
-		box.content_margin_top = 2.0
-		box.content_margin_bottom = 2.0
+		box.content_margin_top = 3.0
+		box.content_margin_bottom = 3.0
 		frame.add_theme_stylebox_override("panel", box)
 		frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -273,12 +284,12 @@ func _build_maps() -> void:
 		pic.texture = load(ART + str(m[2]) + ".png")
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.custom_minimum_size = Vector2((ROW_H - 6.0) * 16.0 / 9.0, ROW_H - 6.0)
+		pic.custom_minimum_size = Vector2((ROW_H - 10.0) * 16.0 / 9.0, ROW_H - 10.0)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not on:
 			pic.modulate = Color(0.62, 0.62, 0.66)
 		line.add_child(pic)
-		var name_l := UiKit.label("%d　%s" % [i + 1, m[1]], 14, UiKit.GOLD_BRIGHT if on else UiKit.TEXT, on)
+		var name_l := UiKit.label("%d　%s" % [i + 1, m[1]], 16, UiKit.GOLD_BRIGHT if on else UiKit.TEXT, on)
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(name_l)
@@ -294,10 +305,10 @@ func _build_maps() -> void:
 			if map_theme != key:
 				branch = ""
 			map_theme = key
+			_list_scroll = scroll.scroll_vertical
 			show_step("maps"))
 		col.add_child(row)
-	# (all twelve in sight: the list as tall as its rows come to, should a font make them taller)
-	scroll.custom_minimum_size.y = maxf(LIST_H, col.get_combined_minimum_size().y)
+	_keep_scroll(scroll)
 	# (right: the one picked - its picture, its name and words, its branches)
 	var detail := VBoxContainer.new()
 	detail.name = "MapDetail"

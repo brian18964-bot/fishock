@@ -118,11 +118,8 @@ func _build() -> void:
 	old.custom_minimum_size = Vector2(126, 34)
 	old.pressed.connect(func(): get_tree().change_scene_to_file(OLD_CAMP))
 	_home.add_child(old)
-	var hint := UiKit.label("左搖桿走動，推到底奔跑　輕觸營地的東西：走過去使用", 12, UiKit.DIM, false, 2)
-	hint.name = "Hint"
-	hint.position = Vector2(16, 70)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_home.add_child(hint)
+	# (user report "左邊的任務清單會跟你的備注重疊，把備注那段話拿掉": no line of how to walk and use things
+	# under the name - Mr Croc's errands' list is there)
 
 
 ## Up and behind the character, looking down at CAMERA_PITCH.

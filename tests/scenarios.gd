@@ -5740,19 +5740,22 @@ func test_free_ruin_maps() -> void:
 	var chooser := DepartChooser.open(self)
 	chooser.show_step("maps")
 	await frames(3)
-	# User request ("地圖目前12風格，在選擇視窗的左側呈現出來"; "用捲動清單，12 張一眼就看得到"): the twelve listed
-	# down the left by chapter, every one in sight at once
+	# User request ("地圖目前12風格，在選擇視窗的左側呈現出來"): the twelve listed down the left by chapter.
+	# User report ("地圖清單列高太小，導致點擊困難，列高可以做高一些，超過視窗範圍也沒關係，玩家可以手動往下滑"): each
+	# row tall enough to tap, the list running on below the window's list box, dragged up by a finger
 	var list := chooser.find_child("MapList", true, false) as Control
 	var rows := chooser.find_child("MapRows", true, false)
 	var maps := DepartChooser.all_maps()
 	var in_sight := 0
 	var in_order := true
+	var tall := true
 	if list != null and rows != null:
 		var box := list.get_global_rect().grow(0.5)
 		for i in rows.get_child_count():
 			var row := rows.get_child(i) as Control
 			if box.encloses(row.get_global_rect()):
 				in_sight += 1
+			tall = tall and row.size.y >= 44.0
 			var key := str(maps[i][0]) if i < maps.size() else "?"
 			in_order = in_order and row.name == "Map_" + (key if key != "" else "forest")
 	var cards := 0
@@ -5761,8 +5764,17 @@ func test_free_ruin_maps() -> void:
 			cards += 1
 	var go := chooser.find_child("GoFree", true, false) as Button
 	var fits := go != null and go.get_global_rect().end.y <= chooser.get_viewport_rect().size.y + 0.5
-	check(maps.size() == 12 and in_sight == 12 and in_order and cards == 12 and fits and _map_rows_width(chooser) < 900.0,
-		"the twelve maps listed on the left by chapter, all in sight (%d), each with its picture, the window on screen" % in_sight)
+	check(maps.size() == 12 and list is DragScroll and tall and in_sight >= 5 and in_sight < 12 and in_order and cards == 12 and fits
+		and _map_rows_width(chooser) < 900.0,
+		"the twelve maps listed on the left by chapter, tall rows (%d in sight, the rest scrolled to), each with its picture, the window on screen" % in_sight)
+	# (scrolled down and one picked there: the list comes back where it was, not at its top)
+	(list as ScrollContainer).scroll_vertical = 300
+	await frames(1)
+	var low := chooser.find_child("Map_city", true, false) as Button
+	low.pressed.emit()
+	await frames(3)
+	var again := chooser.find_child("MapList", true, false) as ScrollContainer
+	check(chooser.map_theme == "city" and again != null and again.scroll_vertical > 0, "a map picked far down: the list stays scrolled (%d)" % (again.scroll_vertical if again != null else -1))
 	# One picked: on the right its picture, name and words, and its own branches.
 	var row := chooser.find_child("Map_adobe", true, false) as Button
 	check(row != null, "the adobe village in the list")
@@ -7522,6 +7534,10 @@ func test_camp3d() -> void:
 	await seconds(1.0)
 	var stage: CampStage = camp._stage
 	check(stage != null and stage.free_camera, "the old camp's place, the camera free")
+	# (user report "左邊的任務清單會跟你的備注重疊，把備注那段話拿掉": no how-to line under the name, where
+	# Mr Croc's errands are listed)
+	var said: Array = camp.find_children("*", "Label", true, false).filter(func(l): return (l as Label).text.contains("推到底奔跑"))
+	check(said.is_empty() and camp.find_child("Hint", true, false) == null, "no how-to line over the errands' list")
 	for name in ["warehouse", "equipment", "fish_tank", "shop", "character"]:
 		check(stage.hotspots.has(name), "%s still there to tap" % name)
 	var pivot: Node3D = stage.character_pivot
