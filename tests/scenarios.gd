@@ -14117,7 +14117,7 @@ func test_japan_and_england_maps() -> void:
 	# countryside is, each its own buildings, fences, things and fish; and (user request, "中國風第 11
 	# 章") chapter 8, the Chinese village; and (user request, "換成土屋主題") chapter 7, the adobe village.
 	var villages := [
-		{"chapter": 10, "theme": "japan", "name": "日式山村", "level": "10-3", "small": "10-1", "prefix": "jp_", "fences": ["bamboo"],
+		{"chapter": 10, "theme": "japan", "name": "日式山村", "level": "10-3", "small": "10-1", "prefix": "jp_", "fences": [],
 			"fish": ["yamame", "ugui", "kawamutsu", "goldfish", "biwa_catfish", "amago", "sakura_masu", "hasu", "nigoro", "biwa_trout", "akame"]},
 		{"chapter": 9, "theme": "england", "name": "英式村莊", "level": "9-3", "small": "9-1", "prefix": "eng_", "fences": ["stone", "hedge"],
 			"fish": ["roach", "rudd", "tench", "dace", "atlantic_salmon", "gudgeon", "chub", "barbel", "zander", "sea_trout", "ferox_trout"]},
@@ -14173,7 +14173,10 @@ func test_japan_and_england_maps() -> void:
 					coloured = false
 		check(coloured, "%s: each building its own colours" % v.theme)
 		var fences := get_tree().get_nodes_in_group("fences")
-		check(fences.all(func(f): return (f as Fence).style in v.fences), "%s: its fences %s" % [v.theme, str(v.fences)])
+		# (user report "我在日式地圖還是有看到圍牆圍一個區域…圍牆要有目的": the Japanese village's rice fields
+		# unfenced - nothing walled in for no reason)
+		check(fences.all(func(f): return (f as Fence).style in v.fences) and ((v.fences as Array).size() > 0 or fences.is_empty()),
+			"%s: its fences %s (%d)" % [v.theme, str(v.fences), fences.size()])
 		var props := get_tree().get_nodes_in_group("street_props")
 		var lit := props.filter(func(q): return (q as StreetProp).lit)
 		check(view.find_children("FarmProp*", "Node3D", true, false).size() == props.size()

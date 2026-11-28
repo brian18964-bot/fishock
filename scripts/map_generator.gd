@@ -367,8 +367,11 @@ const THEMES := {
 			"scale": Vector2(0.85, 1.0), "yard": 150.0, "water_gap": 70.0,
 			"fields": 3, "field_min": Vector2(300, 220), "field_max": Vector2(620, 420),
 			# User report ("菜園只應該出現在鄉村或是中式地圖"): no vegetable plots here - its rice fields
-			# after the harvest (their stubble, no bales) and turned earth.
-			"crops": {"stubble": 1.0, "plough": 0.6}, "fenced": 0.75, "fences": {"bamboo": 1.0},
+			# after the harvest (their stubble, no bales) and turned earth. User report ("我在日式地圖還是有
+			# 看到圍牆圍一個區域，請問這個設計的用意，你可以設計圍牆，但是你要有目的"): no fence round them - the
+			# bamboo fence kept the deer off the vegetable plots, and with the plots gone it walled in bare
+			# stubble for nothing (a rice field's bounded by its ridges, not fenced).
+			"crops": {"stubble": 1.0, "plough": 0.6}, "fenced": 0.0, "fences": {"bamboo": 1.0},
 			"gate": Vector2(80, 120), "bales": Vector2i(0, 0)},
 		"yard": {"lit_most": 4, "things": [
 			{"kind": "torii", "models": ["jp_torii"], "count": 2, "where": "across", "size": Vector2(10, 155)},
