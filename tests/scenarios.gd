@@ -14800,7 +14800,16 @@ func test_lamps_lit_within() -> void:
 			await frames(1)
 		var flickers := view.find_children("LampFlicker", "", true, false)
 		var lights := view.find_children("LampLight", "OmniLight3D", true, false)
-		check(lights.size() >= 1 and flickers.size() == lights.size(), "%s: every lit lamp dims on its own (%d)" % [v.level, flickers.size()])
+		var props := get_tree().get_nodes_in_group("street_props")
+		var lit := props.filter(func(q): return (q as StreetProp).lit)
+		if v.model == "":
+			check(lights.size() >= 1 and flickers.size() == lights.size(), "%s: every lit lamp dims on its own (%d)" % [v.level, flickers.size()])
+		else:
+			# (user report "我剛剛開地圖，紅色燈籠沒有亮": every lantern glows and dims; the few lit ones shine)
+			var lanterns := props.filter(func(q): return (q as StreetProp).model != "" and Ruin.info((q as StreetProp).model).has("lamp"))
+			check(lanterns.size() >= lit.size() and (lanterns.size() > lit.size() or v.model != "cn_red_lantern")
+				and flickers.size() == lanterns.size() and lights.size() == lit.size(),
+				"%s: all %d lanterns glow and dim, %d of them shine" % [v.level, flickers.size(), lights.size()])
 		if v.model == "":
 			# (the street lamp: lit under its iron shade, not a box of light)
 			var ok := true
@@ -14832,7 +14841,7 @@ func test_lamps_lit_within() -> void:
 		if v.model == "cn_red_lantern":
 			var red: Node3D = null
 			for f in flickers:
-				if ((f as Node).get_parent() as Node3D).scene_file_path == Ruin.path_of(v.model):
+				if ((f as Node).get_parent() as Node3D).scene_file_path == Ruin.path_of(v.model) and (f as Node).get_parent().has_node("LampLight"):
 					red = (f as Node).get_parent()
 			var l := red.get_node("LampLight") as OmniLight3D
 			var g := (red.get_node("LanternGlow") as MeshInstance3D).material_override as ShaderMaterial

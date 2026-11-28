@@ -191,8 +191,11 @@ static func props(holder: Node3D, list: Array, land_y: Callable) -> void:
 			if sp.kind in GROWN:
 				model.scale = Vector3.ONE * rng.randf_range(0.95, 1.2)
 			node.add_child(model)
-			if sp.lit:
-				_light(model, name, sp.seed_value)
+			# (user report "我剛剛開地圖，紅色燈籠沒有亮": every lantern of a lived-in village glows; only a few
+			# - sp.lit, at most the style's "lit_most" - cast their light on the ground round them, each one
+			# a real light, dear on a phone)
+			if Ruin.info(name).has("lamp"):
+				_light(model, name, sp.seed_value, sp.lit)
 		else:
 			continue
 		node.name = "FarmProp%d" % k
@@ -222,11 +225,11 @@ static func _swaying(path: String) -> Node3D:
 	return node
 
 
-## A lit lantern: its lamp glowing, its light on the track round it. In its `model` (`name`) - turned
-## and set as the model is, so the glow is in the lamp whichever way the model faces (user report: the
-## countryside posts' light hung in the air beside their lamps, the red posts' lit the post between
-## their lanterns, white); dimmed now and then on its own dice (`seed_value`: LampFlicker).
-static func _light(model: Node3D, name: String, seed_value: int) -> void:
+## A lit lantern: its lamp glowing and, `shining`, its light on the track round it. In its `model`
+## (`name`) - turned and set as the model is, so the glow is in the lamp whichever way the model faces
+## (user report: the countryside posts' light hung in the air beside their lamps, the red posts' lit the
+## post between their lanterns, white); dimmed now and then on its own dice (`seed_value`: LampFlicker).
+static func _light(model: Node3D, name: String, seed_value: int, shining := true) -> void:
 	var lamp: Array = Ruin.info(name).get("lamp", [0.0, 2.1, 0.5])
 	var at := Vector3(float(lamp[0]), float(lamp[1]), float(lamp[2]))
 	var look: Dictionary = LAMP_LOOKS.get(name, STONE_LAMP)
@@ -237,14 +240,16 @@ static func _light(model: Node3D, name: String, seed_value: int) -> void:
 		glows.append(LampFlicker.glow(model, at + off, look.size, RED_GLOW if red else LAMP_GLOW,
 			RED_GLOW_ENERGY if red else LAMP_GLOW_ENERGY))
 		mid += (at + off) / float(look.at.size())
-	var light := OmniLight3D.new()
-	light.name = "LampLight"
-	light.light_color = RED_LIGHT if red else LANTERN_LIGHT
-	light.light_energy = RED_ENERGY if red else LANTERN_ENERGY
-	light.omni_range = RED_RANGE if red else LANTERN_RANGE
-	light.shadow_enabled = false
-	light.position = mid
-	model.add_child(light)
+	var light: OmniLight3D = null
+	if shining:
+		light = OmniLight3D.new()
+		light.name = "LampLight"
+		light.light_color = RED_LIGHT if red else LANTERN_LIGHT
+		light.light_energy = RED_ENERGY if red else LANTERN_ENERGY
+		light.omni_range = RED_RANGE if red else LANTERN_RANGE
+		light.shadow_enabled = false
+		light.position = mid
+		model.add_child(light)
 	var flicker := LampFlicker.new()
 	flicker.setup(str(look.flicker), light, glows, seed_value)
 	model.add_child(flicker)
