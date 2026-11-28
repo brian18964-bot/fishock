@@ -2976,9 +2976,12 @@ func test_lists_scroll_under_a_finger() -> void:
 	var shop: Control = load("res://scenes/shop.tscn").instantiate()
 	get_tree().root.add_child(shop)
 	await frames(3)
+	# (the items' tab: the longest since the lamps and the weapons joined it)
+	shop._show_tab("item")
+	await frames(2)
 	var scroll: DragScroll = shop.find_child("WareScroll", true, false)
 	check(scroll != null and scroll.get_v_scroll_bar().max_value > scroll.size.y, "the wares run past the window")
-	var card: Button = shop.find_child("Card_rod_1", true, false)
+	var card: Button = shop.find_child("Card_flashlight", true, false)
 	var picked := [0]
 	card.pressed.connect(func(): picked[0] += 1)
 	var on_card := card.get_global_rect().get_center()
@@ -7247,10 +7250,17 @@ func test_shop_new_wares() -> void:
 	var shop: Control = load("res://scenes/shop.tscn").instantiate()
 	get_tree().root.add_child(shop)
 	await frames(2)
+	# (user report "商店的釣具分類中，我有看到刀具燈具，這些應該算在道具": the weapons and the lamps among the
+	# items, none of them with the rods)
 	shop._show_tab("gear")
 	await frames(1)
-	for id in Profile.WEAPON_ORDER:
-		check(shop._grid.get_node_or_null("Card_" + id) != null, "the shop sells the %s" % id)
+	var with_rods := (Profile.WEAPON_ORDER + ["lamp", "flashlight"]).filter(func(id): return shop._grid.get_node_or_null("Card_" + id) != null)
+	check(with_rods.is_empty() and shop._grid.get_node_or_null("Card_rod_0") != null and shop._grid.get_node_or_null("Card_net") != null,
+		"the fishing gear tab: rods and the net, no weapon or lamp %s" % str(with_rods))
+	shop._show_tab("item")
+	await frames(1)
+	for id in Profile.WEAPON_ORDER + ["lamp", "flashlight", "battery"]:
+		check(shop._grid.get_node_or_null("Card_" + id) != null, "the shop sells the %s among the items" % id)
 	shop._show_tab("bait")
 	await frames(1)
 	check(shop._grid.get_node_or_null("Card_live_frog") != null and shop._grid.get_node_or_null("Card_live_spider") != null,

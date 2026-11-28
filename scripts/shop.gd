@@ -252,21 +252,6 @@ func _refresh() -> void:
 				else:
 					# (user request: any rod, any time - no need to buy the one before)
 					_card(id, Items.icon(id), r.name, "", int(r.cost), func(): buy_dialog(id, int(r.cost)))
-			_card("lamp", load(LAMP_ICON), "煤燈", "隨身・免費", 0, func(): _lamp_card())
-			if Profile.owned("flashlight") > 0:
-				_card("flashlight", Items.icon("flashlight"), "手電筒", "已擁有", 0,
-					func(): buy_dialog("flashlight", 0, "已經擁有了"))
-			else:
-				_card("flashlight", Items.icon("flashlight"), "手電筒", "", Profile.FLASHLIGHT_COST,
-					func(): buy_dialog("flashlight", Profile.FLASHLIGHT_COST))
-			# User request: the weapons, each bought once.
-			for key in Profile.WEAPON_ORDER:
-				var w: Dictionary = Profile.WEAPONS[key]
-				var wid: String = key
-				if Profile.owned(wid) > 0:
-					_card(wid, Items.icon(wid), w.name, "已擁有", 0, func(): buy_dialog(wid, 0, "已經擁有了（到裝備頁或倉庫換上）"))
-				else:
-					_card(wid, Items.icon(wid), w.name, "", int(w.cost), func(): buy_dialog(wid, int(w.cost)))
 			# User request: the shovel (the off hand).
 			if Profile.owned("shovel") > 0:
 				_card("shovel", Items.icon("shovel"), "鏟子", "已擁有", 0, func(): buy_dialog("shovel", 0, "已經擁有了（到裝備頁或倉庫換上）"))
@@ -302,8 +287,25 @@ func _refresh() -> void:
 				_card(id, Items.icon(id), l.name, "擁有 %d" % Profile.owned(id), int(l.cost),
 					func(): buy_dialog(id, int(l.cost)))
 		"item":
+			# (user report "商店的釣具分類中，我有看到刀具燈具，這些應該算在道具": the lamps and the weapons here,
+			# not with the rods - the lamps, the flashlight's batteries, the weapons, the gun's bullets)
+			_card("lamp", load(LAMP_ICON), "煤燈", "隨身・免費", 0, func(): _lamp_card())
+			if Profile.owned("flashlight") > 0:
+				_card("flashlight", Items.icon("flashlight"), "手電筒", "已擁有", 0,
+					func(): buy_dialog("flashlight", 0, "已經擁有了"))
+			else:
+				_card("flashlight", Items.icon("flashlight"), "手電筒", "", Profile.FLASHLIGHT_COST,
+					func(): buy_dialog("flashlight", Profile.FLASHLIGHT_COST))
 			_card("battery", Items.icon("battery"), "電池", "擁有 %d" % Profile.owned("battery"), Profile.BATTERY_COST,
 				func(): buy_dialog("battery", Profile.BATTERY_COST))
+			# User request: the weapons, each bought once.
+			for key in Profile.WEAPON_ORDER:
+				var w: Dictionary = Profile.WEAPONS[key]
+				var wid: String = key
+				if Profile.owned(wid) > 0:
+					_card(wid, Items.icon(wid), w.name, "已擁有", 0, func(): buy_dialog(wid, 0, "已經擁有了（到裝備頁或倉庫換上）"))
+				else:
+					_card(wid, Items.icon(wid), w.name, "", int(w.cost), func(): buy_dialog(wid, int(w.cost)))
 			_card("ammo", Items.icon("ammo"), "子彈", "擁有 %d" % Profile.owned("ammo"), Profile.AMMO_COST,
 				func(): buy_dialog("ammo", Profile.AMMO_COST))
 			# User request (round 7): the potions, the eyeball, the binoculars.
