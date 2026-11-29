@@ -4,7 +4,7 @@
 
 ## 一、目前狀態
 - 所有工作都在 `claude/focused-fermi-96pp3r` 分支，它也是這個 repo 的預設分支；最後一次推送的 CI（Web build）通過並已部署。
-- 本機全套測試：6628 項、0 失敗（`tests/run_tests.gd`）。
+- 本機全套測試：6751 項、0 失敗（`tests/run_tests.gd`）。
 - 遊戲：Godot 4.7.2，3D 夜釣（俯視鏡頭、夜間、煤燈），手機觸控為主，也支援鍵盤。
 
 ## 二、這段期間做了什麼（依時間）
@@ -288,6 +288,8 @@
 - **3D**：泥板、石碑、竹簡放在一塊我們做的板子上（`assets/models/news/slab.glb`，石碑較厚、竹簡較薄），其他放在摺疊報紙上（`Newspapers.model()` 依載體選）。
 - **頁面改成有損壓縮匯入**（WebP 品質 0.8）：無損一張約 740 KB、有損約 80～120 KB；幾百張的話差幾百 MB。工具每畫一頁會自動設定。
 - 驗證：`test_books_and_newspapers` 檢查每則的時段、載體、插圖類型、頁面（比例、有損匯入）、3D 用的是板子還是報紙。
+- **第二批**（GPT 又是每個時段 1 則，共 18 則 -02）：真實事件核對過；期號改中文、2071 冬的居民手抄排在臨時通報之後、1989 那則報名改星辰日報（GPT 自己指出）。報紙共 53 則。
+  併入改用 `tools/merge_news_batch.py`（檢查規則、沒問題才併入、保持檔案格式）；插圖的「交通工具」「太空」會看描述選畫面。
 
 ## 三、已定案（使用者決定的，不用再問）
 ### 劇情與分支
@@ -415,7 +417,7 @@
 | 燈籠與路燈的光 | 暖光光點 (1.0, 0.6, 0.28)、亮度 1.6；紅燈籠光點 (1.0, 0.22, 0.1)、亮度 1.2，光源 (1.0, 0.45, 0.32)、1.3、範圍 6 m；各燈的光點位置和大小 | `FarmBuild.LAMP_GLOW*`、`RED_*`、`LAMP_LOOKS`、`STONE_LAMP` |
 | 燈的隨機變暗 | 燈籠：晃動 5%、每 3～9 秒暗一次到 60～85%、0.18～0.6 秒；路燈：每 2.5～8 秒閃 1～3 下到 25～60%、每下 0.05～0.16 秒，20% 改成暗到 40～60% 撐 0.6～1.6 秒 | `LampFlicker.STYLES` |
 | 書 | 18 本（線裝 7、精裝 11）；線裝 0.158×0.248×0.017 m（每本 ±5%）；精裝高 0.215～0.27 m、寬是高的 0.66～0.76、厚最多 4.5 cm；封面圖 300 px 寬 | `assets/data/books.json`；`tools/make_book_assets.py` 的 `THREAD`、`HARD_HIGH`、`HARD_ASPECT`、`HARD_THICK`、`SIZE_JITTER`、`COVER_PX` |
-| 報紙 | 35 則（渡石年代的年份 2038、2052、2067、2071 是我訂的）；攤開 0.5×0.66 m（摺一半 0.5×0.33）；古代紀錄的板子 0.22×0.29×0.03 m（石碑 ×1.6 厚、竹簡 ×0.35）；頁面有損匯入品質 0.8；頭版圖 896×1184；一角翹 3 cm、皺 4 mm；1900 年以前線刻、之後網點 | `assets/data/newspapers.json`；`tools/make_newspaper_assets.py` 的 `SHEET`、`PAGE`、`CURL`、`CRUMPLE`、`ENGRAVED_UNTIL`、`SLAB`、`LOSSY_IMPORT`；`Newspapers.SLAB_THICK` |
+| 報紙 | 53 則（渡石年代的年份 2038、2052、2067、2071 是我訂的）；攤開 0.5×0.66 m（摺一半 0.5×0.33）；古代紀錄的板子 0.22×0.29×0.03 m（石碑 ×1.6 厚、竹簡 ×0.35）；頁面有損匯入品質 0.8；頭版圖 896×1184；一角翹 3 cm、皺 4 mm；1900 年以前線刻、之後網點 | `assets/data/newspapers.json`；`tools/make_newspaper_assets.py` 的 `SHEET`、`PAGE`、`CURL`、`CRUMPLE`、`ENGRAVED_UNTIL`、`SLAB`、`LOSSY_IMPORT`；`Newspapers.SLAB_THICK` |
 | 農場動物的行為 | 綿羊／小牛被靠近到 55／45 px 才慢慢走開；雞 70 px 跑開；烏鴉 90 px 飛走；大小：綿羊 0.95 m、小牛 1.15 m、母雞 0.42 m、公雞 0.55 m、烏鴉 0.42 m | `Critter.SPECIES`、`RunView3D.CREATURES` |
 
 ## 五、待辦與需要使用者決定的事
@@ -438,7 +440,7 @@
     卡通風的櫻花樹（Tree.zip）風格和其他寫實素材不搭，先沒用。
 19. **有目的的圍牆**：日式三項都做了（第二節 23）。稻草人、掛稻架是我們自己做的簡單模型，使用者有模型可以換。
     其他主題的圍牆目的：鄉村木籬笆＝擋牲畜進田；英式石牆／樹籬＝圍牧場（9-2 的關卡就是找缺口進出）；中式白牆＝圍菜園；土屋土牆＝擋風沙和牲畜。
-21. **報紙分批**（第二節 26）：每個時段目前 1～3 則，目標 15～20 則；下一批從 7A 開始（`docs/NEWS_PROMPT.md` 的時段指令）。
+21. **報紙分批**（第二節 26）：每個時段目前 2～4 則，目標 15～20 則。使用者決定照 GPT 的習慣：每一批 18 個時段各 1 則（-03、-04……），只要不衝突、連貫（`docs/NEWS_PROMPT.md` 的「每一批的指令」）。
 20. **書與報紙**（第二節 24、25）：資產做好了、世界觀已定案（`docs/WORLD.md`），還沒接進玩法。請使用者決定：
     (1) 書和報紙在哪裡撿到、撿到後放哪裡（書架／剪報冊，提案在 `docs/STORY_OPTIONS.md` 最後一節）；(2) 書的功能（收集獎勵、每本一個小能力、委託物品）。
 15. 動物：烏鴉的翅膀是用旋轉把展開的翅膀收到身側（原檔是展翅姿勢），近看羽毛會有一點散；牛（Cow.zip 的 .max）仍打不開，目前用小牛。
@@ -503,5 +505,5 @@
 | 日式有目的的圍牆 | 神社境內：`MapGenerator._shrine_precinct()`、`_precinct_at()`、`precinct`；院子圍籬：`_farm_track_fenced()`、`_fence_yard()`、`_fence_line()`、`_fence_spot_ok()`、`_lay_fence()`；稻田：`_farm_field()` 的 `paddy`、`_field_thing()`；3D：`FarmBuild._tamagaki()`、`_rack()`、`_scarecrow()`、`ridges()`；設定在 `THEMES.japan.farm` 的 `precinct`、`yard_fence`、`paddy` |
 | 燈具的光與隨機變暗 | `scripts/lamp_flicker.gd`（`STYLES`、`GLOW_SHADER`、`glow()`、`step()`）；村莊的燈：`FarmBuild._light()`、`LAMP_LOOKS`；都市路燈：`CityBuild._lamp()` |
 | 建築、圍牆做舊 | 圍牆、籬笆：`scripts/farm_build.gd` 的 `fences()`（樹籬另一個 surface）、`CityBuild.VCOL_SHADER`、`vcol_material()`；建築：`scripts/city_build.gd` 的 `WEATHER`（`weather()`、`age`、`moss`、`rust`、`grime`、`fade_to`；`SHADER`、`TEX_SHADER` 都引用它）、`_weathered()`、`CityBuild.aged`（`RunView3D._build()` 依主題設定）；各風格強度 `MapGenerator.THEMES.*.aged` |
-| 書與報紙 | 資料：`assets/data/books.json`、`assets/data/newspapers.json`；讀取：`scripts/books.gd`、`scripts/newspapers.gd`；轉換工具：`tools/make_book_assets.py`、`tools/make_newspaper_assets.py`；世界觀定稿：`docs/WORLD.md`；GPT 分批寫報紙的提示詞與線索帳本：`docs/NEWS_PROMPT.md`、`docs/NEWS_LEDGER.md`；載體版面與插圖類型：`tools/make_newspaper_assets.py` 的 `MEDIA`、`typed()`、`TYPED`；其他版本與接進遊戲的提案：`docs/STORY_OPTIONS.md` |
+| 書與報紙 | 資料：`assets/data/books.json`、`assets/data/newspapers.json`；讀取：`scripts/books.gd`、`scripts/newspapers.gd`；轉換工具：`tools/make_book_assets.py`、`tools/make_newspaper_assets.py`；世界觀定稿：`docs/WORLD.md`；GPT 分批寫報紙的提示詞與線索帳本：`docs/NEWS_PROMPT.md`、`docs/NEWS_LEDGER.md`；併入工具：`tools/merge_news_batch.py`；載體版面與插圖類型：`tools/make_newspaper_assets.py` 的 `MEDIA`、`typed()`、`TYPED`；其他版本與接進遊戲的提案：`docs/STORY_OPTIONS.md` |
 | 用在魚身上的道具的選魚視窗 | `scripts/fish_pick_panel.gd`：`show_fish()` |

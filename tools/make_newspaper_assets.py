@@ -1107,12 +1107,16 @@ def ty_invention(s, era, rng):
         sc_web(s, rng)
 
 
-def ty_transport(s, era, rng):
-    if era in ("industrial",):
-        sc_train(s, rng)
-        return
-    if era in ("modern", "future"):
+def ty_transport(s, era, rng, note=""):
+    # (what the description names first: a plane, a ship, a train; else what its era would have)
+    if "飛" in note or (era in ("modern", "future") and not any(w in note for w in ("船", "艦", "火車", "鐵路", "列車"))):
         sc_plane(s, rng)
+        return
+    if "船" in note or "艦" in note:
+        ty_harbor(s, era, rng)
+        return
+    if any(w in note for w in ("火車", "鐵路", "列車")) or era == "industrial":
+        sc_train(s, rng)
         return
     _sky_ground(s, 0.72)
     s.line([(0, 0.86), (1, 0.84)], 150, 20)
@@ -1284,6 +1288,19 @@ def ty_night(s, era, rng):
         s.glow(x, 0.7, 0.08, 230)
 
 
+def ty_space(s, era, rng, note=""):
+    if "黑洞" in note:
+        s.img.paste(20, (0, 0, s.w, s.h))
+        for _ in range(80):
+            s.disc(rng.random(), rng.random(), 0.002 + rng.random() * 0.003, 200)
+        s.glow(0.5, 0.5, 0.4, 230)
+        s.oval(0.5, 0.5, 0.22, 0.2, None, 250, 10)
+        s.disc(0.5, 0.5, 0.15, 10)
+        s.rect(0.04, 0.06, 0.96, 0.94, None, 120, 3)
+        return
+    (sc_moon if ("月" in note or era == "future") else sc_satellite)(s, rng)
+
+
 def _typed_scene(name):
     return {"城市街景": ty_city, "建築落成": ty_build, "廢墟": ty_ruins, "農田收成": ty_farm, "市集人群": ty_market,
             "港口船隻": ty_harbor, "航海探險": ty_voyage, "戰後原野": ty_aftermath, "條約簽署": ty_treaty,
@@ -1293,7 +1310,7 @@ def _typed_scene(name):
             "發光礦石": ty_glowstone, "時間異常": lambda s, era, rng: sc_anomaly(s, rng),
             "動物": ty_animals, "河湖與魚": ty_lake, "夜景燈火": ty_night,
             "通訊": lambda s, era, rng: (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng),
-            "太空": lambda s, era, rng: (sc_satellite if era != "future" else sc_moon)(s, rng),
+            "太空": ty_space,
             "空無一人": lambda s, era, rng: sc_table(s, rng)}.get(name)
 
 
@@ -1309,7 +1326,7 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
@@ -2040,7 +2057,7 @@ def hand_page(img, d, ed, W, H, rng):
             cx += wch * (0.96 + rng.random() * 0.08)
         return y + px * 1.5
 
-    y = write(ed["paper"] + "（" + ed["issue"] + "）", W * 0.13, H * 0.035, H * 0.03)
+    y = write(ed["paper"] + ("（" + ed["issue"] + "）" if ed.get("issue") else "　" + ed["date"]), W * 0.13, H * 0.035, H * 0.03)
     y = write(ed["headline"], W * 0.13, y + H * 0.01, H * 0.06, True, W * 0.8)
     y = write(ed["sub"], W * 0.13, y, H * 0.022, False, W * 0.8)
     py0 = y + H * 0.01
