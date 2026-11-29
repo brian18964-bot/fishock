@@ -1096,8 +1096,31 @@ def _workshop(s, rng):
         s.line([(x, 0.15), (x, 0.8)], 80, 3)
 
 
-def ty_invention(s, era, rng):
-    if era in ("ancient", "medieval"):
+def _clockwork(s, rng):
+    """A maker's bench: a great clock's gears and its face, a lamp beside it."""
+    s.gradient(0, 0.78, 214, 200)
+    s.rect(0, 0.78, 1, 1, 160)
+    s.rect(0.08, 0.7, 0.92, 0.76, 120, 50, 2)
+    for x in (0.1, 0.9):
+        s.line([(x, 0.76), (x, 0.98)], 60, 3)
+    for (fx, fy, r, teeth) in [(0.36, 0.42, 0.2, 24), (0.56, 0.36, 0.12, 16), (0.52, 0.58, 0.09, 12)]:
+        s.disc(fx, fy, r, 170, 50, 2)
+        k = s.h / s.w
+        for t in range(teeth):
+            a = t * math.tau / teeth
+            s.line([(fx + math.cos(a) * r * k, fy + math.sin(a) * r), (fx + math.cos(a) * r * 1.12 * k, fy + math.sin(a) * r * 1.12)], 50, 3)
+        s.disc(fx, fy, r * 0.2, 90)
+    _clock(s, 0.75, 0.4, 0.16, 10, 10)
+    s.rect(0.7, 0.56, 0.8, 0.7, 140, 50, 2)
+
+
+def ty_invention(s, era, rng, note=""):
+    # (what the description names first: a clock, a press, paper; else what its era would have)
+    if any(w in note for w in ("時計", "鐘", "錶")):
+        _clockwork(s, rng)
+    elif "印刷" in note or "活字" in note:
+        sc_press(s, rng)
+    elif "紙" in note or era in ("ancient", "medieval"):
         _workshop(s, rng)
     elif era == "early":
         sc_press(s, rng)
@@ -1326,7 +1349,7 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影", "交通工具", "太空"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
@@ -2004,7 +2027,8 @@ def handbill_head(d, ed, W, H, ink):
     red = (170, 30, 26, 200)
     d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=red, width=max(3, int(H * 0.003)))
     fr = serif(H * 0.022, 900)
-    d.text((cx - fr.getlength("緊急") / 2, cy - fr.size * 0.6), "緊急", font=fr, fill=red)
+    stamp = "緊急" if ed.get("story") else "公告"
+    d.text((cx - fr.getlength(stamp) / 2, cy - fr.size * 0.6), stamp, font=fr, fill=red)
     y = bot + H * 0.04
     d.line([(W * 0.04, y), (W * 0.96, y)], fill=ink, width=max(2, int(H * 0.002)))
     return y
@@ -2021,7 +2045,8 @@ def side_column(d, ed, x0, y0, x1, y1, ink, rng):
         heads = ["天氣", "市況", "廣告"]
     else:
         heads = ["天氣", "渡石班次", "時間行情"]
-    if ed.get("rough"):
+    # (a handbill when time went wrong carries the way out; an older one, its town's notices)
+    if (ed.get("rough") or ed.get("medium") == "傳單") and ed.get("story"):
         heads = ["避難路線", "異常地區", "尋人"]
     fh = serif((y1 - y0) * 0.04, 800)
     small = (y1 - y0) * 0.026
