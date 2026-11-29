@@ -18,20 +18,27 @@ What's ours:
     headline, the story, the columns round it, and a picture of the event - and how it's printed
     changes with the times: a line engraving until 1900, a halftone photograph after, a coloured
     masthead once papers had them, a handbill when time went wrong, and a pencil sketch on the last,
-    hand-copied one; the paper yellows and stains with age.
+    hand-copied one; the paper yellows and stains with age;
+  - the records from before newspapers, each on what its age wrote on ("medium": a clay tablet, a stele,
+    bamboo slips, papyrus, parchment, a court gazette, a handwritten newsletter) - and the editions
+    written in batches (docs/NEWS_PROMPT.md) pictured by their kind ("pic_type") as their era would
+    look, with what their description names added; the clay, stone and bamboo ones lie on a slab of
+    our own instead of the folded paper.
 
   bpyenv/bin/python tools/make_newspaper_assets.py -- news=Newspaper.fbx out=assets/models/news \\
-      pages=assets/ui/news [sheet=OUT.png] [pages_too=0]
+      pages=assets/ui/news [sheet=OUT.png] [pages_too=0] [only=ID,ID]
 
-writes OUT/newspaper.glb (its picture: the first edition's page, small - the game puts each edition's
-page on it), PAGES/<id>.jpg (each edition's front page - pages_too=0 leaves them as they are and makes only the
-paper) and OUT/newspaper.json (its size, m). Fonts: Noto Serif TC
+writes OUT/newspaper.glb and OUT/slab.glb (the tablet the clay, stone and bamboo records lie on - each
+with a first page on it, small: the game puts each edition's page on its model), PAGES/<id>.jpg (each
+edition's front page - pages_too=0 leaves them as they are and makes only the models; only= makes just
+those pages, no models) and OUT/newspaper.json (the sizes, m). Fonts: Noto Serif TC
 (OFL, a variable font - the type) and LXGW WenKai TC (OFL - the handwriting), from FONT_CACHE (default
 /tmp/fishock-fonts).
 """
 import json
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -52,6 +59,9 @@ EDITIONS = sorted(json.load(open(os.path.join(ROOT, "assets", "data", "newspaper
 PAGE = (896, 1184)
 SS = 2
 SHEET = (0.5, 0.66)
+# (a clay tablet's, a stone's, a bundle of bamboo slips' slab, m: across, long, thick - the game thins it for
+# bamboo and thickens it for stone)
+SLAB = (0.22, 0.29, 0.03)
 GAP = 0.003
 CURL = 0.03
 CRUMPLE = 0.004
@@ -681,6 +691,644 @@ SCENES = {"press": sc_press, "steam": sc_steam, "bastille": sc_bastille, "train"
           "anomaly": sc_anomaly, "table": sc_table}
 
 
+# ------------------------------------------------------------------ the pictures by kind (the written batches)
+# User request ("報紙會是串接劇情的主要物件 ... 每個時期 ... 幾百張"): the editions written in batches don't
+# each get a picture drawn by hand - each names its kind (pic_type, one of TYPED's) and describes its
+# picture (pic); the kind is drawn as its era would look, and a few things the description names are
+# added over it (a dragon far off, a glowing stone, glowing fish, a clock, flags, searchlights).
+
+def era_of(order):
+    return ("ancient" if order < 500 else "medieval" if order < 1500 else "early" if order < 1850
+            else "industrial" if order < 1950 else "modern" if order < 2030 else "future")
+
+
+def _sky_ground(s, horizon=0.74, sky=(228, 208), ground=180):
+    s.gradient(0, horizon, sky[0], sky[1])
+    s.rect(0, horizon, 1, 1, ground)
+
+
+def _windows(s, x0, y0, x1, y1, rng, lit=None, dark=90):
+    cols = max(1, int((x1 - x0) / 0.022))
+    rows = max(1, int((y1 - y0) / 0.07))
+    for r in range(rows):
+        for c in range(cols):
+            wx = x0 + (c + 0.25) * (x1 - x0) / cols
+            wy = y0 + (r + 0.25) * (y1 - y0) / rows
+            on = lit is not None and rng.random() < 0.35
+            s.rect(wx, wy, wx + 0.45 * (x1 - x0) / cols, wy + 0.45 * (y1 - y0) / rows, lit if on else dark)
+
+
+def _buildings(s, era, base, rng, x0=0.0, x1=1.0, tone=140, tall=0.35, lit=None):
+    x = x0
+    while x < x1:
+        w = 0.05 + rng.random() * 0.07
+        h = tall * (0.45 + rng.random() * 0.55)
+        t = int(tone + (rng.random() - 0.5) * 30)
+        if era == "ancient":
+            top = base - h * 0.6
+            s.rect(x, top, x + w, base, t, 70, 1)
+            s.rect(x + w * 0.38, base - h * 0.25, x + w * 0.62, base, 60)
+        elif era == "medieval":
+            top = base - h * 0.75
+            s.rect(x, top, x + w, base, t, 70, 1)
+            s.poly([(x - 0.006, top), (x + w / 2, top - h * 0.3), (x + w + 0.006, top)], t - 30, 70, 1)
+            s.rect(x + w * 0.4, base - h * 0.22, x + w * 0.6, base, 60)
+        elif era == "early":
+            top = base - h * 0.8
+            s.rect(x, top, x + w, base, t, 70, 1)
+            s.poly([(x, top), (x + w / 2, top - h * 0.25), (x + w, top)], t - 35, 70, 1)
+            _windows(s, x + w * 0.1, top + h * 0.08, x + w * 0.9, base - h * 0.2, rng, lit)
+        elif era == "industrial":
+            top = base - h
+            s.rect(x, top, x + w, base, t, 70, 1)
+            if rng.random() < 0.3:
+                s.rect(x + w * 0.6, top - h * 0.5, x + w * 0.75, top, t - 20)
+            _windows(s, x + w * 0.08, top + h * 0.06, x + w * 0.92, base - h * 0.1, rng, lit)
+        else:
+            top = base - h * 1.6
+            s.rect(x, top, x + w, base, t, 70, 1)
+            _windows(s, x + w * 0.06, top + h * 0.05, x + w * 0.94, base - h * 0.05, rng, lit)
+        x += w + 0.006
+
+
+def _dragon(s, fx, fy, size, fill=45):
+    """A long dragon in flight, far off: its body a wave, its wings spread, its head ahead."""
+    k = s.h / s.w
+    pts = [(fx + (t - 0.5) * size * 2.6 * k, fy + math.sin(t * math.tau * 1.1) * size * 0.2) for t in np.linspace(0, 1, 26)]
+    for i in range(len(pts) - 1):
+        taper = 1.0 - abs(i / 25.0 - 0.6) * 1.3
+        s.line([pts[i], pts[i + 1]], fill, max(1.0, size * 70 * max(0.15, taper)))
+    hx, hy = pts[-1]
+    s.poly([(hx, hy - size * 0.08), (hx + size * 0.35 * k, hy), (hx, hy + size * 0.08)], fill)
+    mx, my = pts[14]
+    for sgn in (-1, 1):
+        s.poly([(mx - size * 0.3 * k, my), (mx - size * 0.1 * k, my - size * (0.9 if sgn < 0 else 0.6)),
+                (mx + size * 0.5 * k, my - size * (0.5 if sgn < 0 else 0.3)), (mx + size * 0.2 * k, my)], fill)
+
+
+def _glowstone(s, fx, fy, hgt, rng, tone=85):
+    """A standing stone, glowing faintly, the lines in it like running water."""
+    k = s.h / s.w
+    w = hgt * 0.3 * k
+    s.glow(fx, fy - hgt * 0.5, hgt * 1.1, 246)
+    s.poly([(fx - w, fy), (fx - w * 1.05, fy - hgt * 0.6), (fx - w * 0.45, fy - hgt), (fx + w * 0.4, fy - hgt * 0.95),
+            (fx + w, fy - hgt * 0.5), (fx + w * 0.9, fy)], tone, 30, 2)
+    for j in range(3):
+        x = fx - w * 0.5 + j * w * 0.5
+        s.line([(x + math.sin(t * 3 + j) * w * 0.15, fy - hgt * 0.1 - t * hgt * 0.75) for t in np.linspace(0, 1, 8)], 205, 1)
+
+
+def _fish(s, fx, fy, size, fill, glow=False):
+    k = s.h / s.w
+    if glow:
+        s.glow(fx, fy, size * 2.2, 248)
+    s.oval(fx, fy, size, size * 0.38, fill, 40, 1)
+    s.poly([(fx + size * k * 0.9, fy), (fx + size * k * 1.5, fy - size * 0.35), (fx + size * k * 1.5, fy + size * 0.35)], fill, 40, 1)
+    s.disc(fx - size * k * 0.55, fy - size * 0.08, size * 0.07, 30)
+
+
+def _ship(s, fx, fy, size, era, fill=70):
+    k = s.h / s.w
+    L = size * k
+    s.poly([(fx - L, fy - size * 0.15), (fx + L, fy - size * 0.15), (fx + L * 0.8, fy + size * 0.1), (fx - L * 0.85, fy + size * 0.1)], fill, 30, 2)
+    if era in ("ancient", "medieval"):
+        s.line([(fx, fy - size * 0.15), (fx, fy - size * 1.1)], fill, 3)
+        s.rect(fx - L * 0.45, fy - size * 1.0, fx + L * 0.45, fy - size * 0.45, 232, 60, 1)
+    elif era == "early":
+        for j, mx in enumerate((-0.5, 0.0, 0.5)):
+            x = fx + mx * L
+            s.line([(x, fy - size * 0.15), (x, fy - size * (1.25 - abs(mx) * 0.3))], fill, 3)
+            for r in range(3):
+                y = fy - size * (1.1 - abs(mx) * 0.3 - r * 0.3)
+                s.rect(x - L * 0.18, y, x + L * 0.18, y + size * 0.24, 236, 60, 1)
+    elif era == "industrial":
+        s.rect(fx - L * 0.3, fy - size * 0.45, fx + L * 0.35, fy - size * 0.15, 200, 50, 1)
+        s.rect(fx, fy - size * 0.85, fx + L * 0.15, fy - size * 0.45, 60)
+        s.cloud(fx + L * 0.2, fy - size * 1.05, size * 0.35, 190, np.random.default_rng(5))
+    else:
+        for j in range(5):
+            for r in range(2):
+                x = fx - L * 0.8 + j * L * 0.28
+                s.rect(x, fy - size * (0.35 + r * 0.18), x + L * 0.26, fy - size * (0.17 + r * 0.18), 120 + ((j + r) % 3) * 30, 50, 1)
+        s.rect(fx + L * 0.65, fy - size * 0.75, fx + L * 0.85, fy - size * 0.15, 210, 50, 1)
+
+
+def _crowd(s, y, rng, fill=55, rows=2, x0=0.0, x1=1.0):
+    for r in range(rows):
+        n = int((x1 - x0) * 38)
+        for i in range(n):
+            x = x0 + (i + rng.random() * 0.6) / max(1, n) * (x1 - x0)
+            s.disc(x, y + r * 0.05, 0.024, fill + r * 12)
+            s.oval(x, y + r * 0.05 + 0.055, 0.028, 0.04, fill + r * 12)
+
+
+def _flag(s, fx, fy, hgt, fill=230):
+    s.line([(fx, fy), (fx, fy - hgt)], 60, 2)
+    s.rect(fx, fy - hgt, fx + hgt * 0.5 * s.h / s.w, fy - hgt * 0.7, fill, 60, 1)
+
+
+def _mountains(s, base, tone, rng, peaks=4, high=0.3):
+    pts = [(0, base)]
+    for i in range(peaks * 2 + 1):
+        x = i / (peaks * 2)
+        y = base - (high * (0.6 + rng.random() * 0.4) if i % 2 else high * 0.15 * rng.random())
+        pts.append((x, y))
+    pts.append((1, base))
+    s.poly(pts, tone)
+
+
+def _tree(s, fx, fy, hgt, fill, bare=False):
+    s.line([(fx, fy), (fx, fy - hgt * 0.5)], 60, 4)
+    if bare:
+        for a in (-0.6, -0.2, 0.3, 0.7):
+            s.line([(fx, fy - hgt * 0.45), (fx + a * hgt * 0.4 * s.h / s.w, fy - hgt * (0.8 + abs(a) * 0.1))], 60, 2)
+    else:
+        s.oval(fx, fy - hgt * 0.7, hgt * 0.3, hgt * 0.3, fill)
+
+
+def ty_city(s, era, rng):
+    _sky_ground(s, 0.74)
+    _buildings(s, era, 0.74, rng, tone=165, tall=0.42)
+    if era == "ancient":
+        s.rect(0.08, 0.34, 0.92, 0.4, 150, 60, 2)
+        s.poly([(0.08, 0.34), (0.5, 0.22), (0.92, 0.34)], 140, 60, 2)
+        for j in range(7):
+            x = 0.12 + j * 0.125
+            s.rect(x, 0.4, x + 0.025, 0.8, 200, 70, 1)
+    else:
+        _buildings(s, era, 0.86, rng, x0=0.0, x1=0.28, tone=118, tall=0.42)
+        _buildings(s, era, 0.86, rng, x0=0.72, x1=1.0, tone=118, tall=0.42)
+    for _ in range(8):
+        s.person(0.3 + rng.random() * 0.4, 0.9 + rng.random() * 0.07, 0.2, 60)
+
+
+def ty_build(s, era, rng):
+    _sky_ground(s, 0.78)
+    if era in ("ancient", "medieval"):
+        s.oval(0.5, 0.78, 0.9, 0.16, None, 90, 6)
+        for j in range(7):
+            a = math.pi + j * math.pi / 6
+            x, y = 0.5 + math.cos(a) * 0.9 * s.h / s.w, 0.78 + math.sin(a) * 0.16
+            s.rect(x - 0.02, y - 0.16, x + 0.02, y, 140, 60, 1)
+        s.rect(0.44, 0.5, 0.56, 0.72, 150, 60, 2)
+        s.poly([(0.43, 0.5), (0.5, 0.36), (0.57, 0.5)], 130, 60, 2)
+    elif era in ("early", "industrial"):
+        s.rect(0.3, 0.32, 0.7, 0.8, 150, 60, 2)
+        _windows(s, 0.33, 0.36, 0.67, 0.74, rng)
+        for x in (0.28, 0.72):
+            s.line([(x, 0.25), (x, 0.8)], 70, 2)
+        for y in (0.3, 0.45, 0.6):
+            s.line([(0.28, y), (0.72, y)], 70, 2)
+    else:
+        s.rect(0.36, 0.2, 0.52, 0.8, 160, 60, 2)
+        _windows(s, 0.38, 0.22, 0.5, 0.78, rng)
+        s.line([(0.62, 0.8), (0.62, 0.1)], 70, 3)
+        s.line([(0.5, 0.12), (0.8, 0.12)], 70, 3)
+        s.line([(0.75, 0.12), (0.75, 0.3)], 90, 1)
+        s.rect(0.73, 0.3, 0.77, 0.33, 90)
+    for j in range(4):
+        x = 0.08 + j * 0.06
+        s.rect(x, 0.82, x + 0.05, 0.86, 120, 50, 1)
+        s.disc(x + 0.01, 0.87, 0.012, 60)
+        s.disc(x + 0.04, 0.87, 0.012, 60)
+    for _ in range(5):
+        s.person(0.75 + rng.random() * 0.2, 0.9, 0.2, 60)
+
+
+def ty_ruins(s, era, rng):
+    _sky_ground(s, 0.8, (220, 205), 160)
+    x = 0.02
+    while x < 0.95:
+        w = 0.08 + rng.random() * 0.1
+        top = 0.3 + rng.random() * 0.3
+        s.poly([(x, 0.82), (x, top + 0.05), (x + w * 0.3, top), (x + w * 0.5, top + 0.08), (x + w * 0.7, top + 0.02), (x + w, top + 0.12), (x + w, 0.82)], 130, 50, 1)
+        s.rect(x + w * 0.3, top + 0.15, x + w * 0.6, top + 0.28, 215)
+        x += w + 0.04
+    for _ in range(20):
+        s.poly([(rng.random(), 0.86), (rng.random(), 0.8), (rng.random(), 0.88)], 120 + int(rng.random() * 40))
+    for _ in range(6):
+        _tree(s, rng.random(), 0.86, 0.14, 120)
+
+
+def ty_farm(s, era, rng):
+    _sky_ground(s, 0.55, (230, 214), 190)
+    for j in range(12):
+        s.line([(0.5 + (j - 6) * 0.02, 0.55), ((j - 6) * 0.2 + 0.5, 1.0)], 150, 2)
+    if era == "ancient":
+        s.rect(0.06, 0.32, 0.3, 0.58, 160, 60, 2)
+        s.rect(0.15, 0.44, 0.2, 0.58, 60)
+        for j in range(5):
+            x = 0.36 + j * 0.06
+            s.poly([(x - 0.02, 0.7), (x + 0.02, 0.7), (x + 0.025, 0.62), (x - 0.025, 0.62)], 140, 50, 1)
+            s.oval(x, 0.61, 0.03, 0.012, 200)
+    else:
+        s.rect(0.06, 0.36, 0.26, 0.58, 150, 60, 2)
+        s.poly([(0.05, 0.36), (0.16, 0.24), (0.27, 0.36)], 120, 60, 2)
+        for j in range(6):
+            x = 0.38 + j * 0.1
+            s.poly([(x - 0.025, 0.8), (x, 0.64), (x + 0.025, 0.8)], 200, 60, 1)
+    s.person(0.82, 0.86, 0.26, 60, arm=(0.78, 0.8))
+
+
+def ty_market(s, era, rng):
+    _sky_ground(s, 0.7)
+    _buildings(s, era, 0.7, rng, tone=170, tall=0.3)
+    for j in range(5):
+        x = 0.04 + j * 0.2
+        s.rect(x, 0.62, x + 0.15, 0.78, 150, 60, 1)
+        for k2 in range(5):
+            s.poly([(x + k2 * 0.03, 0.62), (x + k2 * 0.03 + 0.015, 0.55), (x + k2 * 0.03 + 0.03, 0.62)], 230 if k2 % 2 else 120, 60, 1)
+        for k2 in range(3):
+            s.disc(x + 0.03 + k2 * 0.045, 0.65, 0.025, 200 - k2 * 40)
+    _crowd(s, 0.82, rng, 60, 2)
+
+
+def ty_harbor(s, era, rng):
+    s.gradient(0, 0.6, 228, 210)
+    _buildings(s, era, 0.6, rng, x0=0.0, x1=0.45, tone=165, tall=0.28)
+    s.rect(0, 0.6, 1, 1, 160)
+    for j in range(10):
+        y = 0.64 + j * 0.035
+        s.line([(0.36, y), (1.0, y + 0.005)], 185, 1)
+    s.rect(0, 0.62, 0.34, 1, 140, 60, 2)
+    for j in range(4):
+        x = 0.04 + j * 0.07
+        s.rect(x, 0.66, x + 0.05, 0.72, 110, 50, 1)
+        s.oval(x + 0.03, 0.78, 0.025, 0.035, 120, 50, 1)
+    _ship(s, 0.62, 0.74, 0.16, era)
+    if rng.random() < 0.7:
+        _ship(s, 0.88, 0.66, 0.08, era, 100)
+    s.person(0.2, 0.92, 0.22, 60)
+
+
+def ty_voyage(s, era, rng):
+    s.gradient(0, 0.55, 225, 205)
+    _mountains(s, 0.55, 165, rng, 3, 0.22)
+    s.rect(0, 0.55, 1, 1, 150)
+    for j in range(14):
+        y = 0.58 + j * 0.03
+        for i in range(10):
+            x = i * 0.1 + (j % 2) * 0.05
+            s.line([(x, y), (x + 0.04, y - 0.006), (x + 0.08, y)], 175, 1)
+    for j in range(3):
+        s.cloud(0.6 + j * 0.15, 0.3 + j * 0.03, 0.08, 205, rng)
+    _ship(s, 0.32, 0.72, 0.15, era)
+    _ship(s, 0.6, 0.64, 0.08, era, 100)
+
+
+def ty_aftermath(s, era, rng):
+    sc_dove(s, rng)
+
+
+def ty_treaty(s, era, rng):
+    s.gradient(0, 1, 218, 196)
+    for x in (0.2, 0.8):
+        _flag(s, x, 0.55, 0.3)
+    s.rect(0.36, 0.08, 0.64, 0.42, 205, 60, 2)
+    s.poly([(0.12, 0.7), (0.88, 0.7), (0.94, 0.82), (0.06, 0.82)], 150, 50, 2)
+    for x in (0.12, 0.88):
+        s.line([(x, 0.82), (x, 0.98)], 60, 3)
+    for x in (0.34, 0.5, 0.66):
+        s.rect(x - 0.05, 0.71, x + 0.05, 0.77, 245, 70, 1)
+        s.line([(x + 0.02, 0.74), (x + 0.06, 0.69)], 40, 2)
+    for x in (0.3, 0.7):
+        s.person(x, 0.72, 0.3, 55)
+
+
+def ty_ceremony(s, era, rng):
+    if era in ("ancient", "medieval"):
+        _sky_ground(s, 0.7)
+        s.rect(0.42, 0.5, 0.58, 0.7, 150, 60, 2)
+        s.glow(0.5, 0.44, 0.2, 245)
+        s.poly([(0.47, 0.5), (0.5, 0.38), (0.53, 0.5)], 230)
+        _crowd(s, 0.78, rng, 60, 2)
+        return
+    s.gradient(0, 0.4, 225, 208)
+    s.oval(0.5, 0.75, 1.6, 0.42, 150, 60, 2)
+    s.oval(0.5, 0.8, 1.05, 0.22, 185, 60, 2)
+    for j in range(4):
+        y = 0.42 + j * 0.06
+        _crowd(s, y, rng, 70 + j * 15, 1, 0.02, 0.98)
+    for j in range(7):
+        _flag(s, 0.1 + j * 0.13, 0.42, 0.12, 230 if j % 2 else 120)
+    for j in range(6):
+        s.person(0.3 + j * 0.08, 0.86, 0.12, 50)
+
+
+def ty_altar(s, era, rng):
+    _sky_ground(s, 0.76, (226, 206), 176)
+    s.poly([(0.56, 0.8), (0.56, 0.24), (0.62, 0.14), (0.72, 0.14), (0.78, 0.24), (0.78, 0.8)], 150, 50, 2)
+    _dragon(s, 0.67, 0.3, 0.06, 80)
+    for j in range(3):
+        y = 0.45 + j * 0.08
+        s.line([(0.59, y), (0.75, y)], 90, 1)
+    s.person(0.62, 0.72, 0.12, 90)
+    s.person(0.72, 0.72, 0.12, 90)
+    s.rect(0.24, 0.66, 0.46, 0.8, 140, 50, 2)
+    _glowstone(s, 0.35, 0.66, 0.2, rng)
+    for x in (0.27, 0.43):
+        s.oval(x, 0.64, 0.02, 0.012, 230, 60, 1)
+    for _ in range(3):
+        s.person(0.08 + rng.random() * 0.12, 0.92, 0.2, 60)
+
+
+def ty_mine(s, era, rng):
+    s.gradient(0, 0.5, 220, 206)
+    s.poly([(0, 0.25), (0.35, 0.15), (0.7, 0.3), (1, 0.22), (1, 1), (0, 1)], 140)
+    s.oval(0.4, 0.62, 0.22, 0.22, 25, 70, 4)
+    s.rect(0.32, 0.62, 0.48, 0.9, 25)
+    for x in (0.31, 0.49):
+        s.line([(x, 0.5), (x, 0.92)], 90, 4)
+    s.line([(0.3, 0.5), (0.5, 0.5)], 90, 4)
+    s.line([(0.4, 0.9), (0.95, 0.98)], 60, 3)
+    s.line([(0.42, 0.86), (0.97, 0.93)], 60, 3)
+    s.poly([(0.6, 0.83), (0.76, 0.85), (0.74, 0.92), (0.62, 0.9)], 90, 40, 2)
+    _glowstone(s, 0.68, 0.84, 0.07, rng)
+    s.person(0.85, 0.94, 0.26, 55)
+
+
+def ty_lab(s, era, rng):
+    if era in ("modern", "future"):
+        sc_vault(s, rng)
+        return
+    s.gradient(0, 0.75, 212, 198)
+    s.rect(0, 0.75, 1, 1, 160)
+    s.rect(0.1, 0.55, 0.9, 0.6, 120, 50, 2)
+    for x in (0.12, 0.88):
+        s.line([(x, 0.6), (x, 0.95)], 60, 3)
+    for j in range(5):
+        x = 0.2 + j * 0.12
+        s.oval(x, 0.5, 0.035, 0.05, 230, 60, 1)
+        s.rect(x - 0.008, 0.38, x + 0.008, 0.46, 230, 60, 1)
+    _glowstone(s, 0.8, 0.55, 0.12, rng)
+    for j in range(3):
+        s.rect(0.05 + j * 0.06, 0.1, 0.1 + j * 0.06, 0.4, 150 - j * 20, 50, 1)
+    s.person(0.6, 0.95, 0.4, 60)
+
+
+def ty_factory(s, era, rng):
+    if era == "industrial" or era == "early":
+        sc_steam(s, rng)
+        return
+    _sky_ground(s, 0.78)
+    for j in range(5):
+        x = 0.08 + j * 0.17
+        s.poly([(x, 0.78), (x, 0.52), (x + 0.08, 0.42), (x + 0.08, 0.52), (x + 0.16, 0.42), (x + 0.16, 0.78)], 150, 60, 1)
+    for x in (0.2, 0.7):
+        s.rect(x, 0.15, x + 0.03, 0.5, 130, 60, 1)
+        s.cloud(x + 0.015, 0.1, 0.06, 200, rng)
+    s.rect(0, 0.82, 1, 0.86, 120)
+
+
+def _workshop(s, rng):
+    s.gradient(0, 0.78, 214, 200)
+    s.rect(0, 0.78, 1, 1, 168)
+    s.rect(0.1, 0.62, 0.36, 0.8, 120, 50, 2)
+    s.rect(0.12, 0.64, 0.34, 0.68, 200)
+    s.person(0.3, 0.86, 0.36, 60, arm=(0.24, 0.66))
+    for j in range(2):
+        y = 0.2 + j * 0.2
+        s.line([(0.45, y), (0.95, y)], 80, 2)
+        for i in range(6):
+            x = 0.48 + i * 0.08
+            s.rect(x, y + 0.01, x + 0.06, y + 0.14, 240, 80, 1)
+    for x in (0.45, 0.95):
+        s.line([(x, 0.15), (x, 0.8)], 80, 3)
+
+
+def ty_invention(s, era, rng):
+    if era in ("ancient", "medieval"):
+        _workshop(s, rng)
+    elif era == "early":
+        sc_press(s, rng)
+    elif era == "industrial":
+        sc_steam(s, rng)
+    else:
+        sc_web(s, rng)
+
+
+def ty_transport(s, era, rng):
+    if era in ("industrial",):
+        sc_train(s, rng)
+        return
+    if era in ("modern", "future"):
+        sc_plane(s, rng)
+        return
+    _sky_ground(s, 0.72)
+    s.line([(0, 0.86), (1, 0.84)], 150, 20)
+    s.rect(0.45, 0.62, 0.75, 0.8, 140, 50, 2)
+    for x in (0.5, 0.7):
+        s.disc(x, 0.82, 0.07, None, 50, 3)
+    s.oval(0.3, 0.72, 0.1, 0.05, 90)
+    s.disc(0.22, 0.64, 0.03, 90)
+    for x in (0.26, 0.34):
+        s.line([(x, 0.74), (x, 0.86)], 90, 3)
+    s.line([(0.38, 0.72), (0.45, 0.7)], 60, 2)
+
+
+def ty_sky(s, era, rng):
+    s.gradient(0, 1, 50, 30)
+    for _ in range(90):
+        s.disc(rng.random(), rng.random() * 0.7, 0.002 + rng.random() * 0.004, 200 + int(rng.random() * 55))
+    if rng.random() < 0.5:
+        s.glow(0.6, 0.3, 0.3, 200)
+        s.disc(0.6, 0.3, 0.1, 15)
+    else:
+        s.disc(0.7, 0.22, 0.03, 250)
+        s.poly([(0.69, 0.2), (0.3, 0.05), (0.28, 0.12), (0.69, 0.24)], 170)
+    s.poly([(0, 0.85), (0.3, 0.75), (0.6, 0.82), (1, 0.78), (1, 1), (0, 1)], 20)
+    for j in range(4):
+        s.person(0.35 + j * 0.05, 0.83, 0.12, 10)
+
+
+def ty_disaster(s, era, rng, note=""):
+    _sky_ground(s, 0.7, (200, 175), 150)
+    if "火山" in note:
+        s.poly([(0.2, 0.7), (0.45, 0.25), (0.55, 0.25), (0.8, 0.7)], 90)
+        for j in range(5):
+            s.cloud(0.5 + (rng.random() - 0.5) * 0.1, 0.18 - j * 0.03, 0.08 + j * 0.02, 120 + j * 15, rng)
+    elif "地震" in note:
+        _buildings(s, era, 0.7, rng, tone=150, tall=0.35)
+        s.line([(0.1, 0.9), (0.3, 0.8), (0.45, 0.88), (0.6, 0.76), (0.9, 0.86)], 30, 4)
+    else:
+        _buildings(s, era, 0.74, rng, tone=150, tall=0.3)
+        s.rect(0, 0.72, 1, 1, 130)
+        for j in range(8):
+            y = 0.74 + j * 0.03
+            s.line([(0, y), (0.3, y - 0.01), (0.6, y + 0.01), (1, y)], 175, 2)
+
+
+def ty_clinic(s, era, rng):
+    s.gradient(0, 0.78, 220, 204)
+    s.rect(0, 0.78, 1, 1, 170)
+    if era in ("modern", "future", "industrial"):
+        for j in range(3):
+            x = 0.1 + j * 0.3
+            s.rect(x, 0.66, x + 0.22, 0.72, 235, 60, 1)
+            s.line([(x, 0.72), (x, 0.82)], 60, 2)
+            s.line([(x + 0.22, 0.72), (x + 0.22, 0.82)], 60, 2)
+        s.rect(0.46, 0.12, 0.54, 0.3, 235, 60, 1)
+        s.rect(0.48, 0.17, 0.52, 0.25, 120)
+        s.rect(0.465, 0.19, 0.535, 0.23, 120)
+    else:
+        for r in range(3):
+            y = 0.18 + r * 0.14
+            s.line([(0.05, y + 0.1), (0.95, y + 0.1)], 90, 3)
+            for i in range(12):
+                x = 0.07 + i * 0.075
+                s.oval(x, y + 0.06, 0.02, 0.035, 200 - (i % 3) * 30, 60, 1)
+        s.rect(0.1, 0.66, 0.9, 0.74, 130, 50, 2)
+    s.person(0.7, 0.92, 0.3, 60)
+
+
+def ty_scholar(s, era, rng):
+    s.gradient(0, 1, 214, 196)
+    for r in range(3):
+        y = 0.15 + r * 0.16
+        s.line([(0.55, y + 0.13), (0.95, y + 0.13)], 90, 3)
+        for i in range(10):
+            x = 0.56 + i * 0.038
+            s.rect(x, y + 0.02 + (i % 3) * 0.01, x + 0.03, y + 0.13, 140 + (i % 4) * 25, 60, 1)
+    s.poly([(0.08, 0.66), (0.5, 0.66), (0.54, 0.74), (0.04, 0.74)], 140, 50, 2)
+    for x in (0.08, 0.5):
+        s.line([(x, 0.74), (x, 0.95)], 60, 3)
+    s.rect(0.14, 0.6, 0.26, 0.66, 235, 60, 1)
+    s.rect(0.3, 0.56, 0.36, 0.66, 160, 60, 1)
+    s.glow(0.42, 0.52, 0.12, 240)
+    s.rect(0.415, 0.55, 0.425, 0.66, 230)
+    s.person(0.22, 0.9, 0.42, 60, arm=(0.2, 0.64))
+
+
+def ty_map(s, era, rng):
+    s.gradient(0, 1, 160, 140)
+    s.rect(0.06, 0.08, 0.94, 0.92, 232, 80, 3)
+    for _ in range(4):
+        s.oval(0.2 + rng.random() * 0.6, 0.25 + rng.random() * 0.5, 0.1 + rng.random() * 0.1, 0.06 + rng.random() * 0.08, 190, 90, 2)
+    x, y, r = 0.82, 0.78, 0.09
+    for j in range(8):
+        a = j * math.pi / 4
+        ln = r if j % 2 == 0 else r * 0.5
+        s.line([(x, y), (x + math.cos(a) * ln * s.h / s.w, y + math.sin(a) * ln)], 60, 2)
+    for j in range(5):
+        s.line([(0.1, 0.15 + j * 0.17), (0.9, 0.15 + j * 0.17)], 210, 1)
+    s.line([(0.3, 0.6), (0.5, 0.45), (0.7, 0.5)], 60, 2)
+
+
+def ty_dragon(s, era, rng, note=""):
+    _sky_ground(s, 0.7, (215, 195), 165)
+    if any(w in note for w in ("城市", "高樓", "設施", "站")) or era in ("modern", "future"):
+        _buildings(s, era, 0.7, rng, tone=150, tall=0.32)
+    else:
+        _mountains(s, 0.7, 150, rng, 3, 0.3)
+        for j in range(5):
+            y = 0.74 + j * 0.05
+            s.line([(0, y), (1, y + 0.02)], 140, 2)
+    _dragon(s, 0.55, 0.24, 0.13, 40)
+    for j in range(3):
+        s.person(0.12 + j * 0.05, 0.92, 0.18, 55, arm=(0.2 + j * 0.05, 0.75) if j == 0 else None)
+
+
+def ty_glowstone(s, era, rng):
+    _sky_ground(s, 0.78, (212, 196), 170)
+    _glowstone(s, 0.5, 0.82, 0.55, rng)
+    for _ in range(30):
+        x = rng.random()
+        s.line([(x, 0.9), (x + (rng.random() - 0.5) * 0.02, 0.84)], 120, 1)
+
+
+def ty_animals(s, era, rng):
+    _sky_ground(s, 0.7, (226, 210), 182)
+    for j in range(2):
+        x = 0.25 + j * 0.3
+        s.oval(x, 0.72, 0.09, 0.05, 90)
+        s.disc(x - 0.08 * s.h / s.w * 1.2, 0.64, 0.035, 90)
+        for d in (-0.05, 0.05):
+            s.line([(x + d * s.h / s.w, 0.75), (x + d * s.h / s.w, 0.86)], 90, 3)
+    for j in range(6):
+        s.bird(0.6 + j * 0.06, 0.18 + (j % 2) * 0.05, 0.025, 60)
+    s.oval(0.82, 0.84, 0.05, 0.08, 40)
+    s.disc(0.82, 0.74, 0.04, 40)
+
+
+def ty_lake(s, era, rng):
+    s.gradient(0, 0.5, 226, 212)
+    s.rect(0, 0.5, 1, 1, 165)
+    for j in range(12):
+        y = 0.54 + j * 0.04
+        s.line([(0, y), (1, y + 0.004)], 182, 1)
+    s.oval(0.36, 0.5, 0.5, 0.06, 150)
+    for j in range(4):
+        x = 0.22 + j * 0.08
+        if era == "ancient" or era == "medieval":
+            s.poly([(x - 0.025, 0.5), (x - 0.025, 0.42), (x, 0.38), (x + 0.025, 0.42), (x + 0.025, 0.5)], 140, 60, 1)
+        else:
+            s.rect(x - 0.025, 0.4, x + 0.025, 0.5, 140, 60, 1)
+    for j in range(12):
+        x = 0.02 + j * 0.015
+        s.line([(x, 0.98), (x + 0.01, 0.72)], 90, 2)
+    s.poly([(0.55, 0.82), (0.85, 0.82), (0.82, 0.87), (0.58, 0.87)], 100, 40, 2)
+    for j in range(3):
+        _fish(s, 0.62 + j * 0.07, 0.8, 0.03, 220, True)
+    _fish(s, 0.4, 0.66, 0.035, 150)
+
+
+def ty_night(s, era, rng):
+    s.gradient(0, 0.7, 60, 35)
+    for _ in range(40):
+        s.disc(rng.random(), rng.random() * 0.4, 0.002, 200)
+    _buildings(s, era, 0.85, rng, tone=30, tall=0.45, lit=230)
+    s.rect(0, 0.85, 1, 1, 50)
+    for j in range(5):
+        x = 0.1 + j * 0.2
+        s.line([(x, 0.95), (x, 0.7)], 25, 2)
+        s.glow(x, 0.7, 0.08, 230)
+
+
+def _typed_scene(name):
+    return {"城市街景": ty_city, "建築落成": ty_build, "廢墟": ty_ruins, "農田收成": ty_farm, "市集人群": ty_market,
+            "港口船隻": ty_harbor, "航海探險": ty_voyage, "戰後原野": ty_aftermath, "條約簽署": ty_treaty,
+            "儀式祭典": ty_ceremony, "石碑祭壇": ty_altar, "礦坑": ty_mine, "實驗室": ty_lab, "工廠": ty_factory,
+            "機器發明": ty_invention, "交通工具": ty_transport, "天象": ty_sky, "自然災害": ty_disaster,
+            "醫院藥房": ty_clinic, "書與學者": ty_scholar, "地圖": ty_map, "龍的遠影": ty_dragon,
+            "發光礦石": ty_glowstone, "時間異常": lambda s, era, rng: sc_anomaly(s, rng),
+            "動物": ty_animals, "河湖與魚": ty_lake, "夜景燈火": ty_night,
+            "通訊": lambda s, era, rng: (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng),
+            "太空": lambda s, era, rng: (sc_satellite if era != "future" else sc_moon)(s, rng),
+            "空無一人": lambda s, era, rng: sc_table(s, rng)}.get(name)
+
+
+# (the picture kinds a batch may name - the prompt's list, docs/NEWS_PROMPT.md)
+TYPED = ["城市街景", "建築落成", "廢墟", "農田收成", "市集人群", "港口船隻", "航海探險", "戰後原野", "條約簽署", "儀式祭典",
+         "石碑祭壇", "礦坑", "實驗室", "工廠", "機器發明", "交通工具", "天象", "自然災害", "醫院藥房", "書與學者", "地圖",
+         "龍的遠影", "發光礦石", "時間異常", "動物", "河湖與魚", "夜景燈火", "通訊", "太空", "空無一人"]
+
+
+def typed(s, ed, rng):
+    """An edition's picture by its kind, as its era would look, with what its description names added."""
+    kind = ed.get("pic_type", "城市街景")
+    era = era_of(float(ed["order"]))
+    note = ed.get("pic", "")
+    draw = _typed_scene(kind) or ty_city
+    if kind in ("自然災害", "龍的遠影"):
+        draw(s, era, rng, note)
+    else:
+        draw(s, era, rng)
+    if "龍" in note and kind not in ("龍的遠影", "石碑祭壇"):
+        _dragon(s, 0.8, 0.14, 0.07, 50)
+    if "發光" in note and ("石" in note or "礦" in note) and kind not in ("發光礦石", "石碑祭壇", "礦坑", "實驗室"):
+        _glowstone(s, 0.9, 0.9, 0.2, rng)
+    if "發光" in note and "魚" in note and kind != "河湖與魚":
+        for j in range(3):
+            _fish(s, 0.1 + j * 0.06, 0.93, 0.025, 225, True)
+    if any(w in note for w in ("時鐘", "計時", "日晷")) and kind not in ("時間異常", "空無一人"):
+        _clock(s, 0.1, 0.18, 0.08, int(rng.integers(1, 12)), int(rng.integers(0, 59)))
+    if "旗" in note and kind not in ("儀式祭典", "條約簽署"):
+        for j in range(3):
+            _flag(s, 0.62 + j * 0.1, 0.5, 0.14, 230 if j % 2 else 120)
+    if "探照燈" in note:
+        for x in (0.2, 0.8):
+            s.poly([(x, 0.72), (x - 0.12, 0.0), (x + 0.02, 0.0)], 235)
+
 # ------------------------------------------------------------------ how each era prints its picture
 
 def engraved(grey, cell):
@@ -731,10 +1379,22 @@ def sketched(grey, rng):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.4))
 
 
-def picture(ed, w, h, rng):
+def picture(ed, w, h, rng, style=None):
+    """An edition's picture (L, 0 = ink): its own scene if it has one, else its kind's; printed as its age
+    and what it's on would (style: carved in clay or stone, brushed on bamboo, woodcut on skin or papyrus,
+    a pencil sketch; or, on a newspaper, a line engraving before 1900 and a halftone after)."""
     s = Scene(w, h, 225)
-    SCENES[ed["pic"]](s, rng)
-    if ed.get("hand"):
+    if ed.get("scene"):
+        SCENES[ed["scene"]](s, rng)
+    else:
+        typed(s, ed, rng)
+    if style == "carved":
+        return carved(s.img), style
+    if style == "brush":
+        return brushed(s.img), style
+    if style == "woodcut":
+        return engraved(s.img, max(6, h / 50)), style
+    if style == "sketch" or ed.get("hand"):
         return sketched(s.img, rng), "sketch"
     if ed["order"] < ENGRAVED_UNTIL:
         return engraved(s.img, max(5, h / 70)), "engraved"
@@ -830,7 +1490,8 @@ def masthead(img, d, ed, W, H, ink, rng, colour):
         if not colour and era >= 1800:
             bx0 = W * 0.05 if side == 0 else W * 0.8
             d.rectangle([bx0, top + H * 0.012, bx0 + W * 0.15, bot - H * 0.012], outline=ink, width=max(2, int(W * 0.0015)))
-            d.text((bx0 + (W * 0.15 - fs.getlength(text)) / 2, (top + bot - fs.size) / 2), text, font=fs, fill=ink)
+            fbox = fit(text, lambda px: serif(px, 500), W * 0.14, H * 0.016, H * 0.009)
+            d.text((bx0 + (W * 0.15 - fbox.getlength(text)) / 2, (top + bot - fbox.size) / 2), text, font=fbox, fill=ink)
     y = bot + H * 0.008
     d.line([(W * 0.04, y), (W * 0.96, y)], fill=ink, width=max(3, int(H * 0.0028)))
     d.line([(W * 0.04, y + H * 0.005), (W * 0.96, y + H * 0.005)], fill=ink, width=max(1, int(H * 0.001)))
@@ -847,9 +1508,12 @@ def page(ed):
     # (each edition its own dice, the same every run)
     rng = np.random.default_rng(sum(ord(c) * 131 ** i for i, c in enumerate(ed["id"])) % (2 ** 31))
     W, H = PAGE[0] * SS, PAGE[1] * SS
-    age = float(ed.get("age", 0.5))
-    rough = bool(ed.get("rough"))
-    hand = bool(ed.get("hand"))
+    medium = ed.get("medium", "報紙")
+    if medium in MEDIA:
+        return MEDIA[medium](ed, rng, W, H).resize(PAGE, Image.LANCZOS)
+    age = float(ed["age"]) if "age" in ed else era_age(float(ed["order"]))
+    hand = bool(ed.get("hand")) or medium == "手抄"
+    rough = bool(ed.get("rough")) or medium in ("傳單", "手抄")
     img = paper(W, H, rng, age, rough)
     d = ImageDraw.Draw(img, "RGBA")
     fade = min(1.0, age * 0.8)
@@ -918,6 +1582,396 @@ def page(ed):
     if ed["order"] < 1800:
         out = out.filter(ImageFilter.GaussianBlur(0.35))
     return out
+
+# ------------------------------------------------------------------ the records before newspapers
+# User request ("依照人類有文明紀錄開始依照年份 ... 讓玩家慢慢透過取得報紙去拼出人類最後消失的原因"): before 1605
+# there were no newspapers, so the oldest records are what their age wrote on - each edition's "medium":
+# a clay tablet, a stele, bamboo slips, papyrus, parchment, a court gazette, a handwritten newsletter - each
+# a page of its own look, the same size as a newspaper's (the game shows them all alike).
+
+def carved(grey):
+    """Cut into clay or stone: the scene's outlines incised, its dark parts pecked - 0 where cut."""
+    g = grey.filter(ImageFilter.GaussianBlur(1.5))
+    e = np.asarray(g.filter(ImageFilter.FIND_EDGES), np.float32)
+    a = np.asarray(g, np.float32) / 255.0
+    pecks = (a < 0.55) & (np.random.default_rng(3).random(a.shape) < 0.3)
+    out = np.where((e > 14) | pecks, 0, 255).astype(np.uint8)
+    return Image.fromarray(out).filter(ImageFilter.MinFilter(3))
+
+
+def brushed(grey):
+    """Painted in ink: three washes and a brushed outline."""
+    g = grey.filter(ImageFilter.GaussianBlur(3))
+    a = np.asarray(g, np.float32) / 255.0
+    tone = np.where(a < 0.35, 0.18, np.where(a < 0.7, 0.62, 1.0)) * 255.0
+    e = np.asarray(grey.filter(ImageFilter.GaussianBlur(1.2)).filter(ImageFilter.FIND_EDGES), np.float32) > 18
+    tone[e] = 25.0
+    return Image.fromarray(tone.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))
+
+
+def surface(w, h, rng, base, grain=0.1, mottle=0.18):
+    a = np.ones((h, w, 3), np.float32) * np.array(base, np.float32)
+    fine = noise(w, h, rng, 90, 2)
+    broad = noise(w, h, rng, 4, 3)
+    a *= (1.0 + (fine[..., None] - 0.5) * grain * 2.0) * (1.0 + (broad[..., None] - 0.5) * mottle * 2.0)
+    return a
+
+
+def to_img(a):
+    return Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8))
+
+
+def carve_in(img, mask, dark, light):
+    """`mask` (L, 255 where cut) cut into `img`: the groove darker, its lower lip catching the light."""
+    m = mask.filter(ImageFilter.GaussianBlur(0.8))
+    lip = ImageChops.subtract(ImageChops.offset(m, 3, 3), m)
+    img.paste(Image.new("RGB", img.size, light), (0, 0), lip.point(lambda v: int(v * 0.55)))
+    shade = ImageChops.subtract(m, ImageChops.offset(m, 2, 2))
+    img.paste(Image.new("RGB", img.size, dark), (0, 0), m.point(lambda v: int(v * 0.95)))
+    img.paste(Image.new("RGB", img.size, tuple(int(c * 0.6) for c in dark)), (0, 0), shade)
+    return img
+
+
+def rounded(img, radius, rng, back=(34, 28, 22), ragged=0.0):
+    """`img` with rounded (or ragged) edges over a dark ground."""
+    w, h = img.size
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
+    if ragged:
+        a = np.asarray(m, np.float32) / 255.0
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        rim = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+        tear = noise(w, h, rng, 40, 3) * ragged * w * 0.03
+        a = a * (rim > tear)
+        m = Image.fromarray((a * 255).astype(np.uint8))
+    out = Image.new("RGB", (w, h), back)
+    out.paste(img, (0, 0), m.filter(ImageFilter.GaussianBlur(1.5)))
+    return out
+
+
+def rimmed(a, depth, light_tl=1.12, dark_br=0.7):
+    """Rounded at its edges: lighter toward the top left, darker toward the bottom right."""
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = np.clip(np.minimum(xx, yy) / depth, 0, 1)
+    b = np.clip(np.minimum(w - 1 - xx, h - 1 - yy) / depth, 0, 1)
+    a = a * (light_tl + (1.0 - light_tl) * t)[..., None]
+    return a * (dark_br + (1.0 - dark_br) * b)[..., None]
+
+
+def cracks(d, w, h, rng, fill, n=4):
+    for _ in range(n):
+        x, y = rng.random() * w, rng.random() * h
+        pts = [(x, y)]
+        for _ in range(int(4 + rng.random() * 6)):
+            x += (rng.random() - 0.5) * w * 0.08
+            y += (rng.random() - 0.2) * h * 0.05
+            pts.append((x, y))
+        d.line(pts, fill=fill, width=max(2, int(w * 0.002)))
+
+
+def hblock(d, text, f, x0, y0, width, fill, lead=1.55, indent=True):
+    y = y0
+    for ln in wrap(("　　" if indent else "") + text, f, width):
+        d.text((x0, y), ln, font=f, fill=fill)
+        y += f.size * lead
+    return y
+
+
+def centred(d, text, f, cx, y, fill):
+    d.text((cx - f.getlength(text) / 2, y), text, font=f, fill=fill)
+    return y + f.size
+
+
+def place(img, pic, x, y, colour):
+    """A picture (L, 0 = ink) inked onto `img` at (x, y)."""
+    img.paste(Image.new("RGB", pic.size, colour), (int(x), int(y)), ImageChops.invert(pic))
+
+
+def clay_page(ed, rng, W, H):
+    base = (0.62, 0.47, 0.33)
+    a = rimmed(surface(W, H, rng, base, 0.14, 0.2), W * 0.05)
+    img = to_img(a)
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    y = centred(md, ed["paper"] + "　" + ed["date"], serif(H * 0.022, 700), W / 2, H * 0.035, 255) + H * 0.01
+    md.line([(W * 0.07, y), (W * 0.93, y)], fill=255, width=6)
+    md.line([(W * 0.07, y + 12), (W * 0.93, y + 12)], fill=255, width=3)
+    fh = fit(ed["headline"], lambda px: serif(px, 900), W * 0.84, H * 0.075)
+    y = centred(md, ed["headline"], fh, W / 2, y + H * 0.02, 255) + H * 0.012
+    fs = fit(ed["sub"], lambda px: serif(px, 600), W * 0.84, H * 0.03)
+    y = centred(md, ed["sub"], fs, W / 2, y, 255) + H * 0.02
+    pw, ph = int(W * 0.84), int(H * 0.28)
+    pic, _ = picture(ed, pw, ph, rng, "carved")
+    mask.paste(Image.new("L", pic.size, 255), (int(W * 0.08), int(y)), ImageChops.invert(pic))
+    md.rectangle([W * 0.08, y, W * 0.08 + pw, y + ph], outline=255, width=6)
+    y += ph + H * 0.03
+    fb = serif(H * 0.024, 600)
+    for p in ed["body"]:
+        for ln in wrap(p, fb, W * 0.82):
+            md.text((W * 0.09, y), ln, font=fb, fill=255)
+            y += fb.size * 1.5
+            md.line([(W * 0.07, y - fb.size * 0.2), (W * 0.93, y - fb.size * 0.2)], fill=255, width=3)
+    fm = serif(H * 0.02, 700)
+    for t in ed.get("more", []):
+        md.text((W * 0.09, y + H * 0.008), "旁記：" + t, font=fm, fill=255)
+        y += fm.size * 1.6
+    for k in range(int(H * 0.9 / (H * 0.03))):
+        yy = H * 0.05 + k * H * 0.03
+        md.polygon([(W * 0.025, yy), (W * 0.045, yy + H * 0.008), (W * 0.025, yy + H * 0.016)], fill=255)
+    img = carve_in(img, mask, tuple(int(c * 255 * 0.5) for c in base), tuple(min(255, int(c * 255 * 1.25)) for c in base))
+    cracks(ImageDraw.Draw(img), W, H, rng, (70, 52, 38), 5)
+    return rounded(img, int(W * 0.06), rng)
+
+
+def stele_page(ed, rng, W, H):
+    base = (0.56, 0.55, 0.52)
+    a = surface(W, H, rng, base, 0.2, 0.16)
+    speck = np.random.default_rng(9).random((H, W)) < 0.02
+    a[speck] *= 0.7
+    lich = np.clip((noise(W, H, rng, 6, 3) - 0.68) * 4, 0, 1)
+    a = a * (1 - lich[..., None] * 0.35) + lich[..., None] * np.array((0.45, 0.5, 0.36)) * 0.35
+    img = to_img(rimmed(a, W * 0.04))
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    md.rectangle([W * 0.05, H * 0.14, W * 0.95, H * 0.96], outline=255, width=8)
+    md.arc([W * 0.05, H * 0.02, W * 0.95, H * 0.3], 180, 360, fill=255, width=8)
+    pw, ph = int(W * 0.7), int(H * 0.22)
+    pic, _ = picture(ed, pw, ph, rng, "carved")
+    mask.paste(Image.new("L", pic.size, 255), (int(W * 0.15), int(H * 0.08)), ImageChops.invert(pic))
+    y = H * 0.33
+    fh = fit(ed["headline"], lambda px: serif(px, 900), W * 0.8, H * 0.07)
+    y = centred(md, ed["headline"], fh, W / 2, y, 255) + H * 0.012
+    fs = fit(ed["sub"], lambda px: serif(px, 700), W * 0.8, H * 0.03)
+    y = centred(md, ed["sub"], fs, W / 2, y, 255) + H * 0.03
+    fb = serif(H * 0.025, 700)
+    for p in ed["body"]:
+        y = hblock(md, p, fb, W * 0.1, y, W * 0.8, 255, 1.55) + H * 0.01
+    fm = serif(H * 0.02, 700)
+    y = max(y + H * 0.01, H * 0.86)
+    centred(md, ed["paper"] + "　" + ed["date"], fm, W / 2, y, 255)
+    if ed.get("more"):
+        centred(md, "・".join(ed["more"]), fm, W / 2, y + fm.size * 1.6, 255)
+    img = carve_in(img, mask, (52, 50, 47), (212, 209, 199))
+    cracks(ImageDraw.Draw(img), W, H, rng, (60, 58, 54), 3)
+    # (its top arched, the rest square)
+    m = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(m).rectangle([0, H * 0.15, W, H], fill=255)
+    ImageDraw.Draw(m).ellipse([0, 0, W, H * 0.32], fill=255)
+    out = Image.new("RGB", (W, H), (30, 28, 26))
+    out.paste(img, (0, 0), m.filter(ImageFilter.GaussianBlur(2)))
+    return out
+
+
+def vcolumns(d, text, f, x_right, col_w, y0, y1, fill, cols):
+    """`text` down columns right to left from x_right, each col_w wide; how many columns it took."""
+    step = f.size * 1.06
+    per = max(1, int((y1 - y0) // step))
+    used = 0
+    for start in range(0, len(text), per):
+        cx = x_right - col_w * (used + 0.5)
+        for i, ch in enumerate(text[start:start + per]):
+            d.text((cx - f.getlength(ch) / 2, y0 + i * step), ch, font=f, fill=fill)
+        used += 1
+        if used >= cols:
+            break
+    return used
+
+
+def bamboo_page(ed, rng, W, H):
+    img = Image.new("RGB", (W, H), (36, 28, 22))
+    d = ImageDraw.Draw(img, "RGBA")
+    n = 16
+    sw = W / n
+    for i in range(n):
+        x0 = i * sw + 3
+        off = (rng.random() - 0.5) * H * 0.02
+        a = surface(int(sw - 6), int(H * 0.94), rng, (0.78, 0.64, 0.4), 0.12, 0.12)
+        a *= (0.9 + 0.1 * np.sin(np.linspace(0, math.pi, a.shape[1])))[None, :, None]
+        for node in (0.3, 0.68):
+            r = int(a.shape[0] * node)
+            a[r:r + 6] *= 0.75
+        img.paste(to_img(a), (int(x0), int(H * 0.03 + off)))
+    ink = (34, 24, 16)
+    # (the picture painted across the leftmost slips; the words down the others, right to left)
+    pcols = 5
+    pic, _ = picture(ed, int(sw * pcols - 12), int(H * 0.5), rng, "brush")
+    img.paste(Image.new("RGB", pic.size, ink), (6, int(H * 0.2)), ImageChops.invert(pic).point(lambda v: int(v * 0.85)))
+    d = ImageDraw.Draw(img, "RGBA")
+    y0, y1 = H * 0.06, H * 0.95
+    x = W
+    used = vcolumns(d, ed["headline"], kai(sw * 0.72, True), x, sw, y0, y1, ink, 2)
+    x -= sw * used
+    used = vcolumns(d, ed["paper"] + "　" + ed["date"], kai(sw * 0.5), x, sw, y0, y1, ink, 1)
+    x -= sw * used
+    used = vcolumns(d, ed["sub"], kai(sw * 0.58), x, sw, y0, y1, ink, 2)
+    x -= sw * used
+    left = int(round(x / sw)) - pcols
+    body = "".join(ed["body"])
+    fb = kai(sw * 0.6)
+    while fb.size > 20:
+        per = int((y1 - y0) // (fb.size * 1.06))
+        need = math.ceil(len(body) / per) + math.ceil(len("　".join(ed.get("more", []))) / per)
+        if need <= left:
+            break
+        fb = kai(fb.size - 4)
+    used = vcolumns(d, body, fb, x, sw, y0, y1, ink, left)
+    x -= sw * used
+    if ed.get("more") and x > sw * (pcols + 0.5):
+        vcolumns(d, "　".join(ed["more"]), kai(fb.size * 0.85), x, sw, y0, y1, ink + (200,), int(round(x / sw)) - pcols)
+    for cy in (0.16, 0.86):
+        d.line([(0, H * cy), (W, H * cy)], fill=(70, 46, 28), width=10)
+        for i in range(n):
+            d.line([(i * sw + 3, H * cy - 8), (i * sw + 3, H * cy + 8)], fill=(50, 32, 20), width=6)
+    return img
+
+
+def papyrus_page(ed, rng, W, H):
+    a = surface(W, H, rng, (0.84, 0.74, 0.52), 0.08, 0.12)
+    for i in range(0, W, 26):
+        a[:, i:i + 13] *= 0.96 + 0.04 * rng.random()
+    for j in range(0, H, 30):
+        a[j:j + 15] *= 0.97 + 0.03 * rng.random()
+    img = to_img(rimmed(a, W * 0.04, 1.0, 0.8))
+    d = ImageDraw.Draw(img, "RGBA")
+    red, black = (150, 40, 26), (34, 26, 20)
+    y = centred(d, ed["paper"] + "　" + ed["date"], kai(H * 0.022), W / 2, H * 0.04, black) + H * 0.015
+    fh = fit(ed["headline"], lambda px: kai(px, True), W * 0.84, H * 0.07)
+    y = centred(d, ed["headline"], fh, W / 2, y, red) + H * 0.01
+    y = centred(d, ed["sub"], fit(ed["sub"], kai, W * 0.84, H * 0.03), W / 2, y, red) + H * 0.025
+    pw, ph = int(W * 0.84), int(H * 0.3)
+    pic, _ = picture(ed, pw, ph, rng, "woodcut")
+    place(img, pic, W * 0.08, y, black)
+    d = ImageDraw.Draw(img, "RGBA")
+    y += ph + H * 0.03
+    fb = kai(H * 0.026)
+    for p in ed["body"]:
+        y = hblock(d, p, fb, W * 0.09, y, W * 0.82, black) + H * 0.008
+    for t in ed.get("more", []):
+        y = centred(d, "◆ " + t, kai(H * 0.021), W / 2, y + H * 0.006, red)
+    return rounded(img, 8, rng, ragged=1.0)
+
+
+def parchment_page(ed, rng, W, H):
+    a = surface(W, H, rng, (0.88, 0.79, 0.6), 0.06, 0.2)
+    vein = np.clip((noise(W, H, rng, 12, 2) - 0.6) * 3, 0, 1)
+    a *= (1 - vein[..., None] * 0.08)
+    img = to_img(rimmed(a, W * 0.08, 1.0, 0.72))
+    d = ImageDraw.Draw(img, "RGBA")
+    brown, red, gold = (66, 40, 22), (140, 36, 24), (178, 132, 50)
+    for inset, wd in ((0.04, 6), (0.055, 2)):
+        d.rectangle([W * inset, H * inset * 0.76, W * (1 - inset), H * (1 - inset * 0.76)], outline=red, width=wd)
+    y = centred(d, ed["paper"] + "　" + ed["date"], kai(H * 0.021), W / 2, H * 0.06, brown) + H * 0.015
+    hl = ed["headline"]
+    fh = fit(hl[1:], lambda px: kai(px, True), W * 0.62, H * 0.065)
+    box = fh.size * 1.6
+    x0 = (W - box - W * 0.02 - fh.getlength(hl[1:])) / 2
+    d.rectangle([x0, y, x0 + box, y + box], fill=red, outline=gold, width=5)
+    fi = kai(box * 0.75, True)
+    d.text((x0 + (box - fi.getlength(hl[0])) / 2, y + box * 0.08), hl[0], font=fi, fill=gold)
+    d.text((x0 + box + W * 0.02, y + (box - fh.size) / 2), hl[1:], font=fh, fill=brown)
+    y += box + H * 0.012
+    y = centred(d, ed["sub"], fit(ed["sub"], kai, W * 0.8, H * 0.028), W / 2, y, red) + H * 0.02
+    pw, ph = int(W * 0.8), int(H * 0.27)
+    pic, _ = picture(ed, pw, ph, rng, "woodcut")
+    place(img, pic, W * 0.1, y, brown)
+    d = ImageDraw.Draw(img, "RGBA")
+    y += ph + H * 0.025
+    fb = kai(H * 0.025)
+    for p in ed["body"]:
+        y = hblock(d, p, fb, W * 0.1, y, W * 0.8, brown) + H * 0.008
+    for t in ed.get("more", []):
+        y = centred(d, "＊ " + t, kai(H * 0.02), W / 2, y + H * 0.005, red)
+    cx, cy, r = W * 0.8, H * 0.9, W * 0.06
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(150, 30, 26, 230))
+    d.ellipse([cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7], outline=(110, 20, 18), width=4)
+    return rounded(img, 10, rng, ragged=0.6)
+
+
+def gazette_page(ed, rng, W, H):
+    img = to_img(rimmed(surface(W, H, rng, (0.9, 0.84, 0.7), 0.06, 0.12), W * 0.03, 1.0, 0.85))
+    d = ImageDraw.Draw(img, "RGBA")
+    red, ink = (168, 52, 40), (30, 24, 18)
+    n = 14
+    cw = W * 0.9 / n
+    d.rectangle([W * 0.05, H * 0.05, W * 0.95, H * 0.95], outline=red, width=6)
+    for i in range(1, n):
+        d.line([(W * 0.05 + i * cw, H * 0.05), (W * 0.05 + i * cw, H * 0.95)], fill=red + (150,), width=2)
+    x = W * 0.95
+    y0, y1 = H * 0.07, H * 0.93
+    used = vcolumns(d, ed["paper"], kai(cw * 0.8, True), x, cw, y0, y1, red, 1)
+    x -= cw * used
+    used = vcolumns(d, ed["date"], kai(cw * 0.5), x, cw, y0, y1, ink, 1)
+    x -= cw * used
+    used = vcolumns(d, ed["headline"], kai(cw * 0.75, True), x, cw, y0, y1, ink, 2)
+    x -= cw * used
+    used = vcolumns(d, ed["sub"], kai(cw * 0.55), x, cw, y0, y1, ink, 1)
+    x -= cw * used
+    pic_cols = 4
+    left = int(round((x - W * 0.05) / cw)) - pic_cols
+    used = vcolumns(d, "".join(ed["body"]), kai(cw * 0.55), x, cw, y0, y1, ink, left)
+    x -= cw * used
+    if ed.get("more") and x - W * 0.05 > cw * (pic_cols + 0.5):
+        vcolumns(d, "　".join(ed["more"]), kai(cw * 0.48), x, cw, y0, y1, ink, int(round((x - W * 0.05) / cw)) - pic_cols)
+    pw, ph = int(cw * pic_cols - 16), int(H * 0.36)
+    pic, _ = picture(ed, pw, ph, rng, "woodcut")
+    place(img, pic, W * 0.05 + 8, H * 0.55, ink)
+    return img
+
+
+def letter_page(ed, rng, W, H):
+    a = surface(W, H, rng, (0.9, 0.86, 0.75), 0.05, 0.12)
+    for j in range(0, H, 14):
+        a[j:j + 2] *= 0.985
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    for f in (1 / 3, 2 / 3):
+        a *= (1 - np.exp(-((yy - H * f) / (H * 0.004)) ** 2) * 0.12)[..., None]
+    img = to_img(rimmed(a, W * 0.04, 1.0, 0.82))
+    d = ImageDraw.Draw(img, "RGBA")
+    ink = (58, 38, 24)
+
+    def write(text, x, y, px, max_w, bold=False):
+        f = kai(px, bold)
+        cx = x
+        for ch in text:
+            wch = f.getlength(ch)
+            if cx + wch > x + max_w and ch not in "，。、；：？！」』）…":
+                cx = x
+                y += px * 1.5
+            d.text((cx + (rng.random() - 0.5) * px * 0.06, y + (rng.random() - 0.5) * px * 0.08), ch, font=f, fill=ink + (int(210 + rng.random() * 45),))
+            cx += wch * (0.97 + rng.random() * 0.06)
+        return y + px * 1.5
+
+    y = write(ed["paper"] + "　" + ed["date"], W * 0.5, H * 0.05, H * 0.022, W * 0.42)
+    y = write(ed["headline"], W * 0.08, y + H * 0.02, H * 0.05, W * 0.84, True)
+    d.line([(W * 0.08, y - H * 0.012), (W * 0.6, y - H * 0.012)], fill=ink, width=4)
+    y = write(ed["sub"], W * 0.08, y, H * 0.024, W * 0.84)
+    pw, ph = int(W * 0.5), int(H * 0.22)
+    pic, _ = picture(ed, pw, ph, rng, "sketch")
+    place(img, pic, W * 0.42, y + H * 0.01, (80, 70, 64))
+    d = ImageDraw.Draw(img, "RGBA")
+    yb = y + H * 0.02
+    for p in ed["body"]:
+        yb = write("　　" + p, W * 0.08, yb, H * 0.024, W * 0.32 if yb < y + ph + H * 0.02 else W * 0.84)
+    yb = max(yb, y + ph + H * 0.04)
+    for t in ed.get("more", []):
+        yb = write("附記：" + t, W * 0.08, yb + H * 0.005, H * 0.022, W * 0.84)
+    write("—— " + ed["paper"], W * 0.55, max(yb + H * 0.03, H * 0.82), H * 0.024, W * 0.4)
+    cx, cy, r = W * 0.22, H * 0.9, W * 0.05
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(150, 30, 26, 220))
+    return img
+
+
+MEDIA = {"泥板": clay_page, "石碑": stele_page, "竹簡": bamboo_page, "紙莎草": papyrus_page, "羊皮紙": parchment_page,
+         "邸報": gazette_page, "手抄新聞信": letter_page}
+# (what a batch may write on - the prompt's list; the three not here are the newspaper's own pages)
+MEDIUMS = list(MEDIA) + ["報紙", "傳單", "手抄"]
+
+
+def era_age(order):
+    """How yellowed a paper of `order` is when its edition doesn't say: as the hand-set editions' run."""
+    pts = sorted((float(e["order"]), float(e["age"])) for e in EDITIONS if "age" in e and not e.get("rough"))
+    return float(np.interp(order, [p[0] for p in pts], [p[1] for p in pts], left=1.0, right=pts[-1][1]))
 
 
 def handbill_head(d, ed, W, H, ink):
@@ -1142,34 +2196,116 @@ def build_mesh(page_path, rng):
     return obj
 
 
+def slab_mesh(page_path, rng):
+    """A tablet: a slab with rounded edges, a little uneven, the page over its face (and its back), its
+    sides the page's rim."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= SLAB[0]
+        v.co.y *= SLAB[1]
+        v.co.z = (v.co.z + 0.5) * SLAB[2]
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=SLAB[2] * 0.3, segments=3, affect="EDGES")
+    for v in bm.verts:
+        v.co.x += (rng.random() - 0.5) * 0.003
+        v.co.y += (rng.random() - 0.5) * 0.003
+    bm.normal_update()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        n = f.normal
+        for loop in f.loops:
+            p = loop.vert.co
+            u = min(0.997, max(0.003, p.x / SLAB[0] + 0.5))
+            v = min(0.997, max(0.003, p.y / SLAB[1] + 0.5))
+            if abs(n.z) > 0.6:
+                loop[uvl].uv = (u, v)
+            elif abs(n.x) > abs(n.y):
+                loop[uvl].uv = (0.004 if n.x < 0 else 0.996, v)
+            else:
+                loop[uvl].uv = (u, 0.004 if n.y < 0 else 0.996)
+    me = bpy.data.meshes.new("slab")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("slab", me)
+    bpy.context.scene.collection.objects.link(obj)
+    mat = bpy.data.materials.new("slab")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(page_path)
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.95
+    me.materials.append(mat)
+    return obj
+
+
+def export(obj, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
+                              export_texcoords=True, export_normals=True, export_materials="EXPORT",
+                              export_image_format="JPEG", export_jpeg_quality=86)
+
+
+LOSSY_IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=1
+compress/lossy_quality=0.8
+mipmaps/generate=false
+"""
+
+
+def lossy(path):
+    """The page imported lossy (WebP), not lossless: a few hundred of them would be a few hundred MB on the
+    web otherwise (Godot fills in the rest of the .import the first time it imports it)."""
+    imp = path + ".import"
+    if not os.path.exists(imp):
+        open(imp, "w").write(LOSSY_IMPORT)
+        return
+    text = open(imp).read()
+    text = re.sub(r"compress/mode=\d", "compress/mode=1", text)
+    text = re.sub(r"compress/lossy_quality=[0-9.]+", "compress/lossy_quality=0.8", text)
+    open(imp, "w").write(text)
+
+
 def main():
     out = ARGS["out"]
     pages = ARGS["pages"]
     os.makedirs(out, exist_ok=True)
     os.makedirs(pages, exist_ok=True)
     made = []
+    only = set(ARGS["only"].split(",")) if "only" in ARGS else None
     for ed in EDITIONS:
-        if ARGS.get("pages_too", "1") == "0":
+        if ARGS.get("pages_too", "1") == "0" or (only and ed["id"] not in only):
             continue
         img = page(ed)
         path = os.path.join(pages, ed["id"] + ".jpg")
         img.save(path, quality=84)
+        lossy(path)
         made.append(img)
         print("WROTE", ed["id"], os.path.getsize(path))
-    # (the paper's own picture: the first edition's page, small - the game puts each edition's full page on it)
-    small = os.path.join(out, "newspaper_page.jpg")
-    Image.open(os.path.join(pages, EDITIONS[0]["id"] + ".jpg")).resize((PAGE[0] // 4, PAGE[1] // 4), Image.LANCZOS).save(small, quality=80)
-    obj = build_mesh(small, np.random.default_rng(7))
-    bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    glb = os.path.join(out, "newspaper.glb")
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_apply=True,
-                              export_texcoords=True, export_normals=True, export_materials="EXPORT",
-                              export_image_format="JPEG", export_jpeg_quality=86)
-    json.dump({"size": [SHEET[0], SHEET[1] / 2], "page": list(PAGE)}, open(os.path.join(out, "newspaper.json"), "w"), indent=1)
-    os.remove(small)
-    print("WROTE newspaper.glb", os.path.getsize(glb))
+    if only is None:
+        # (each model's own picture: the first page on such a thing, small - the game puts each edition's
+        # full page on it)
+        for name, medium, build in (("newspaper", "報紙", build_mesh), ("slab", "泥板", slab_mesh)):
+            first = next(e for e in EDITIONS if e.get("medium", "報紙") == medium)
+            small = os.path.join(out, name + "_page.jpg")
+            Image.open(os.path.join(pages, first["id"] + ".jpg")).resize((PAGE[0] // 4, PAGE[1] // 4), Image.LANCZOS).save(small, quality=80)
+            obj = build(small, np.random.default_rng(7))
+            glb = os.path.join(out, name + ".glb")
+            export(obj, glb)
+            bpy.data.objects.remove(obj)
+            os.remove(small)
+            print("WROTE", name + ".glb", os.path.getsize(glb))
+        json.dump({"size": [SHEET[0], SHEET[1] / 2], "slab": list(SLAB), "page": list(PAGE)},
+                  open(os.path.join(out, "newspaper.json"), "w"), indent=1)
     if "sheet" in ARGS:
         cols = 4
         tw = 300

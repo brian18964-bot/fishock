@@ -4,7 +4,7 @@
 
 ## 一、目前狀態
 - 所有工作都在 `claude/focused-fermi-96pp3r` 分支，它也是這個 repo 的預設分支；最後一次推送的 CI（Web build）通過並已部署。
-- 本機全套測試：6454 項、0 失敗（`tests/run_tests.gd`）。
+- 本機全套測試：6628 項、0 失敗（`tests/run_tests.gd`）。
 - 遊戲：Godot 4.7.2，3D 夜釣（俯視鏡頭、夜間、煤燈），手機觸控為主，也支援鍵盤。
 
 ## 二、這段期間做了什麼（依時間）
@@ -275,6 +275,20 @@
   渡石年代的報紙標了 `"story": true`（右欄改成渡石班次、時間行情；臨時通報的右欄是避難路線、異常地區、尋人）。
 - 遊戲裡的東西沒改：龍的台詞照舊（使用者選 a）；世界觀之後透過書、報紙、圖鑑、對話一點一點揭露。
 
+### 26. 報紙是串接劇情的主要物件：GPT 分批寫、古代載體、插圖類型（11/29，使用者：「報紙會是串接劇情的主要物件……我們請gpt幫忙撰寫，你給出提示詞……不用一次到位，我們可以分章節慢慢地完整故事」）
+- 提示詞：`docs/NEWS_PROMPT.md`（總設定＋時段指令＋18 個時段表）；每一批的內容、GPT 的線索帳本、我改了什麼、已刊出清單：`docs/NEWS_LEDGER.md`。
+- **第一批**（GPT 每個時段寫了 1 則，共 18 則，當骨架併入）：真實事件的年代都核對過；我補了近代副標的逗號、接上新世紀報的期號、讓 2071 秋排在 2071 冬之前。
+  報紙現在共 35 則（`assets/data/newspapers.json`），每則多了時段（`chapter`）、載體（`medium`）、插圖類型與描述（`pic_type`、`pic`）、線索（`threads`、`reveal`、`clue`）；
+  我們先畫的 17 則用 `scene`（手畫的插圖）。
+- **古代載體的版面**（`tools/make_newspaper_assets.py`）：泥板（刻進泥裡的字、橫格、楔形記號、裂痕）、石碑（拱頂、刻字、浮雕插圖、青苔）、
+  竹簡（16 根竹片、繩子、由右往左直書、插圖畫在左邊幾根）、紙莎草（纖維交織、紅字標題）、羊皮紙（紅框、金色首字、蠟封）、
+  邸報（紅格直書）、手抄新聞信（手寫、摺痕、蠟封）。報紙、傳單、手抄沿用原本的版面。
+- **30 種插圖類型**：依年代畫（古代、中古、近世、工業、現代、未來），再依描述的關鍵字加上龍的遠影、發光的石頭、發光的魚、時鐘、旗子、探照燈；
+  插圖印法跟著載體：泥板石碑是刻的、竹簡是墨畫、羊皮紙紙莎草是木刻、手抄信是素描、報紙 1900 年前線刻後網點。
+- **3D**：泥板、石碑、竹簡放在一塊我們做的板子上（`assets/models/news/slab.glb`，石碑較厚、竹簡較薄），其他放在摺疊報紙上（`Newspapers.model()` 依載體選）。
+- **頁面改成有損壓縮匯入**（WebP 品質 0.8）：無損一張約 740 KB、有損約 80～120 KB；幾百張的話差幾百 MB。工具每畫一頁會自動設定。
+- 驗證：`test_books_and_newspapers` 檢查每則的時段、載體、插圖類型、頁面（比例、有損匯入）、3D 用的是板子還是報紙。
+
 ## 三、已定案（使用者決定的，不用再問）
 ### 劇情與分支
 1. 每張地圖分 4～5 支，每支是一個劇情關卡；共 6 章 26 關。地圖順序：湖畔森林 → 秋林 → 雪地森林 → 沙漠綠洲 → 沙灘海岸 → 海崖。
@@ -401,7 +415,7 @@
 | 燈籠與路燈的光 | 暖光光點 (1.0, 0.6, 0.28)、亮度 1.6；紅燈籠光點 (1.0, 0.22, 0.1)、亮度 1.2，光源 (1.0, 0.45, 0.32)、1.3、範圍 6 m；各燈的光點位置和大小 | `FarmBuild.LAMP_GLOW*`、`RED_*`、`LAMP_LOOKS`、`STONE_LAMP` |
 | 燈的隨機變暗 | 燈籠：晃動 5%、每 3～9 秒暗一次到 60～85%、0.18～0.6 秒；路燈：每 2.5～8 秒閃 1～3 下到 25～60%、每下 0.05～0.16 秒，20% 改成暗到 40～60% 撐 0.6～1.6 秒 | `LampFlicker.STYLES` |
 | 書 | 18 本（線裝 7、精裝 11）；線裝 0.158×0.248×0.017 m（每本 ±5%）；精裝高 0.215～0.27 m、寬是高的 0.66～0.76、厚最多 4.5 cm；封面圖 300 px 寬 | `assets/data/books.json`；`tools/make_book_assets.py` 的 `THREAD`、`HARD_HIGH`、`HARD_ASPECT`、`HARD_THICK`、`SIZE_JITTER`、`COVER_PX` |
-| 報紙 | 17 期（渡石年代的年份 2038、2052、2067、2071 是我訂的）；攤開 0.5×0.66 m（摺一半 0.5×0.33）；頭版圖 896×1184；一角翹 3 cm、皺 4 mm；1900 年以前線刻、之後網點 | `assets/data/newspapers.json`；`tools/make_newspaper_assets.py` 的 `SHEET`、`PAGE`、`CURL`、`CRUMPLE`、`ENGRAVED_UNTIL` |
+| 報紙 | 35 則（渡石年代的年份 2038、2052、2067、2071 是我訂的）；攤開 0.5×0.66 m（摺一半 0.5×0.33）；古代紀錄的板子 0.22×0.29×0.03 m（石碑 ×1.6 厚、竹簡 ×0.35）；頁面有損匯入品質 0.8；頭版圖 896×1184；一角翹 3 cm、皺 4 mm；1900 年以前線刻、之後網點 | `assets/data/newspapers.json`；`tools/make_newspaper_assets.py` 的 `SHEET`、`PAGE`、`CURL`、`CRUMPLE`、`ENGRAVED_UNTIL`、`SLAB`、`LOSSY_IMPORT`；`Newspapers.SLAB_THICK` |
 | 農場動物的行為 | 綿羊／小牛被靠近到 55／45 px 才慢慢走開；雞 70 px 跑開；烏鴉 90 px 飛走；大小：綿羊 0.95 m、小牛 1.15 m、母雞 0.42 m、公雞 0.55 m、烏鴉 0.42 m | `Critter.SPECIES`、`RunView3D.CREATURES` |
 
 ## 五、待辦與需要使用者決定的事
@@ -424,6 +438,7 @@
     卡通風的櫻花樹（Tree.zip）風格和其他寫實素材不搭，先沒用。
 19. **有目的的圍牆**：日式三項都做了（第二節 23）。稻草人、掛稻架是我們自己做的簡單模型，使用者有模型可以換。
     其他主題的圍牆目的：鄉村木籬笆＝擋牲畜進田；英式石牆／樹籬＝圍牧場（9-2 的關卡就是找缺口進出）；中式白牆＝圍菜園；土屋土牆＝擋風沙和牲畜。
+21. **報紙分批**（第二節 26）：每個時段目前 1～3 則，目標 15～20 則；下一批從 7A 開始（`docs/NEWS_PROMPT.md` 的時段指令）。
 20. **書與報紙**（第二節 24、25）：資產做好了、世界觀已定案（`docs/WORLD.md`），還沒接進玩法。請使用者決定：
     (1) 書和報紙在哪裡撿到、撿到後放哪裡（書架／剪報冊，提案在 `docs/STORY_OPTIONS.md` 最後一節）；(2) 書的功能（收集獎勵、每本一個小能力、委託物品）。
 15. 動物：烏鴉的翅膀是用旋轉把展開的翅膀收到身側（原檔是展翅姿勢），近看羽毛會有一點散；牛（Cow.zip 的 .max）仍打不開，目前用小牛。
@@ -445,7 +460,7 @@
   `test_bag_full_reminders`、`test_character_unlocks`、`test_croc_quests`、`test_croc_waits_and_soaks`、`test_free_ruin_maps`、`test_village_trees_fields_and_cars`、`test_croc_errands_on_run`、`test_zodiac_coins`、`test_city_map`、
   `test_countryside_map`、`test_japan_and_england_maps`、`test_bridges`、`test_field_maples`、`test_wet_footprints`、
   `test_village_sway`、`test_nothing_in_anything`、`test_rivers`、`test_no_oil_drum`、`test_shop_category_list`、
-  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`、`test_japanese_walls_with_purpose`、`test_books_and_newspapers`。
+  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`、`test_japanese_walls_with_purpose`、`test_books_and_newspapers`（報紙的時段、載體、插圖類型、有損匯入、3D 板子）。
 - `tools/verify/verify.gd`（用法寫在檔案開頭）：
   - `tool=bot`：機器人用真實操作（拋竿、揚竿、搏魚、獻祭、逃離）逐關玩，輸出每關用時、額度、漁獲、獨有魚、教學進度、失敗原因。
   - `tool=play`：關掉開發者全開，依序通關 26 關，檢查解鎖順序、星數、首次通關獎勵。
@@ -488,5 +503,5 @@
 | 日式有目的的圍牆 | 神社境內：`MapGenerator._shrine_precinct()`、`_precinct_at()`、`precinct`；院子圍籬：`_farm_track_fenced()`、`_fence_yard()`、`_fence_line()`、`_fence_spot_ok()`、`_lay_fence()`；稻田：`_farm_field()` 的 `paddy`、`_field_thing()`；3D：`FarmBuild._tamagaki()`、`_rack()`、`_scarecrow()`、`ridges()`；設定在 `THEMES.japan.farm` 的 `precinct`、`yard_fence`、`paddy` |
 | 燈具的光與隨機變暗 | `scripts/lamp_flicker.gd`（`STYLES`、`GLOW_SHADER`、`glow()`、`step()`）；村莊的燈：`FarmBuild._light()`、`LAMP_LOOKS`；都市路燈：`CityBuild._lamp()` |
 | 建築、圍牆做舊 | 圍牆、籬笆：`scripts/farm_build.gd` 的 `fences()`（樹籬另一個 surface）、`CityBuild.VCOL_SHADER`、`vcol_material()`；建築：`scripts/city_build.gd` 的 `WEATHER`（`weather()`、`age`、`moss`、`rust`、`grime`、`fade_to`；`SHADER`、`TEX_SHADER` 都引用它）、`_weathered()`、`CityBuild.aged`（`RunView3D._build()` 依主題設定）；各風格強度 `MapGenerator.THEMES.*.aged` |
-| 書與報紙 | 資料：`assets/data/books.json`、`assets/data/newspapers.json`；讀取：`scripts/books.gd`、`scripts/newspapers.gd`；轉換工具：`tools/make_book_assets.py`、`tools/make_newspaper_assets.py`；世界觀定稿：`docs/WORLD.md`；其他版本與接進遊戲的提案：`docs/STORY_OPTIONS.md` |
+| 書與報紙 | 資料：`assets/data/books.json`、`assets/data/newspapers.json`；讀取：`scripts/books.gd`、`scripts/newspapers.gd`；轉換工具：`tools/make_book_assets.py`、`tools/make_newspaper_assets.py`；世界觀定稿：`docs/WORLD.md`；GPT 分批寫報紙的提示詞與線索帳本：`docs/NEWS_PROMPT.md`、`docs/NEWS_LEDGER.md`；載體版面與插圖類型：`tools/make_newspaper_assets.py` 的 `MEDIA`、`typed()`、`TYPED`；其他版本與接進遊戲的提案：`docs/STORY_OPTIONS.md` |
 | 用在魚身上的道具的選魚視窗 | `scripts/fish_pick_panel.gd`：`show_fish()` |

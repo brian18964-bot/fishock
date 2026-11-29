@@ -14951,7 +14951,8 @@ func test_japanese_walls_with_purpose() -> void:
 ## "渡石依照故事去做，他是一種礦石，後期被人類發掘使用 ... 報紙也一起修正"): every classic has its model and its
 ## cover, both kinds of binding; every edition its own front page, oldest first - the real history, then the
 ## ferry stone's years (the ore mined, the stones joined, time borrowed) and the hand-copied last day at the
-## end; a copy of an edition wears its page.
+## end; a copy of an edition wears its page. And the records written in batches (from the first clay
+## tablets on) each in its stretch of years, on what its age wrote on, lying as that.
 func test_books_and_newspapers() -> void:
 	var books := Books.all()
 	check(books.size() >= 10 and books.size() <= 20, "10 to 20 books (%d)" % books.size())
@@ -15001,6 +15002,20 @@ func test_books_and_newspapers() -> void:
 		var page := load(Newspapers.page_path(id)) as Texture2D
 		check(page != null and absf(float(page.get_width()) / page.get_height() - 0.757) < 0.01,
 			"%s: its own front page, a broadsheet's shape" % id)
+		# User request ("依照人類有文明紀錄開始依照年份 ... 幾百張"): every record from a stretch of years, on what its
+		# age wrote on, with a picture drawn for it or of a kind the tool draws; its page imported lossy
+		check(str(e.get("chapter", "")) in CHAPTER_STRETCHES and str(e.get("medium", "")) in Newspapers.MEDIUMS
+			and (e.has("scene") or str(e.get("pic_type", "")) in Newspapers.PIC_TYPES),
+			"%s: its stretch (%s), what it's on (%s), its picture's kind" % [id, str(e.get("chapter")), str(e.get("medium"))])
+		check(FileAccess.get_file_as_string(Newspapers.page_path(id) + ".import").contains("compress/mode=1"),
+			"%s: its page imported lossy" % id)
+		var copy := Newspapers.model(id)
+		get_tree().root.add_child(copy)
+		var cbox := _whole_aabb(copy)
+		var slab := str(e.medium) in Newspapers.SLAB_THICK
+		check(str(copy.get_meta("shape", "")) == ("slab" if slab else "paper") and absf(cbox.position.y) < 0.004,
+			"%s: lying on the ground as what it's on (%s)" % [id, str(copy.get_meta("shape", ""))])
+		copy.queue_free()
 	check(history >= 10 and story >= 4, "the real history (%d editions), then the ferry stone's years (%d)" % [history, story])
 	check(stone, "the ferry stones - the ore humans mined - in the papers")
 	var end: Dictionary = eds[eds.size() - 1]
@@ -15017,6 +15032,11 @@ func test_books_and_newspapers() -> void:
 			and m.albedo_texture.resource_path == Newspapers.page_path("n2052"))
 	check(worn, "a copy of an edition wears its own page")
 	paper.queue_free()
+
+
+## (the human world's stretches of years the records are written by - docs/NEWS_PROMPT.md)
+const CHAPTER_STRETCHES := ["7A", "7B", "7C", "8A", "8B", "8C", "9A", "9B", "9C", "10A", "10B", "10C",
+	"11A", "11B", "11C", "12A", "12B", "12C"]
 
 
 ## (everything a node draws, in its own space)
