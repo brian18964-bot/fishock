@@ -1,0 +1,146 @@
+{
+ "book_aesop": {
+  "bind": "hard",
+  "size": [
+   0.182,
+   0.24,
+   0.045
+  ]
+ },
+ "book_arabian": {
+  "bind": "hard",
+  "size": [
+   0.176,
+   0.232,
+   0.024
+  ]
+ },
+ "book_bencao": {
+  "bind": "thread",
+  "size": [
+   0.163,
+   0.257,
+   0.019
+  ]
+ },
+ "book_comedy": {
+  "bind": "hard",
+  "size": [
+   0.183,
+   0.241,
+   0.025
+  ]
+ },
+ "book_daodejing": {
+  "bind": "thread",
+  "size": [
+   0.153,
+   0.24,
+   0.015
+  ]
+ },
+ "book_elements": {
+  "bind": "hard",
+  "size": [
+   0.179,
+   0.236,
+   0.045
+  ]
+ },
+ "book_gilgamesh": {
+  "bind": "hard",
+  "size": [
+   0.169,
+   0.223,
+   0.044
+  ]
+ },
+ "book_lunyu": {
+  "bind": "thread",
+  "size": [
+   0.154,
+   0.241,
+   0.016
+  ]
+ },
+ "book_odyssey": {
+  "bind": "hard",
+  "size": [
+   0.196,
+   0.258,
+   0.045
+  ]
+ },
+ "book_origin": {
+  "bind": "hard",
+  "size": [
+   0.182,
+   0.24,
+   0.045
+  ]
+ },
+ "book_principia": {
+  "bind": "hard",
+  "size": [
+   0.161,
+   0.235,
+   0.038
+  ]
+ },
+ "book_relativity": {
+  "bind": "hard",
+  "size": [
+   0.2,
+   0.263,
+   0.045
+  ]
+ },
+ "book_republic": {
+  "bind": "hard",
+  "size": [
+   0.178,
+   0.234,
+   0.045
+  ]
+ },
+ "book_revolutionibus": {
+  "bind": "hard",
+  "size": [
+   0.165,
+   0.217,
+   0.022
+  ]
+ },
+ "book_shanhai": {
+  "bind": "thread",
+  "size": [
+   0.162,
+   0.254,
+   0.019
+  ]
+ },
+ "book_shijing": {
+  "bind": "thread",
+  "size": [
+   0.158,
+   0.247,
+   0.018
+  ]
+ },
+ "book_sunzi": {
+  "bind": "thread",
+  "size": [
+   0.158,
+   0.248,
+   0.016
+  ]
+ },
+ "book_xiyouji": {
+  "bind": "thread",
+  "size": [
+   0.16,
+   0.252,
+   0.019
+  ]
+ }
+}

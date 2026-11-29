@@ -4,7 +4,7 @@
 
 ## 一、目前狀態
 - 所有工作都在 `claude/focused-fermi-96pp3r` 分支，它也是這個 repo 的預設分支；最後一次推送的 CI（Web build）通過並已部署。
-- 本機全套測試：6293 項、0 失敗（`tests/run_tests.gd`）。
+- 本機全套測試：6439 項、0 失敗（`tests/run_tests.gd`）。
 - 遊戲：Godot 4.7.2，3D 夜釣（俯視鏡頭、夜間、煤燈），手機觸控為主，也支援鍵盤。
 
 ## 二、這段期間做了什麼（依時間）
@@ -241,6 +241,30 @@
   一半的稻田有稻草人（木樁、橫臂、靛藍工作服、斗笠，`FarmBuild._scarecrow()`）——都是我們自己做的模型，使用者之後給模型可以換。
 - 驗證：穿圖檢查 10-1～10-5 都是 0；10-3 用可達性檢查確認神社境內和院子都走得進去、沒有被圍死的地方。
 
+### 24. 書與報紙（11/29，使用者：「書跟硬幣一樣之後會有功能，你把書接進去遊戲前，書的樣式你要改變……依照這兩個模板做書的樣式，封面依照經典著作去製作10-20款書籍；報紙是要讓玩家可以知道這個世界發生了什麼事情，貼圖也要隨著講述的事件有所變化……多編幾種故事讓我參考」）
+- **還沒接進玩法**（等使用者決定放哪裡、做什麼用；提案見 `docs/STORY_OPTIONS.md` 最後一節）。目前做好的是資產、資料和讀取程式。
+- **書 18 本**（`assets/data/books.json`）：線裝 7 本（山海經、詩經、論語、道德經、孫子兵法、本草綱目、西遊記）、
+  精裝 11 本（吉爾伽美什史詩、奧德賽、理想國、幾何原本、伊索寓言、一千零一夜、神曲、天體運行論、自然哲學的數學原理、物種起源、相對論）。
+  - 線裝書：從使用者的薄書（Books.fbx）改：圓書背壓平、封板切齊書頁、變薄變高、右邊裝訂（四眼釘線）、左上題簽、紅印。
+  - 精裝書：從使用者的十本精裝（book.blend）各取一種形狀：保留圓書背，比例收成寬 0.66～0.76、厚度最多 4.5 cm，四角磨圓一點；
+    皮面、燙金邊框與角花、書背凸起的竹節和燙金書名、大理石紋蝴蝶頁。
+  - 每本的貼圖全部我們自己畫：書名、作者、拉丁原名，加上一個代表圖案（山海經＝山與海、道德經＝太極、奧德賽＝帆船、
+    天體運行論＝太陽與行星軌道、物種起源＝生命樹、相對論＝彎曲的時空網格……），再做舊（邊緣變暗、污漬、磨亮）。
+  - UV 是我們自己重拆的：一本書一張 1024 貼圖（封面、書背、封底、頁緣、內頁、板邊）。
+  - 轉換工具：`tools/make_book_assets.py`（輸出 `assets/models/book/book_<id>.glb`、尺寸 `books.json`、封面 `assets/ui/books/<id>.jpg`）。
+- **報紙 16 期**（`assets/data/newspapers.json`）：1605 第一份週報 → 1769 蒸汽機 → 1789 巴士底 → 1825 鐵路 → 1844 電報 → 1879 電燈 →
+  1903 飛機 → 1918 一戰結束 → 1945 二戰結束 → 1957 人造衛星 → 1969 登月 → 1991 網路 → 渡石出現 → 磁場異常 → 臨時通報：電網停擺 → 最後一刊（手抄）。
+  - 每期一張頭版（`assets/ui/news/<id>.jpg`）：報頭、日期期號、大標、副標、插圖、內文、當天的其他新聞標題、右欄（市價、船期、天氣、停電時段、尋人……依年代）。
+  - **插圖跟著事件換，印刷方式跟著年代換**：1900 年以前是銅版線刻、之後是網點照片、1991 起報頭套紅、停電的臨時通報是傳單（黑底大字、紅色「緊急」章）、
+    最後一刊是手寫加鉛筆素描（黑貓把魚放在渡石上）。紙張越舊越黃、污漬越多。
+  - 報紙模型：從使用者的摺疊報紙（Newspaper.fbx）的輪廓重做：細分、稍微皺、一角翹起、中間圓摺；上面是頭版上半、下面是下半，兩面都印。
+    遊戲裡每期共用一個模型、換上那期的頭版（`Newspapers.model(id)`）。轉換工具：`tools/make_newspaper_assets.py`。
+  - 字型：報紙用 Noto Serif TC（OFL，明體）、手抄用霞鶩文楷；只在畫貼圖時用，不進遊戲。
+- **世界觀故事**：使用者的渡石・磁場版（報紙照這版做）＋我編的四個版本（借來的智慧、先走的是人類、地球在換主人、渡石是水裡來的），
+  寫在 `docs/STORY_OPTIONS.md`，每版附上報紙最後 4 期要怎麼改。
+- 讀取程式：`scripts/books.gd`（`Books.all()`、`find()`、`model()`、`cover_path()`、`size()`）、`scripts/newspapers.gd`（`Newspapers.all()` 依年代排序、`model()`、`page_path()`）。
+- 字型裁切（`tools/subset_font.py`）也掃 `assets/data/*.json`，之後介面顯示書名、報紙內文不會缺字。
+
 ## 三、已定案（使用者決定的，不用再問）
 ### 劇情與分支
 1. 每張地圖分 4～5 支，每支是一個劇情關卡；共 6 章 26 關。地圖順序：湖畔森林 → 秋林 → 雪地森林 → 沙漠綠洲 → 沙灘海岸 → 海崖。
@@ -359,6 +383,8 @@
 | 田的補位掃描 | 隨機找不到位置時，掃描整張地圖（每 60 px 一格）補到關卡要求田數的一半 | `MapGenerator.FIELD_LEAST`、`FIELD_SCAN` |
 | 燈籠與路燈的光 | 暖光光點 (1.0, 0.6, 0.28)、亮度 1.6；紅燈籠光點 (1.0, 0.22, 0.1)、亮度 1.2，光源 (1.0, 0.45, 0.32)、1.3、範圍 6 m；各燈的光點位置和大小 | `FarmBuild.LAMP_GLOW*`、`RED_*`、`LAMP_LOOKS`、`STONE_LAMP` |
 | 燈的隨機變暗 | 燈籠：晃動 5%、每 3～9 秒暗一次到 60～85%、0.18～0.6 秒；路燈：每 2.5～8 秒閃 1～3 下到 25～60%、每下 0.05～0.16 秒，20% 改成暗到 40～60% 撐 0.6～1.6 秒 | `LampFlicker.STYLES` |
+| 書 | 18 本（線裝 7、精裝 11）；線裝 0.158×0.248×0.017 m（每本 ±5%）；精裝高 0.215～0.27 m、寬是高的 0.66～0.76、厚最多 4.5 cm；封面圖 300 px 寬 | `assets/data/books.json`；`tools/make_book_assets.py` 的 `THREAD`、`HARD_HIGH`、`HARD_ASPECT`、`HARD_THICK`、`SIZE_JITTER`、`COVER_PX` |
+| 報紙 | 16 期；攤開 0.5×0.66 m（摺一半 0.5×0.33）；頭版圖 896×1184；一角翹 3 cm、皺 4 mm；1900 年以前線刻、之後網點 | `assets/data/newspapers.json`；`tools/make_newspaper_assets.py` 的 `SHEET`、`PAGE`、`CURL`、`CRUMPLE`、`ENGRAVED_UNTIL` |
 | 農場動物的行為 | 綿羊／小牛被靠近到 55／45 px 才慢慢走開；雞 70 px 跑開；烏鴉 90 px 飛走；大小：綿羊 0.95 m、小牛 1.15 m、母雞 0.42 m、公雞 0.55 m、烏鴉 0.42 m | `Critter.SPECIES`、`RunView3D.CREATURES` |
 
 ## 五、待辦與需要使用者決定的事
@@ -381,6 +407,8 @@
     卡通風的櫻花樹（Tree.zip）風格和其他寫實素材不搭，先沒用。
 19. **有目的的圍牆**：日式三項都做了（第二節 23）。稻草人、掛稻架是我們自己做的簡單模型，使用者有模型可以換。
     其他主題的圍牆目的：鄉村木籬笆＝擋牲畜進田；英式石牆／樹籬＝圍牧場（9-2 的關卡就是找缺口進出）；中式白牆＝圍菜園；土屋土牆＝擋風沙和牲畜。
+20. **書與報紙**（第二節 24）：資產做好了，還沒接進玩法。請使用者決定：(1) 用哪個世界觀版本（`docs/STORY_OPTIONS.md`）；
+    (2) 書和報紙在哪裡撿到、撿到後放哪裡（書架／剪報冊）；(3) 書的功能（收集獎勵、每本一個小能力、委託物品）。
 15. 動物：烏鴉的翅膀是用旋轉把展開的翅膀收到身側（原檔是展翅姿勢），近看羽毛會有一點散；牛（Cow.zip 的 .max）仍打不開，目前用小牛。
 3. 月光鰺目前和浪人鰺同一個模型形狀；更細長的版本已寫好算圖設定（`tools/render_fish.py` 的 moon_jack），要有 Blender（bpy）才能重算。
 4. 沙灘海岸的地形設定裡列了「螃蟹」，但遊戲沒有螃蟹這個物種（`shore_critter_count` 為 0，所以不會生成）。**使用者之後會給螃蟹美術。**
@@ -400,7 +428,7 @@
   `test_bag_full_reminders`、`test_character_unlocks`、`test_croc_quests`、`test_croc_waits_and_soaks`、`test_free_ruin_maps`、`test_village_trees_fields_and_cars`、`test_croc_errands_on_run`、`test_zodiac_coins`、`test_city_map`、
   `test_countryside_map`、`test_japan_and_england_maps`、`test_bridges`、`test_field_maples`、`test_wet_footprints`、
   `test_village_sway`、`test_nothing_in_anything`、`test_rivers`、`test_no_oil_drum`、`test_shop_category_list`、
-  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`、`test_japanese_walls_with_purpose`。
+  `test_human_world_era_order`、`test_buildings_aged`、`test_river_maps_keep_their_fields`、`test_lamps_lit_within`、`test_shop_new_wares`、`test_camp3d`、`test_japanese_walls_with_purpose`、`test_books_and_newspapers`。
 - `tools/verify/verify.gd`（用法寫在檔案開頭）：
   - `tool=bot`：機器人用真實操作（拋竿、揚竿、搏魚、獻祭、逃離）逐關玩，輸出每關用時、額度、漁獲、獨有魚、教學進度、失敗原因。
   - `tool=play`：關掉開發者全開，依序通關 26 關，檢查解鎖順序、星數、首次通關獎勵。
@@ -443,4 +471,5 @@
 | 日式有目的的圍牆 | 神社境內：`MapGenerator._shrine_precinct()`、`_precinct_at()`、`precinct`；院子圍籬：`_farm_track_fenced()`、`_fence_yard()`、`_fence_line()`、`_fence_spot_ok()`、`_lay_fence()`；稻田：`_farm_field()` 的 `paddy`、`_field_thing()`；3D：`FarmBuild._tamagaki()`、`_rack()`、`_scarecrow()`、`ridges()`；設定在 `THEMES.japan.farm` 的 `precinct`、`yard_fence`、`paddy` |
 | 燈具的光與隨機變暗 | `scripts/lamp_flicker.gd`（`STYLES`、`GLOW_SHADER`、`glow()`、`step()`）；村莊的燈：`FarmBuild._light()`、`LAMP_LOOKS`；都市路燈：`CityBuild._lamp()` |
 | 建築、圍牆做舊 | 圍牆、籬笆：`scripts/farm_build.gd` 的 `fences()`（樹籬另一個 surface）、`CityBuild.VCOL_SHADER`、`vcol_material()`；建築：`scripts/city_build.gd` 的 `WEATHER`（`weather()`、`age`、`moss`、`rust`、`grime`、`fade_to`；`SHADER`、`TEX_SHADER` 都引用它）、`_weathered()`、`CityBuild.aged`（`RunView3D._build()` 依主題設定）；各風格強度 `MapGenerator.THEMES.*.aged` |
+| 書與報紙 | 資料：`assets/data/books.json`、`assets/data/newspapers.json`；讀取：`scripts/books.gd`、`scripts/newspapers.gd`；轉換工具：`tools/make_book_assets.py`、`tools/make_newspaper_assets.py`；世界觀版本與接進遊戲的提案：`docs/STORY_OPTIONS.md` |
 | 用在魚身上的道具的選魚視窗 | `scripts/fish_pick_panel.gd`：`show_fish()` |

@@ -3,8 +3,9 @@
 Web builds have no system fonts to fall back on, so without a bundled font
 every Chinese character renders as a box. The full CJK fonts are 13-20 MB
 each; these keep only printable ASCII, common CJK punctuation and every
-non-ASCII character found in the project's scripts, scenes and
-project.godot (all UI text lives there), a few hundred KB each:
+non-ASCII character found in the project's scripts, scenes,
+project.godot and assets/data/*.json (the books' and newspapers' words) - all
+UI text lives there - a few hundred KB each:
 
   assets/fonts/WenKaiTC-Regular-subset.ttf   LXGW WenKai TC (OFL): the UI's
   assets/fonts/WenKaiTC-Bold-subset.ttf      Chinese - a brush-written kai
@@ -43,7 +44,7 @@ CACHE = pathlib.Path(os.environ.get("FONT_CACHE", "/tmp/fishock-fonts"))
 
 def used_characters() -> str:
     chars = {chr(c) for c in range(0x20, 0x7F)} | set(EXTRA)
-    for pattern in ("scripts/**/*.gd", "scenes/**/*.tscn", "project.godot"):
+    for pattern in ("scripts/**/*.gd", "scenes/**/*.tscn", "project.godot", "assets/data/*.json"):
         for path in ROOT.glob(pattern):
             chars |= {ch for ch in path.read_text(encoding="utf-8") if ord(ch) > 0x7F}
     return "".join(sorted(chars))

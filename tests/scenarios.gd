@@ -178,6 +178,7 @@ const TESTS := [
 	"test_river_maps_keep_their_fields",
 	"test_lamps_lit_within",
 	"test_japanese_walls_with_purpose",
+	"test_books_and_newspapers",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -14942,6 +14943,86 @@ func test_japanese_walls_with_purpose() -> void:
 	await play_level("9-3")
 	await frames(2)
 	check(main.get_node("MapGenerator").precinct.size == Vector2.ZERO, "no shrine's precinct in the English village")
+
+
+
+## User request ("書跟硬幣一樣之後會有功能 ... 依照這兩個模板做書的樣式，封面依照經典著作去製作10-20款書籍；報紙
+## 是要讓玩家可以知道這個世界發生了什麼事情，貼圖也要隨著講述的事件有所變化"): every classic has its model and
+## its cover, both kinds of binding; every edition its own front page, oldest first, the real history
+## before the ferry stones and the hand-copied last one at the end; a copy of an edition wears its page.
+func test_books_and_newspapers() -> void:
+	var books := Books.all()
+	check(books.size() >= 10 and books.size() <= 20, "10 to 20 books (%d)" % books.size())
+	var binds := {}
+	var seen := {}
+	for b: Dictionary in books:
+		var id := str(b.id)
+		check(not seen.has(id) and str(b.get("title", "")) != "" and str(b.get("author", "")) != ""
+			and str(b.get("blurb", "")) != "", "%s: one of its kind, with a title, author and blurb" % id)
+		seen[id] = true
+		binds[str(b.bind)] = int(binds.get(str(b.bind), 0)) + 1
+		var cover := load(Books.cover_path(id)) as Texture2D
+		check(cover != null and cover.get_height() > cover.get_width(), "%s: its cover, taller than wide" % id)
+		var node := Books.model(id)
+		get_tree().root.add_child(node)
+		var box := _whole_aabb(node)
+		var want := Books.size(id)
+		check(box.size.y < box.size.x and box.size.x < box.size.z and absf(box.position.y) < 0.003,
+			"%s: lying front up, its underside on the ground (%s)" % [id, str(box)])
+		check(box.size.distance_to(want) < 0.01 and want.z > 0.2 and want.z < 0.3,
+			"%s: a real book's size (%s, made %s)" % [id, str(box.size), str(want)])
+		var mi := node.find_children("*", "MeshInstance3D", true, false)
+		var mat := (mi[0] as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D if not mi.is_empty() else null
+		check(mat != null and mat.albedo_texture != null, "%s: its picture on it" % id)
+		node.queue_free()
+	check(int(binds.get("thread", 0)) >= 5 and int(binds.get("hard", 0)) >= 5 and binds.size() == 2,
+		"both kinds of book, 線裝 and 精裝 (%s)" % str(binds))
+	var eds := Newspapers.all()
+	check(eds.size() >= 12, "the papers (%d editions)" % eds.size())
+	var last := -INF
+	var history := 0
+	var ids := {}
+	for e: Dictionary in eds:
+		var id := str(e.id)
+		check(float(e.order) > last and not ids.has(id), "%s: after the one before it" % id)
+		last = float(e.order)
+		ids[id] = true
+		if float(e.order) < 3000:
+			history += 1
+		check(str(e.get("headline", "")) != "" and (e.get("body", []) as Array).size() >= 1, "%s: a headline and a story" % id)
+		var page := load(Newspapers.page_path(id)) as Texture2D
+		check(page != null and absf(float(page.get_width()) / page.get_height() - 0.757) < 0.01,
+			"%s: its own front page, a broadsheet's shape" % id)
+	check(history >= 10, "the history before the ferry stones (%d editions)" % history)
+	check(str(eds[eds.size() - 1].get("pic", "")) == "animals" and bool(eds[eds.size() - 1].get("hand", false)),
+		"the last one copied out by hand")
+	var stone := false
+	for e: Dictionary in eds:
+		stone = stone or str(e.pic) == "stone"
+	check(stone, "the ferry stones in the papers")
+	var paper := Newspapers.model("n_stone")
+	get_tree().root.add_child(paper)
+	var pbox := _whole_aabb(paper)
+	check(pbox.size.y < 0.06 and pbox.size.x > 0.4 and absf(pbox.position.y) < 0.003,
+		"a newspaper lying folded on the ground (%s)" % str(pbox))
+	var worn := false
+	for mi: MeshInstance3D in paper.find_children("*", "MeshInstance3D", true, false):
+		var m := mi.get_surface_override_material(0) as StandardMaterial3D
+		worn = worn or (m != null and m.albedo_texture != null
+			and m.albedo_texture.resource_path == Newspapers.page_path("n_stone"))
+	check(worn, "a copy of an edition wears its own page")
+	paper.queue_free()
+
+
+## (everything a node draws, in its own space)
+func _whole_aabb(node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false) + ([node] if node is MeshInstance3D else []):
+		var b: AABB = (node.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 
 func test_wet_footprints() -> void:
