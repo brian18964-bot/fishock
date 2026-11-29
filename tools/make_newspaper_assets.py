@@ -1,6 +1,8 @@
 """The newspapers (user request: "報紙是要讓玩家可以知道這個世界發生了什麼事情，貼圖也要隨著講述的事件有所變化，
 可以把人類有報紙之後，幾次重大的事件 ... 去把人類的歷史進程簡單地連接起來，最後因為各地出現了渡石 ... 導致人類文明漸漸
-失去，野生動物們確因此獲得了智慧") - made our own from the folded newspaper the user gave (Newspaper.fbx). Its
+失去，野生動物們確因此獲得了智慧"; and the story as the user settled it - "渡石依照故事去做，他是一種礦石，後期被
+人類發掘使用，所以各地才會有對應的渡石可以傳送 ... 報紙也一起修正", docs/WORLD.md) - made our own from the folded
+newspaper the user gave (Newspaper.fbx). Its
 model and its picture are never committed; only what this makes (user request: "使用前都要透過我們自己的修正，
 變成我們的資產").
 
@@ -9,12 +11,14 @@ What's ours:
     corner lifted, folded round at the middle - the front page's upper half on top, its lower half
     underneath, both sides printed (a double-sided material); lying on the ground (its underside at 0),
     its middle over the origin;
-  - every edition's front page drawn here (assets/data/newspapers.json - from the first weekly in 1605
-    to the last one, copied out by hand): its masthead, date and number, headline, the story, the
-    columns round it, and a picture of the event - and how it's printed changes with the times: a line
-    engraving until 1900, a halftone photograph after, a coloured masthead once papers had them, a
-    handbill when the lights went out, and a pencil sketch on the last, hand-copied one; the paper
-    yellows and stains with age.
+  - every edition's front page drawn here (assets/data/newspapers.json - the real history from the first
+    weekly in 1605 to the web, the glowing ore turning up in its corners; then the ferry stone's years:
+    time kept in the stone, the stones joining every town, time borrowed from tomorrow, the notice when
+    time went wrong, and the last day's words, copied out by hand): its masthead, date and number,
+    headline, the story, the columns round it, and a picture of the event - and how it's printed
+    changes with the times: a line engraving until 1900, a halftone photograph after, a coloured
+    masthead once papers had them, a handbill when time went wrong, and a pencil sketch on the last,
+    hand-copied one; the paper yellows and stains with age.
 
   bpyenv/bin/python tools/make_newspaper_assets.py -- news=Newspaper.fbx out=assets/models/news \\
       pages=assets/ui/news [sheet=OUT.png] [pages_too=0]
@@ -91,7 +95,7 @@ def wrap(text, f, width):
     """`text` broken into lines no wider than `width` (Chinese: anywhere, but not before punctuation)."""
     lines, line = [], ""
     for ch in text:
-        if f.getlength(line + ch) > width and line and ch not in "，。、；：？！」』）…—":
+        if f.getlength(line + ch) > width and line and ch not in "，。、；：？！」』）…":
             lines.append(line)
             line = ch
         else:
@@ -504,125 +508,177 @@ def sc_web(s, rng):
     s.d.text(s.P(0.43, 0.62), "WWW", font=f, fill=230)
 
 
-def sc_stone(s, rng):
-    s.gradient(0, 0.7, 214, 196)
-    s.rect(0, 0.7, 1, 1, 172)
-    for _ in range(160):
-        x, y = rng.random(), 0.72 + rng.random() * 0.28
-        s.line([(x, y), (x + (rng.random() - 0.5) * 0.01, y - 0.03)], 130, 1)
-    for k in range(4):
-        s.oval(0.5, 0.86, 0.3 + k * 0.16, 0.06 + k * 0.035, None, 230, 2)
-    s.glow(0.5, 0.45, 0.55, 240)
-    s.poly([(0.45, 0.88), (0.44, 0.3), (0.47, 0.1), (0.53, 0.06), (0.56, 0.22), (0.56, 0.88)], 90, 30, 2)
-    pts = []
-    for t in np.linspace(0, 5 * math.pi, 60):
-        r = 0.008 + t * 0.006
-        pts.append((0.5 + math.cos(t) * r * s.h / s.w, 0.4 + math.sin(t) * r))
-    s.line(pts, 35, 2)
-    for k in range(5):
-        y = 0.62 + k * 0.045
-        s.line([(0.47, y), (0.49, y - 0.015), (0.51, y), (0.53, y - 0.015)], 35, 2)
-    s.person(0.24, 0.9, 0.26, 55, arm=(0.32, 0.6))
-    s.person(0.3, 0.92, 0.24, 55)
-    s.person(0.78, 0.9, 0.26, 55)
-    s.person(0.86, 0.9, 0.22, 55)
-    for k in range(9):
-        a = k * math.tau / 9
-        s.bird(0.5 + math.cos(a) * 0.2, 0.18 + math.sin(a) * 0.08, 0.025, 50, math.sin(a) * 0.4)
-
-
-def sc_compass(s, rng):
-    s.gradient(0, 1, 226, 206)
-    for _ in range(14):
-        s.bird(0.55 + rng.random() * 0.42, 0.08 + rng.random() * 0.5, 0.025 + rng.random() * 0.015, 60, (rng.random() - 0.5) * 2.4)
-    s.poly([(0.62, 0.86), (0.98, 0.86), (0.96, 0.82), (0.84, 0.8), (0.82, 0.72), (0.8, 0.8), (0.66, 0.81)], 100)
-    s.rect(0.55, 0.88, 1, 0.9, 120)
-    s.disc(0.3, 0.52, 0.42, 110, 30, 3)
-    s.disc(0.3, 0.52, 0.36, 236, 60, 2)
-    for k in range(32):
-        a = k * math.tau / 32
-        r0 = 0.32 if k % 4 else 0.28
-        s.line([(0.3 + math.cos(a) * r0 * s.h / s.w, 0.52 + math.sin(a) * r0), (0.3 + math.cos(a) * 0.35 * s.h / s.w, 0.52 + math.sin(a) * 0.35)], 60, 2)
-    f = ImageFont.truetype(LATIN, int(s.h * 0.07))
-    for ch, (dx, dy) in zip("NESW", [(0, -0.22), (0.22, 0), (0, 0.22), (-0.22, 0)]):
-        x, y = s.P(0.3 + dx * s.h / s.w, 0.52 + dy)
-        s.d.text((x - f.getlength(ch) / 2, y - s.h * 0.04), ch, font=f, fill=60)
-    for k in range(3):
-        x, y = s.P(0.3, 0.52)
-        rr = (0.12 + k * 0.035) * s.h
-        s.d.arc([x - rr, y - rr, x + rr, y + rr], 200 + k * 30, 300 + k * 30, fill=120, width=2)
-    a = 2.2
-    c, sn = math.cos(a), math.sin(a)
+def _clock(s, fx, fy, r, hour, minute, face=238, ink=50):
+    """A clock face at (fx, fy), r (of the height), its hands at hour:minute."""
+    s.disc(fx, fy, r, face, ink, 2)
     k = s.h / s.w
-    tip = (0.3 + c * 0.28 * k, 0.52 + sn * 0.28)
-    tail = (0.3 - c * 0.28 * k, 0.52 - sn * 0.28)
-    side = (0.3 - sn * 0.04 * k, 0.52 + c * 0.04)
-    side2 = (0.3 + sn * 0.04 * k, 0.52 - c * 0.04)
-    s.poly([tip, side, (0.3, 0.52), side2], 40)
-    s.poly([tail, side, (0.3, 0.52), side2], 200, 40, 2)
-    s.disc(0.3, 0.52, 0.02, 80)
+    for t in range(12):
+        a = t * math.tau / 12
+        s.line([(fx + math.cos(a) * r * 0.8 * k, fy + math.sin(a) * r * 0.8), (fx + math.cos(a) * r * 0.92 * k, fy + math.sin(a) * r * 0.92)], ink, 2)
+    for turn, ln, wd in (((hour % 12 + minute / 60.0) / 12.0, 0.5, 4), (minute / 60.0, 0.78, 2)):
+        a = turn * math.tau - math.pi / 2
+        s.line([(fx, fy), (fx + math.cos(a) * r * ln * k, fy + math.sin(a) * r * ln)], ink, wd)
 
 
-def sc_blackout(s, rng):
-    s.gradient(0, 1, 120, 70)
-    for _ in range(40):
-        s.disc(rng.random(), rng.random() * 0.4, 0.002, 200)
+def sc_vault(s, rng):
+    s.gradient(0, 0.8, 214, 200)
+    s.rect(0, 0.8, 1, 1, 168)
+    for k in range(3):
+        y = 0.22 + k * 0.2
+        s.rect(0.03, y, 0.24, y + 0.015, 110)
+        for j in range(4):
+            x = 0.045 + j * 0.05
+            s.rect(x, y - 0.1, x + 0.03, y, 225, 80, 1)
+    _clock(s, 0.32, 0.16, 0.08, 10, 8)
+    s.rect(0.44, 0.62, 0.56, 0.86, 120, 40, 2)
+    s.glow(0.5, 0.45, 0.42, 250)
+    s.oval(0.5, 0.3, 0.13, 0.1, None, 90, 2)
+    s.line([(0.5 - 0.13 * s.h / s.w, 0.3), (0.5 - 0.13 * s.h / s.w, 0.62)], 90, 2)
+    s.line([(0.5 + 0.13 * s.h / s.w, 0.3), (0.5 + 0.13 * s.h / s.w, 0.62)], 90, 2)
+    s.line([(0.44, 0.62), (0.56, 0.62)], 90, 2)
+    s.poly([(0.47, 0.6), (0.475, 0.44), (0.49, 0.38), (0.5, 0.46), (0.51, 0.34), (0.525, 0.45), (0.535, 0.6)], 70, 30, 2)
+    s.line([(0.505, 0.4), (0.505, 0.58)], 200, 1)
+    for x, fresh in ((0.6, True), (0.66, False)):
+        s.rect(x - 0.012, 0.72, x + 0.012, 0.8, 140, 50, 1)
+        if fresh:
+            s.line([(x, 0.72), (x, 0.6)], 60, 2)
+            for t in range(5):
+                a = t * math.tau / 5
+                s.oval(x + math.cos(a) * 0.012, 0.58 + math.sin(a) * 0.02, 0.012, 0.012, 240, 60, 1)
+        else:
+            s.line([(x, 0.72), (x + 0.005, 0.64), (x + 0.025, 0.66)], 60, 2)
+            s.oval(x + 0.03, 0.68, 0.012, 0.016, 120)
+    s.person(0.78, 0.9, 0.5, 60, arm=(0.72, 0.62))
+    s.rect(0.72, 0.6, 0.745, 0.66, 235, 60, 1)
+    s.person(0.88, 0.9, 0.48, 70)
+
+
+def sc_network(s, rng):
+    s.gradient(0, 0.72, 228, 210)
     x = 0.0
-    lit = []
     while x < 1.0:
-        w = 0.05 + rng.random() * 0.08
-        top = 0.2 + rng.random() * 0.35
-        s.rect(x, top, x + w, 0.8, 22)
-        for _ in range(3):
-            if rng.random() < 0.25:
-                lit.append((x + rng.random() * (w - 0.02), top + 0.05 + rng.random() * (0.7 - top)))
-        x += w + 0.005
-    for wx, wy in lit[:5]:
-        s.glow(wx + 0.008, wy + 0.015, 0.08, 170)
-        s.rect(wx, wy, wx + 0.016, wy + 0.03, 240)
-    s.poly([(0.4, 0.8), (0.6, 0.8), (0.9, 1), (0.1, 1)], 110)
+        w = 0.04 + rng.random() * 0.05
+        s.rect(x, 0.45 - rng.random() * 0.2, x + w, 0.72, 172)
+        x += w + 0.01
+    s.rect(0, 0.72, 1, 1, 188)
+    for k in range(9):
+        s.line([(0.42, 0.72), (-0.4 + k * 0.25, 1.0)], 160, 1)
+    s.line([(0, 0.82), (1, 0.82)], 165, 1)
+    s.line([(0, 0.92), (1, 0.92)], 165, 1)
+    s.glow(0.41, 0.45, 0.5, 248)
+    for k in range(3):
+        s.oval(0.41, 0.45, 0.16 + k * 0.07, 0.34 + k * 0.07, None, 225 - k * 10, 2)
+    s.poly([(0.37, 0.8), (0.365, 0.3), (0.39, 0.14), (0.44, 0.12), (0.455, 0.3), (0.45, 0.8)], 85, 30, 2)
+    for k in range(4):
+        y = 0.32 + k * 0.11
+        s.line([(0.38, y), (0.41, y - 0.03), (0.44, y)], 40, 2)
     for k in range(7):
         t = k / 6.0
-        s.person(0.44 + t * 0.1 + (rng.random() - 0.5) * 0.04, 0.84 + t * 0.14, 0.12 + t * 0.12, 15)
-    s.poly([(0.8, 1), (0.84, 0.86), (0.9, 0.84), (0.96, 0.88), (1, 0.86), (1, 1)], 10)
-    for x in (0.885, 0.915):
-        s.glow(x, 0.9, 0.03, 200)
-        s.oval(x, 0.9, 0.014, 0.008, 255)
+        x = 0.5 + t * 0.42
+        hgt = 0.2 + t * 0.2
+        s.person(x, 0.8 + t * 0.14, hgt, 60 if k else 175)
+    s.rect(0.62, 0.06, 0.96, 0.42, 236, 60, 2)
+    for (fx, fy, rx, ry) in [(0.69, 0.2, 0.06, 0.07), (0.76, 0.3, 0.04, 0.06), (0.84, 0.17, 0.08, 0.06), (0.9, 0.31, 0.04, 0.04)]:
+        s.oval(fx, fy, rx, ry, 170)
+    dots = [(0.68, 0.17), (0.76, 0.3), (0.82, 0.15), (0.87, 0.2), (0.9, 0.32), (0.7, 0.24)]
+    for i, a in enumerate(dots):
+        for b in dots[i + 1:]:
+            if rng.random() < 0.55:
+                mid = ((a[0] + b[0]) / 2, min(a[1], b[1]) - 0.05)
+                s.line([a, mid, b], 70, 1)
+    for d in dots:
+        s.disc(d[0], d[1], 0.012, 40)
 
 
-def sc_animals(s, rng):
-    s.gradient(0, 0.72, 236, 226)
-    s.rect(0, 0.72, 1, 1, 205)
-    s.disc(0.12, 0.16, 0.08, 248, 120, 2)
-    s.glow(0.6, 0.45, 0.5, 252)
-    for k in range(3):
-        s.oval(0.6, 0.45, 0.22 + k * 0.08, 0.36 + k * 0.08, None, 200 - k * 15, 2)
-    s.poly([(0.55, 0.88), (0.54, 0.3), (0.57, 0.1), (0.63, 0.08), (0.66, 0.24), (0.66, 0.88)], 120, 40, 3)
-    pts = []
-    for t in np.linspace(0, 4 * math.pi, 40):
-        r = 0.006 + t * 0.006
-        pts.append((0.6 + math.cos(t) * r * s.h / s.w, 0.42 + math.sin(t) * r))
-    s.line(pts, 60, 2)
-    s.poly([(0.57, 0.86), (0.6, 0.83), (0.64, 0.84), (0.66, 0.82), (0.66, 0.88), (0.64, 0.86), (0.6, 0.88)], 150, 40, 2)
-    s.disc(0.585, 0.85, 0.006, 40)
-    s.oval(0.4, 0.74, 0.07, 0.13, 40)
-    s.disc(0.42, 0.56, 0.065, 40)
-    s.poly([(0.395, 0.53), (0.4, 0.46), (0.415, 0.52)], 40)
-    s.poly([(0.43, 0.52), (0.445, 0.46), (0.45, 0.53)], 40)
-    s.line([(0.36, 0.84), (0.3, 0.86), (0.27, 0.8), (0.29, 0.74)], 40, 6)
-    s.oval(0.435, 0.56, 0.008, 0.012, 230)
-    for k in range(14):
-        x = 0.03 + k * 0.02
-        s.line([(x, 0.95), (x + (rng.random() - 0.5) * 0.04, 0.6 + rng.random() * 0.15)], 110, 2)
+def sc_borrow(s, rng):
+    s.gradient(0, 0.75, 230, 210)
+    x = 0.0
+    while x < 1.0:
+        w = 0.05 + rng.random() * 0.06
+        top = 0.35 + rng.random() * 0.3
+        built = rng.random() < 0.6
+        if built:
+            s.rect(x, top, x + w, 0.88, 130 + int(rng.random() * 30), 60, 1)
+        else:
+            for k in range(6):
+                y = top + k * (0.88 - top) / 6
+                s.line([(x, y), (x + w, y)], 90, 1)
+            s.line([(x, top), (x, 0.88)], 90, 1)
+            s.line([(x + w, top), (x + w, 0.88)], 90, 1)
+            s.line([(x + w * 0.5, top - 0.18), (x + w * 0.5, 0.88)], 70, 2)
+            s.line([(x - 0.04, top - 0.16), (x + w + 0.06, top - 0.16)], 70, 2)
+        x += w + 0.008
+    s.rect(0, 0.88, 1, 1, 160)
+    _clock(s, 0.5, 0.36, 0.26, 7, 40, 240, 40)
+    k = s.h / s.w
+    for j in range(4):
+        r = 0.3 + j * 0.035
+        x0, y0 = s.P(0.5, 0.36)
+        rr = r * s.h
+        s.d.arc([x0 - rr, y0 - rr, x0 + rr, y0 + rr], 200 - j * 30, 300 - j * 30, fill=80, width=3)
+    a = math.radians(200)
+    tipx, tipy = 0.5 + math.cos(a) * 0.3 * k, 0.36 + math.sin(a) * 0.3
+    s.poly([(tipx, tipy), (tipx + 0.02, tipy - 0.04), (tipx + 0.025, tipy + 0.02)], 80)
+    for i in range(30):
+        s.disc(0.02 + i * 0.033, 0.95 + (i % 2) * 0.02, 0.028, 70)
+
+
+def sc_anomaly(s, rng):
+    s.gradient(0, 0.82, 196, 160)
+    s.rect(0, 0.82, 1, 1, 145)
+    s.poly([(0.62, 0.82), (0.62, 0.4), (0.68, 0.4), (0.68, 0.3), (0.72, 0.24), (0.76, 0.3), (0.76, 0.4), (0.84, 0.4), (0.84, 0.3),
+            (0.88, 0.24), (0.92, 0.3), (0.92, 0.82)], None, 215, 2)
+    for x in (0.6, 0.78, 0.9):
+        s.rect(x, 0.55, x + 0.1, 0.84, 120, 50, 2)
+        s.poly([(x - 0.01, 0.55), (x + 0.05, 0.47), (x + 0.11, 0.55)], 100, 50, 2)
+    s.rect(0.44, 0.12, 0.56, 0.84, 112, 40, 2)
+    s.poly([(0.43, 0.12), (0.5, 0.02), (0.57, 0.12)], 90, 40, 2)
+    _clock(s, 0.5, 0.26, 0.09, 3, 17, 230, 40)
+    s.line([(0.2, 0.84), (0.2, 0.5)], 60, 6)
+    for k in range(9):
+        a = math.pi + k * math.pi / 8
+        s.oval(0.2 + math.cos(a) * 0.08 * (1 if k < 5 else 0.5), 0.42 + math.sin(a) * 0.12, 0.06, 0.05, 80 if k < 5 else 145)
     for k in range(5):
-        x = 0.72 + k * 0.05
-        s.line([(x, 0.78 + k * 0.01), (x + 0.03, 0.78 + k * 0.01)], 160, 1)
+        a = -math.pi / 2 + (k - 2) * 0.4
+        s.line([(0.2, 0.5), (0.2 + 0.08 + math.cos(a) * 0.08, 0.36 + math.sin(a) * 0.12)], 60, 2)
+    for k in range(10):
+        a = k * math.tau / 10
+        s.bird(0.5 + math.cos(a) * 0.16, 0.14 + math.sin(a) * 0.06, 0.025, 50, math.sin(a) * 0.5)
+    for k in range(4):
+        s.person(0.3 + k * 0.03, 0.9, 0.18, 50)
+
+
+def sc_table(s, rng):
+    s.gradient(0, 0.72, 238, 228)
+    s.rect(0, 0.72, 1, 1, 206)
+    s.rect(0.66, 0.08, 0.88, 0.48, 245, 70, 2)
+    s.line([(0.77, 0.08), (0.77, 0.48)], 70, 2)
+    s.line([(0.66, 0.28), (0.88, 0.28)], 70, 2)
+    s.disc(0.72, 0.16, 0.035, 250, 120, 1)
+    _clock(s, 0.2, 0.2, 0.08, 3, 17, 245, 60)
+    for x in (0.16, 0.84):
+        s.rect(x - 0.035, 0.36, x + 0.035, 0.66, None, 60, 2)
+        s.rect(x - 0.045, 0.66, x + 0.045, 0.7, 200, 60, 2)
+        s.line([(x - 0.04, 0.7), (x - 0.04, 0.9)], 60, 2)
+        s.line([(x + 0.04, 0.7), (x + 0.04, 0.9)], 60, 2)
+    s.poly([(0.22, 0.56), (0.78, 0.56), (0.82, 0.64), (0.18, 0.64)], 222, 60, 2)
+    for x in (0.22, 0.78):
+        s.line([(x, 0.64), (x, 0.92)], 60, 3)
+    for x in (0.3, 0.42, 0.58, 0.7):
+        s.oval(x, 0.6, 0.045, 0.014, 246, 80, 1)
+        s.oval(x, 0.6, 0.025, 0.007, None, 120, 1)
+    for x in (0.36, 0.64):
+        s.rect(x - 0.012, 0.54, x + 0.012, 0.585, 240, 80, 1)
+    s.rect(0.49, 0.5, 0.51, 0.58, 200, 80, 1)
+    s.line([(0.5, 0.5), (0.5, 0.42)], 80, 1)
+    s.oval(0.5, 0.41, 0.012, 0.018, 230, 80, 1)
+    s.poly([(0.52, 0.585), (0.6, 0.575), (0.61, 0.595), (0.53, 0.605)], 240, 80, 1)
 
 
 SCENES = {"press": sc_press, "steam": sc_steam, "bastille": sc_bastille, "train": sc_train, "telegraph": sc_telegraph,
           "bulb": sc_bulb, "plane": sc_plane, "dove": sc_dove, "rebuild": sc_rebuild, "satellite": sc_satellite,
-          "moon": sc_moon, "web": sc_web, "stone": sc_stone, "compass": sc_compass, "blackout": sc_blackout,
-          "animals": sc_animals}
+          "moon": sc_moon, "web": sc_web, "vault": sc_vault, "network": sc_network, "borrow": sc_borrow,
+          "anomaly": sc_anomaly, "table": sc_table}
 
 
 # ------------------------------------------------------------------ how each era prints its picture
@@ -754,7 +810,7 @@ def masthead(img, d, ed, W, H, ink, rng, colour):
     era = ed["order"]
     top, bot = H * 0.025, H * 0.115
     name = ed["paper"]
-    weight = 900 if era < 3000 else 800
+    weight = 800 if ed.get("story") else 900
     f = fit(name, lambda px: serif(px, weight), W * 0.56, H * 0.075)
     if colour:
         d.rectangle([W * 0.04, top, W * 0.96, bot], fill=colour)
@@ -780,7 +836,7 @@ def masthead(img, d, ed, W, H, ink, rng, colour):
     d.line([(W * 0.04, y + H * 0.005), (W * 0.96, y + H * 0.005)], fill=ink, width=max(1, int(H * 0.001)))
     line = "　".join(t for t in (ed["date"], ed["issue"], "本報訊") if t)
     d.text((W * 0.05, y + H * 0.009), line, font=fs, fill=ink)
-    tag = "每份一文" if era < 1900 else ("每份五角" if era < 3000 else "免費取閱")
+    tag = "每份一文" if era < 1900 else ("免費取閱" if ed.get("story") else "每份五角")
     d.text((W * 0.95 - fs.getlength(tag), y + H * 0.009), tag, font=fs, fill=ink)
     y2 = y + H * 0.03
     d.line([(W * 0.04, y2), (W * 0.96, y2)], fill=ink, width=max(1, int(H * 0.0012)))
@@ -890,12 +946,12 @@ def side_column(d, ed, x0, y0, x1, y1, ink, rng):
         heads = ["市價", "船期", "告白"]
     elif era < 1900:
         heads = ["市況", "船期", "告白"]
-    elif era < 3000:
+    elif not ed.get("story"):
         heads = ["天氣", "市況", "廣告"]
     else:
-        heads = ["天氣", "停電時段", "尋人"]
+        heads = ["天氣", "渡石班次", "時間行情"]
     if ed.get("rough"):
-        heads = ["撤離路線", "配給地點", "尋人"]
+        heads = ["避難路線", "異常地區", "尋人"]
     fh = serif((y1 - y0) * 0.04, 800)
     small = (y1 - y0) * 0.026
     y = y0
@@ -921,7 +977,7 @@ def hand_page(img, d, ed, W, H, rng):
         lines = 1
         for ch in text:
             wch = f.getlength(ch)
-            if max_w and cx + wch > x + max_w and ch not in "，。、；：？！」』）…—":
+            if max_w and cx + wch > x + max_w and ch not in "，。、；：？！」』）…":
                 cx = x
                 y += px * 1.5
                 lines += 1
@@ -931,7 +987,7 @@ def hand_page(img, d, ed, W, H, rng):
         return y + px * 1.5
 
     y = write(ed["paper"] + "（" + ed["issue"] + "）", W * 0.13, H * 0.035, H * 0.03)
-    y = write(ed["headline"], W * 0.13, y + H * 0.01, H * 0.06, True)
+    y = write(ed["headline"], W * 0.13, y + H * 0.01, H * 0.06, True, W * 0.8)
     y = write(ed["sub"], W * 0.13, y, H * 0.022, False, W * 0.8)
     py0 = y + H * 0.01
     pw, ph = int(W * 0.8), int(H * 0.3)

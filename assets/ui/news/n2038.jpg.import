@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxbsmb1shwl66"
-path="res://.godot/imported/n_dark.jpg-a89445e523585bd204ff287abb675c67.ctex"
+uid="uid://dv04nokdlegt1"
+path="res://.godot/imported/n2038.jpg-2d828c18a49ad94564fb7b81d5f8ed12.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/news/n_dark.jpg"
-dest_files=["res://.godot/imported/n_dark.jpg-a89445e523585bd204ff287abb675c67.ctex"]
+source_file="res://assets/ui/news/n2038.jpg"
+dest_files=["res://.godot/imported/n2038.jpg-2d828c18a49ad94564fb7b81d5f8ed12.ctex"]
 
 [params]
 

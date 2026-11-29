@@ -14947,9 +14947,11 @@ func test_japanese_walls_with_purpose() -> void:
 
 
 ## User request ("書跟硬幣一樣之後會有功能 ... 依照這兩個模板做書的樣式，封面依照經典著作去製作10-20款書籍；報紙
-## 是要讓玩家可以知道這個世界發生了什麼事情，貼圖也要隨著講述的事件有所變化"): every classic has its model and
-## its cover, both kinds of binding; every edition its own front page, oldest first, the real history
-## before the ferry stones and the hand-copied last one at the end; a copy of an edition wears its page.
+## 是要讓玩家可以知道這個世界發生了什麼事情，貼圖也要隨著講述的事件有所變化"; and the story as they settled it -
+## "渡石依照故事去做，他是一種礦石，後期被人類發掘使用 ... 報紙也一起修正"): every classic has its model and its
+## cover, both kinds of binding; every edition its own front page, oldest first - the real history, then the
+## ferry stone's years (the ore mined, the stones joined, time borrowed) and the hand-copied last day at the
+## end; a copy of an edition wears its page.
 func test_books_and_newspapers() -> void:
 	var books := Books.all()
 	check(books.size() >= 10 and books.size() <= 20, "10 to 20 books (%d)" % books.size())
@@ -14981,26 +14983,29 @@ func test_books_and_newspapers() -> void:
 	check(eds.size() >= 12, "the papers (%d editions)" % eds.size())
 	var last := -INF
 	var history := 0
+	var story := 0
+	var stone := false
 	var ids := {}
 	for e: Dictionary in eds:
 		var id := str(e.id)
 		check(float(e.order) > last and not ids.has(id), "%s: after the one before it" % id)
 		last = float(e.order)
 		ids[id] = true
-		if float(e.order) < 3000:
+		if bool(e.get("story", false)):
+			story += 1
+			stone = stone or (str(e.headline) + "".join(e.body)).contains("渡石")
+		else:
+			check(story == 0, "%s: the real history all before the ferry stone's years" % id)
 			history += 1
 		check(str(e.get("headline", "")) != "" and (e.get("body", []) as Array).size() >= 1, "%s: a headline and a story" % id)
 		var page := load(Newspapers.page_path(id)) as Texture2D
 		check(page != null and absf(float(page.get_width()) / page.get_height() - 0.757) < 0.01,
 			"%s: its own front page, a broadsheet's shape" % id)
-	check(history >= 10, "the history before the ferry stones (%d editions)" % history)
-	check(str(eds[eds.size() - 1].get("pic", "")) == "animals" and bool(eds[eds.size() - 1].get("hand", false)),
-		"the last one copied out by hand")
-	var stone := false
-	for e: Dictionary in eds:
-		stone = stone or str(e.pic) == "stone"
-	check(stone, "the ferry stones in the papers")
-	var paper := Newspapers.model("n_stone")
+	check(history >= 10 and story >= 4, "the real history (%d editions), then the ferry stone's years (%d)" % [history, story])
+	check(stone, "the ferry stones - the ore humans mined - in the papers")
+	var end: Dictionary = eds[eds.size() - 1]
+	check(bool(end.get("hand", false)) and str(end.get("date", "")) == "最後一天", "the last day's, copied out by hand")
+	var paper := Newspapers.model("n2052")
 	get_tree().root.add_child(paper)
 	var pbox := _whole_aabb(paper)
 	check(pbox.size.y < 0.06 and pbox.size.x > 0.4 and absf(pbox.position.y) < 0.003,
@@ -15009,7 +15014,7 @@ func test_books_and_newspapers() -> void:
 	for mi: MeshInstance3D in paper.find_children("*", "MeshInstance3D", true, false):
 		var m := mi.get_surface_override_material(0) as StandardMaterial3D
 		worn = worn or (m != null and m.albedo_texture != null
-			and m.albedo_texture.resource_path == Newspapers.page_path("n_stone"))
+			and m.albedo_texture.resource_path == Newspapers.page_path("n2052"))
 	check(worn, "a copy of an edition wears its own page")
 	paper.queue_free()
 

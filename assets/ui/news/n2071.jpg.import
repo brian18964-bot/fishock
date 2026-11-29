@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blsjkr3kmmho3"
-path="res://.godot/imported/n_compass.jpg-b76e45c5e2f52b8b18b3bc57f11c25a0.ctex"
+uid="uid://bk88tpcu4qv80"
+path="res://.godot/imported/n2071.jpg-dbf62b963b9a148c636f676a46c34a33.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/news/n_compass.jpg"
-dest_files=["res://.godot/imported/n_compass.jpg-b76e45c5e2f52b8b18b3bc57f11c25a0.ctex"]
+source_file="res://assets/ui/news/n2071.jpg"
+dest_files=["res://.godot/imported/n2071.jpg-dbf62b963b9a148c636f676a46c34a33.ctex"]
 
 [params]
 

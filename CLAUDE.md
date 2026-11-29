@@ -1,6 +1,7 @@
 # Fishock 開發守則（給接手的 Claude Code）
 
-先讀 `docs/HANDOFF.md`（目前狀態、使用者的決定、待辦），劇情／分支設計看 `docs/MAP_BRANCHES.md`。
+先讀 `docs/HANDOFF.md`（目前狀態、使用者的決定、待辦），劇情／分支設計看 `docs/MAP_BRANCHES.md`，
+世界觀（渡石、時間、龍、營地、報紙的故事）以 `docs/WORLD.md` 為準。
 `docs/CAMPAIGN.md` 是舊的五章 25 關設計，已被分支關卡取代，只當背景參考。
 
 ## 跟使用者溝通

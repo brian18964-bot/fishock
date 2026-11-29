@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dix6lmln33yoq"
-path="res://.godot/imported/n_stone.jpg-ece5b1c7c9c152ec8bc9c297d92246a1.ctex"
+uid="uid://cgf5emxp4wmna"
+path="res://.godot/imported/n2067.jpg-2a24250098fd39d848e5379fbe54ac85.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/news/n_stone.jpg"
-dest_files=["res://.godot/imported/n_stone.jpg-ece5b1c7c9c152ec8bc9c297d92246a1.ctex"]
+source_file="res://assets/ui/news/n2067.jpg"
+dest_files=["res://.godot/imported/n2067.jpg-2a24250098fd39d848e5379fbe54ac85.ctex"]
 
 [params]
 
