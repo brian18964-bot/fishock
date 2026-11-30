@@ -2,7 +2,8 @@
 的主要物件 ... 我們請gpt幫忙撰寫 ... 不用一次到位，我們可以分章節慢慢地完整故事").
 
 Each batch comes back from the prompt in docs/NEWS_PROMPT.md as a JSON array. This checks every record
-against the prompt's rules - its stretch of years, medium and picture kind from the lists, the lengths the
+against the prompt's rules - its stretch of years, medium and (if it has a picture at all - at most
+PICTURES_PER_BATCH of a batch do) picture kind from the lists, the lengths the
 page has room for, a comma in a subheading after 1500, no "渡石" before 2038 (the year the word is
 coined), an id and an order no other record has - prints what's wrong, and only merges a batch with
 nothing wrong. Records after 2025 are marked as the ferry stone's years ("story"). The file is written
@@ -28,6 +29,10 @@ PIC_TYPES = ["城市街景", "建築落成", "廢墟", "農田收成", "市集�
              "書與學者", "地圖", "龍的遠影", "發光礦石", "時間異常", "動物", "河湖與魚", "夜景燈火", "通訊", "太空", "空無一人"]
 THREADS = ["history", "stone", "dragon", "anomaly", "water", "daily"]
 STORY_FROM = 2025
+# User request ("不需要每張都有圖示，可以挑選幾個重大事件有放圖即可，多數使用文字敘述"): most records are words
+# only; a batch picks at most this many for a picture (pic_type and pic - the event's own, or one whose
+# picture is itself the clue), the rest leave both out.
+PICTURES_PER_BATCH = 2
 HEAD = ["id", "chapter", "order", "year_label", "date", "medium", "paper", "issue", "story", "real"]
 
 
@@ -50,8 +55,8 @@ def problems(e, ids, orders):
         out.append("時段 %s 不在表上" % e["chapter"])
     if e["medium"] not in MEDIUMS:
         out.append("載體 %s 不在清單上" % e["medium"])
-    if "scene" not in e and e.get("pic_type") not in PIC_TYPES:
-        out.append("插圖類型 %s 不在清單上" % e.get("pic_type"))
+    if "pic_type" in e and e["pic_type"] not in PIC_TYPES:
+        out.append("插圖類型 %s 不在清單上" % e["pic_type"])
     if chars(e["headline"]) > 14:
         out.append("主標題 %d 字" % chars(e["headline"]))
     if not 12 <= chars(e["sub"]) <= 32:
@@ -71,19 +76,18 @@ def problems(e, ids, orders):
 
 
 def layout(eds):
+    def pairs(e, keys):
+        return ", ".join('"%s": %s' % (k, json.dumps(e[k], ensure_ascii=False)) for k in keys if k in e)
+
     rows = []
     for e in eds:
-        r = "  {" + ", ".join('"%s": %s' % (k, json.dumps(e[k], ensure_ascii=False)) for k in HEAD if k in e) + ",\n"
-        r += '   "headline": %s, "sub": %s,\n' % (json.dumps(e["headline"], ensure_ascii=False), json.dumps(e["sub"], ensure_ascii=False))
-        r += '   "body": %s,\n' % json.dumps(e["body"], ensure_ascii=False)
-        if "more" in e:
-            r += '   "more": %s,\n' % json.dumps(e["more"], ensure_ascii=False)
-        r += "   " + ", ".join('"%s": %s' % (k, json.dumps(e[k], ensure_ascii=False))
-                               for k in ["scene", "pic_type", "pic", "age", "rough", "hand"] if k in e)
-        extra = [k for k in ["threads", "reveal", "clue"] if k in e]
-        if extra:
-            r += ",\n   " + ", ".join('"%s": %s' % (k, json.dumps(e[k], ensure_ascii=False)) for k in extra)
-        rows.append(r + "}")
+        lines = [pairs(e, HEAD),
+                 pairs(e, ["headline", "sub"]),
+                 pairs(e, ["body"]),
+                 pairs(e, ["more"]),
+                 pairs(e, ["scene", "pic_type", "pic", "age", "rough", "hand"]),
+                 pairs(e, ["threads", "reveal", "clue"])]
+        rows.append("  {" + ",\n   ".join(ln for ln in lines if ln) + "}")
     return "[\n" + ",\n".join(rows) + "\n]\n"
 
 
@@ -104,6 +108,10 @@ def main():
             print("✓", e["id"], e["year_label"] if "year_label" in e else e["order"], e["headline"])
         if float(e.get("order", 0)) > STORY_FROM:
             e["story"] = True
+    pics = [e.get("id") for e in batch if "pic_type" in e or "pic" in e]
+    if len(pics) > PICTURES_PER_BATCH:
+        bad += 1
+        print("✗ 插圖 %d 則（%s），每批最多 %d 則：其他的拿掉 pic_type 和 pic" % (len(pics), "、".join(pics), PICTURES_PER_BATCH))
     if bad:
         print("%d 則有問題，沒有併入" % bad)
         sys.exit(1)

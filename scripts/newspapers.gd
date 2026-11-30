@@ -20,7 +20,7 @@ const SLAB := "res://assets/models/news/slab.glb"
 const SLAB_THICK := {"泥板": 1.0, "石碑": 1.6, "竹簡": 0.35}
 ## What a record may be written on (docs/NEWS_PROMPT.md).
 const MEDIUMS := ["泥板", "石碑", "竹簡", "紙莎草", "羊皮紙", "邸報", "手抄新聞信", "報紙", "傳單", "手抄"]
-## The kinds of picture a written record may name (pic_type) - tools/make_newspaper_assets.py draws each.
+## The kinds of picture a written record picked for one may name (pic_type) - tools/make_newspaper_assets.py draws each.
 const PIC_TYPES := ["城市街景", "建築落成", "廢墟", "農田收成", "市集人群", "港口船隻", "航海探險", "戰後原野", "條約簽署",
 	"儀式祭典", "石碑祭壇", "礦坑", "實驗室", "工廠", "機器發明", "交通工具", "天象", "自然災害", "醫院藥房", "書與學者", "地圖",
 	"龍的遠影", "發光礦石", "時間異常", "動物", "河湖與魚", "夜景燈火", "通訊", "太空", "空無一人"]
@@ -30,8 +30,9 @@ static var _all: Array = []
 ## Every edition, oldest first: {id, chapter (the human world's stretch of years, 7A..12C), order (the year;
 ## BC below 0), year_label, date, medium, paper, issue, story? (the ferry stone's years), real (a real event's
 ## headline), headline, sub, body [..], more [..], scene (a picture drawn for it) or pic_type and pic (its
-## picture's kind and description), age?, rough?, hand?, threads, reveal (how much of the truth it gives
-## away, 1..5), clue (for us)}.
+## picture's kind and description) - only a few have either, the rest are words only (user request: "不需要
+## 每張都有圖示，可以挑選幾個重大事件有放圖即可") - age?, rough?, hand?, threads, reveal (how much of the truth
+## it gives away, 1..5), clue (for us)}.
 static func all() -> Array:
 	if _all.is_empty():
 		var got = JSON.parse_string(FileAccess.get_file_as_string(DATA)) if FileAccess.file_exists(DATA) else null

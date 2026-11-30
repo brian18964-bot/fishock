@@ -15,14 +15,15 @@ What's ours:
     weekly in 1605 to the web, the glowing ore turning up in its corners; then the ferry stone's years:
     time kept in the stone, the stones joining every town, time borrowed from tomorrow, the notice when
     time went wrong, and the last day's words, copied out by hand): its masthead, date and number,
-    headline, the story, the columns round it, and a picture of the event - and how it's printed
-    changes with the times: a line engraving until 1900, a halftone photograph after, a coloured
+    headline, the story, the columns round it, and - on the few picked for one (see pictured: the turning
+    points drawn by hand, a handful of the written ones) - a picture of the event, the rest words only set
+    larger; and how it's printed changes with the times: a line engraving until 1900, a halftone photograph after, a coloured
     masthead once papers had them, a handbill when time went wrong, and a pencil sketch on the last,
     hand-copied one; the paper yellows and stains with age;
   - the records from before newspapers, each on what its age wrote on ("medium": a clay tablet, a stele,
     bamboo slips, papyrus, parchment, a court gazette, a handwritten newsletter) - and the editions
-    written in batches (docs/NEWS_PROMPT.md) pictured by their kind ("pic_type") as their era would
-    look, with what their description names added; the clay, stone and bamboo ones lie on a slab of
+    written in batches (docs/NEWS_PROMPT.md), the few with a picture pictured by their kind ("pic_type")
+    as their era would look, with what their description names added; the clay, stone and bamboo ones lie on a slab of
     our own instead of the folded paper.
 
   bpyenv/bin/python tools/make_newspaper_assets.py -- news=Newspaper.fbx out=assets/models/news \\
@@ -99,6 +100,20 @@ def fit(text, make, max_w, max_px, min_px=10):
             return f
         px -= 2
     return make(min_px)
+
+
+def largest(make, fits, hi, lo, step=4):
+    """The largest font make(px), from hi down to lo, that fits(font) - a page with no picture sets its words
+    as large as its room allows (see pictured)."""
+    px = hi
+    while px > lo and not fits(make(px)):
+        px -= step
+    return make(max(px, lo))
+
+
+def para_h(paras, f, width, lead, gap=0.0, indent="　　"):
+    """How tall `paras` stand in font f across `width`, each line f.size * lead and `gap` after each."""
+    return sum(len(wrap(indent + p, f, width)) * f.size * lead + gap for p in paras)
 
 
 def wrap(text, f, width):
@@ -693,8 +708,8 @@ SCENES = {"press": sc_press, "steam": sc_steam, "bastille": sc_bastille, "train"
 
 # ------------------------------------------------------------------ the pictures by kind (the written batches)
 # User request ("報紙會是串接劇情的主要物件 ... 每個時期 ... 幾百張"): the editions written in batches don't
-# each get a picture drawn by hand - each names its kind (pic_type, one of TYPED's) and describes its
-# picture (pic); the kind is drawn as its era would look, and a few things the description names are
+# get a picture drawn by hand - the few picked for one (see pictured) name its kind (pic_type, one of
+# TYPED's) and describe it (pic); the kind is drawn as its era would look, and a few things the description names are
 # added over it (a dragon far off, a glowing stone, glowing fish, a clock, flags, searchlights).
 
 def era_of(order):
@@ -1242,14 +1257,30 @@ def ty_map(s, era, rng):
 
 
 def ty_dragon(s, era, rng, note=""):
+    if any(w in note for w in ("港", "商船")):
+        # (the ships it followed: a harbour, the dragon over it)
+        ty_harbor(s, era, rng)
+        _dragon(s, 0.6, 0.2, 0.12, 40)
+        return
     _sky_ground(s, 0.7, (215, 195), 165)
-    if any(w in note for w in ("城市", "高樓", "設施", "站")) or era in ("modern", "future"):
+    # (now that only a few pages have a picture, each dragon one shows what its words say the dragon flew
+    # past and toward: a camp of tents under it, a ferry stone's station lit up where it's heading, the
+    # harbour above)
+    if any(w in note for w in ("帳篷", "安置")):
+        _buildings(s, era, 0.7, rng, x0=0.0, x1=0.55, tone=185, tall=0.16)
+        for j in range(6):
+            x, y = 0.07 + j * 0.115, 0.84 + (j % 2) * 0.05
+            s.poly([(x - 0.05, y), (x, y - 0.08), (x + 0.05, y)], 120 - (j % 2) * 25)
+            s.line([(x, y - 0.08), (x, y)], 60, 1.5)
+    elif any(w in note for w in ("城市", "高樓", "設施", "站")) or era in ("modern", "future"):
         _buildings(s, era, 0.7, rng, tone=150, tall=0.32)
     else:
         _mountains(s, 0.7, 150, rng, 3, 0.3)
         for j in range(5):
             y = 0.74 + j * 0.05
             s.line([(0, y), (1, y + 0.02)], 140, 2)
+    if "渡石" in note:
+        _glowstone(s, 0.88, 0.72, 0.3, rng)
     _dragon(s, 0.55, 0.24, 0.13, 40)
     for j in range(3):
         s.person(0.12 + j * 0.05, 0.92, 0.18, 55, arm=(0.2 + j * 0.05, 0.75) if j == 0 else None)
@@ -1419,6 +1450,16 @@ def sketched(grey, rng):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.4))
 
 
+def pictured(ed):
+    """Whether an edition has a picture at all.
+
+    User request ("報紙、石板、圖版等等，不需要每張都有圖示，可以挑選幾個重大事件有放圖即可，多數使用文字敘述，要不然
+    美術工作量大、而且光用程式寫出來的圖示也不夠精美"): only the turning points drawn by hand (scene) and the few
+    written ones picked for a picture (pic_type - the event's own, or one whose picture is itself the clue)
+    have one; every other page is words only, set larger to fill the room the picture took."""
+    return bool(ed.get("scene") or ed.get("pic_type"))
+
+
 def picture(ed, w, h, rng, style=None):
     """An edition's picture (L, 0 = ink): its own scene if it has one, else its kind's; printed as its age
     and what it's on would (style: carved in clay or stone, brushed on bamboo, woodcut on skin or papyrus,
@@ -1544,6 +1585,44 @@ def masthead(img, d, ed, W, H, ink, rng, colour):
     return y2
 
 
+def words_only(d, ed, W, H, y, ink, rng):
+    """A front page with no picture (see pictured): the story set large in two columns under the headline,
+    then the day's other news in the columns below it - their headlines legible, their type too small to
+    read - and the notices on the right; where that lower part starts."""
+    lead = 1.6
+    x0, x1, gap = W * 0.04, W * 0.96, W * 0.03
+    cw = (x1 - x0 - gap) / 2
+    fl = largest(lambda px: serif(px, 400),
+                 lambda f: math.ceil(para_h(ed["body"], f, cw, 1) / f.size / 2) * f.size * lead <= H * 0.56 - y,
+                 H * 0.028, H * 0.02)
+    lines = []
+    for p in ed["body"]:
+        lines += wrap("　　" + p, fl, cw)
+    y1 = y + math.ceil(len(lines) / 2) * fl.size * lead
+    flow(d, ed["body"], [(x0, y, x0 + cw, y1), (x0 + cw + gap, y, x1, y1)], fl, ink, lead)
+    thin = max(1, int(W * 0.001))
+    d.line([(x0 + cw + gap / 2, y), (x0 + cw + gap / 2, y1)], fill=ink + (160,), width=thin)
+    y1 += H * 0.004
+    d.line([(x0, y1), (x1, y1)], fill=ink, width=max(2, int(H * 0.0015)))
+    d.line([(x0, y1 + H * 0.004), (x1, y1 + H * 0.004)], fill=ink, width=thin)
+    top = y1 + H * 0.016
+    small = H * 0.0175 * 0.8
+    more = list(ed.get("more", []))
+    for cx0, cx1 in ((W * 0.04, W * 0.33), (W * 0.355, W * 0.645)):
+        yy = top
+        if more:
+            text = more.pop(0)
+            fm = fit(text, lambda px: serif(px, 800), cx1 - cx0, H * 0.026, H * 0.019)
+            for ln in wrap(text, fm, cx1 - cx0):
+                d.text((cx0, yy), ln, font=fm, fill=ink)
+                yy += fm.size * 1.25
+            yy += small * 0.6
+        greek(d, cx0, yy, cx1, H * 0.97, rng, ink, small * 1.3)
+    for x in (W * 0.343, W * 0.655):
+        d.line([(x, top), (x, H * 0.97)], fill=ink + (160,), width=thin)
+    return top
+
+
 def page(ed):
     # (each edition its own dice, the same every run)
     rng = np.random.default_rng(sum(ord(c) * 131 ** i for i, c in enumerate(ed["id"])) % (2 ** 31))
@@ -1581,43 +1660,47 @@ def page(ed):
     y += fsub.size * 1.5
     d.line([(W * 0.04, y), (W * 0.96, y)], fill=ink, width=max(2, int(H * 0.0015)))
     y += H * 0.012
-    # (the picture on the left of the upper half, its caption under it; the story beside it and on below)
-    px0, px1 = W * 0.04, W * 0.63
-    py0, py1 = y, H * 0.47
-    pic, style = picture(ed, int(px1 - px0), int(py1 - py0), rng)
-    inked = Image.new("RGB", pic.size, ink)
-    mask = ImageChops.invert(pic)
-    img.paste(inked, (int(px0), int(py0)), mask)
-    d = ImageDraw.Draw(img, "RGBA")
-    d.rectangle([px0, py0, px1, py1], outline=ink, width=max(2, int(H * 0.0012)))
-    fcap = serif(H * 0.0135, 400)
-    cap = ("本報繪圖：" if style == "engraved" else "本報攝影：") + ed["headline"]
-    d.text((px0, py1 + H * 0.005), cap, font=fcap, fill=ink)
-    fb = serif(H * 0.0175, 400)
-    lead = 1.55
-    cols = [(W * 0.66, py0, W * 0.96, H * 0.49),
-            (W * 0.04, H * 0.515, W * 0.33, H * 0.97),
-            (W * 0.355, H * 0.515, W * 0.645, H * 0.97)]
-    d.line([(W * 0.648, py0), (W * 0.648, H * 0.49)], fill=ink + (160,), width=max(1, int(W * 0.001)))
-    d.line([(W * 0.343, H * 0.515), (W * 0.343, H * 0.97)], fill=ink + (160,), width=max(1, int(W * 0.001)))
-    d.line([(W * 0.655, H * 0.515), (W * 0.655, H * 0.97)], fill=ink + (160,), width=max(1, int(W * 0.001)))
-    ends = flow(d, ed["body"], cols, fb, ink, lead)
-    small = fb.size * 0.8
-    more = list(ed.get("more", []))
-    fm = serif(H * 0.024, 800)
-    for i, ((x0, y0, x1, y1), e) in enumerate(zip(cols, ends)):
-        y = e + (small * 1.5 if e > y0 else 0)
-        # (below the story, the day's other news: its headline legible, its type too small to read)
-        if i > 0 and more and y + fm.size * 4 < y1:
-            text = more.pop(0)
-            fm = fit(text, lambda px: serif(px, 800), x1 - x0, H * 0.024, H * 0.019)
-            for ln in wrap(text, fm, x1 - x0):
-                d.text((x0, y), ln, font=fm, fill=ink)
-                y += fm.size * 1.25
-            y += small * 0.6
-        if y + small * 3 < y1:
-            greek(d, x0, y, x1, y1, rng, ink, small * 1.3)
-    side_column(d, ed, W * 0.67, H * 0.515, W * 0.96, H * 0.97, ink, rng)
+    if pictured(ed):
+        # (the picture on the left of the upper half, its caption under it; the story beside it and on below)
+        px0, px1 = W * 0.04, W * 0.63
+        py0, py1 = y, H * 0.47
+        pic, style = picture(ed, int(px1 - px0), int(py1 - py0), rng)
+        inked = Image.new("RGB", pic.size, ink)
+        mask = ImageChops.invert(pic)
+        img.paste(inked, (int(px0), int(py0)), mask)
+        d = ImageDraw.Draw(img, "RGBA")
+        d.rectangle([px0, py0, px1, py1], outline=ink, width=max(2, int(H * 0.0012)))
+        fcap = serif(H * 0.0135, 400)
+        cap = ("本報繪圖：" if style == "engraved" else "本報攝影：") + ed["headline"]
+        d.text((px0, py1 + H * 0.005), cap, font=fcap, fill=ink)
+        fb = serif(H * 0.0175, 400)
+        lead = 1.55
+        cols = [(W * 0.66, py0, W * 0.96, H * 0.49),
+                (W * 0.04, H * 0.515, W * 0.33, H * 0.97),
+                (W * 0.355, H * 0.515, W * 0.645, H * 0.97)]
+        d.line([(W * 0.648, py0), (W * 0.648, H * 0.49)], fill=ink + (160,), width=max(1, int(W * 0.001)))
+        d.line([(W * 0.343, H * 0.515), (W * 0.343, H * 0.97)], fill=ink + (160,), width=max(1, int(W * 0.001)))
+        d.line([(W * 0.655, H * 0.515), (W * 0.655, H * 0.97)], fill=ink + (160,), width=max(1, int(W * 0.001)))
+        ends = flow(d, ed["body"], cols, fb, ink, lead)
+        small = fb.size * 0.8
+        more = list(ed.get("more", []))
+        fm = serif(H * 0.024, 800)
+        for i, ((x0, y0, x1, y1), e) in enumerate(zip(cols, ends)):
+            y = e + (small * 1.5 if e > y0 else 0)
+            # (below the story, the day's other news: its headline legible, its type too small to read)
+            if i > 0 and more and y + fm.size * 4 < y1:
+                text = more.pop(0)
+                fm = fit(text, lambda px: serif(px, 800), x1 - x0, H * 0.024, H * 0.019)
+                for ln in wrap(text, fm, x1 - x0):
+                    d.text((x0, y), ln, font=fm, fill=ink)
+                    y += fm.size * 1.25
+                y += small * 0.6
+            if y + small * 3 < y1:
+                greek(d, x0, y, x1, y1, rng, ink, small * 1.3)
+        top = H * 0.515
+    else:
+        top = words_only(d, ed, W, H, y, ink, rng)
+    side_column(d, ed, W * 0.67, top, W * 0.96, H * 0.97, ink, rng)
     out = img.resize(PAGE, Image.LANCZOS)
     if ed["order"] < 1800:
         out = out.filter(ImageFilter.GaussianBlur(0.35))
@@ -1741,12 +1824,18 @@ def clay_page(ed, rng, W, H):
     y = centred(md, ed["headline"], fh, W / 2, y + H * 0.02, 255) + H * 0.012
     fs = fit(ed["sub"], lambda px: serif(px, 600), W * 0.84, H * 0.03)
     y = centred(md, ed["sub"], fs, W / 2, y, 255) + H * 0.02
-    pw, ph = int(W * 0.84), int(H * 0.28)
-    pic, _ = picture(ed, pw, ph, rng, "carved")
-    mask.paste(Image.new("L", pic.size, 255), (int(W * 0.08), int(y)), ImageChops.invert(pic))
-    md.rectangle([W * 0.08, y, W * 0.08 + pw, y + ph], outline=255, width=6)
-    y += ph + H * 0.03
-    fb = serif(H * 0.024, 600)
+    if pictured(ed):
+        pw, ph = int(W * 0.84), int(H * 0.28)
+        pic, _ = picture(ed, pw, ph, rng, "carved")
+        mask.paste(Image.new("L", pic.size, 255), (int(W * 0.08), int(y)), ImageChops.invert(pic))
+        md.rectangle([W * 0.08, y, W * 0.08 + pw, y + ph], outline=255, width=6)
+        y += ph + H * 0.03
+        fb = serif(H * 0.024, 600)
+    else:
+        y += H * 0.02
+        room = H * 0.9 - y - len(ed.get("more", [])) * H * 0.032
+        fb = largest(lambda px: serif(px, 600), lambda f: para_h(ed["body"], f, W * 0.82, 1.5, indent="") <= room,
+                     H * 0.04, H * 0.024)
     for p in ed["body"]:
         for ln in wrap(p, fb, W * 0.82):
             md.text((W * 0.09, y), ln, font=fb, fill=255)
@@ -1776,20 +1865,29 @@ def stele_page(ed, rng, W, H):
     md = ImageDraw.Draw(mask)
     md.rectangle([W * 0.05, H * 0.14, W * 0.95, H * 0.96], outline=255, width=8)
     md.arc([W * 0.05, H * 0.02, W * 0.95, H * 0.3], 180, 360, fill=255, width=8)
-    pw, ph = int(W * 0.7), int(H * 0.22)
-    pic, _ = picture(ed, pw, ph, rng, "carved")
-    mask.paste(Image.new("L", pic.size, 255), (int(W * 0.15), int(H * 0.08)), ImageChops.invert(pic))
-    y = H * 0.33
+    if pictured(ed):
+        pw, ph = int(W * 0.7), int(H * 0.22)
+        pic, _ = picture(ed, pw, ph, rng, "carved")
+        mask.paste(Image.new("L", pic.size, 255), (int(W * 0.15), int(H * 0.08)), ImageChops.invert(pic))
+        y = H * 0.33
+    else:
+        # (no picture: the arch carries the stele's title, as a stele's head does, and the words start higher)
+        ft = fit(ed["paper"], lambda px: serif(px, 900), W * 0.5, H * 0.05)
+        centred(md, ed["paper"], ft, W / 2, H * 0.075, 255)
+        md.line([(W * 0.3, H * 0.075 + ft.size * 1.35), (W * 0.7, H * 0.075 + ft.size * 1.35)], fill=255, width=5)
+        y = H * 0.18
     fh = fit(ed["headline"], lambda px: serif(px, 900), W * 0.8, H * 0.07)
     y = centred(md, ed["headline"], fh, W / 2, y, 255) + H * 0.012
     fs = fit(ed["sub"], lambda px: serif(px, 700), W * 0.8, H * 0.03)
     y = centred(md, ed["sub"], fs, W / 2, y, 255) + H * 0.03
-    fb = serif(H * 0.025, 700)
+    fb = serif(H * 0.025, 700) if pictured(ed) else largest(
+        lambda px: serif(px, 700), lambda f: para_h(ed["body"], f, W * 0.8, 1.55, H * 0.01) <= H * 0.84 - y,
+        H * 0.04, H * 0.025)
     for p in ed["body"]:
         y = hblock(md, p, fb, W * 0.1, y, W * 0.8, 255, 1.55) + H * 0.01
     fm = serif(H * 0.02, 700)
     y = max(y + H * 0.01, H * 0.86)
-    centred(md, ed["paper"] + "　" + ed["date"], fm, W / 2, y, 255)
+    centred(md, (ed["paper"] + "　" if pictured(ed) else "") + ed["date"], fm, W / 2, y, 255)
     if ed.get("more"):
         centred(md, "・".join(ed["more"]), fm, W / 2, y + fm.size * 1.6, 255)
     img = carve_in(img, mask, (52, 50, 47), (212, 209, 199))
@@ -1834,9 +1932,10 @@ def bamboo_page(ed, rng, W, H):
         img.paste(to_img(a), (int(x0), int(H * 0.03 + off)))
     ink = (34, 24, 16)
     # (the picture painted across the leftmost slips; the words down the others, right to left)
-    pcols = 5
-    pic, _ = picture(ed, int(sw * pcols - 12), int(H * 0.5), rng, "brush")
-    img.paste(Image.new("RGB", pic.size, ink), (6, int(H * 0.2)), ImageChops.invert(pic).point(lambda v: int(v * 0.85)))
+    pcols = 5 if pictured(ed) else 0
+    if pcols:
+        pic, _ = picture(ed, int(sw * pcols - 12), int(H * 0.5), rng, "brush")
+        img.paste(Image.new("RGB", pic.size, ink), (6, int(H * 0.2)), ImageChops.invert(pic).point(lambda v: int(v * 0.85)))
     d = ImageDraw.Draw(img, "RGBA")
     y0, y1 = H * 0.06, H * 0.95
     x = W
@@ -1848,7 +1947,7 @@ def bamboo_page(ed, rng, W, H):
     x -= sw * used
     left = int(round(x / sw)) - pcols
     body = "".join(ed["body"])
-    fb = kai(sw * 0.6)
+    fb = kai(sw * (0.6 if pcols else 0.66))
     while fb.size > 20:
         per = int((y1 - y0) // (fb.size * 1.06))
         need = math.ceil(len(body) / per) + math.ceil(len("　".join(ed.get("more", []))) / per)
@@ -1879,12 +1978,15 @@ def papyrus_page(ed, rng, W, H):
     fh = fit(ed["headline"], lambda px: kai(px, True), W * 0.84, H * 0.07)
     y = centred(d, ed["headline"], fh, W / 2, y, red) + H * 0.01
     y = centred(d, ed["sub"], fit(ed["sub"], kai, W * 0.84, H * 0.03), W / 2, y, red) + H * 0.025
-    pw, ph = int(W * 0.84), int(H * 0.3)
-    pic, _ = picture(ed, pw, ph, rng, "woodcut")
-    place(img, pic, W * 0.08, y, black)
-    d = ImageDraw.Draw(img, "RGBA")
-    y += ph + H * 0.03
-    fb = kai(H * 0.026)
+    if pictured(ed):
+        pw, ph = int(W * 0.84), int(H * 0.3)
+        pic, _ = picture(ed, pw, ph, rng, "woodcut")
+        place(img, pic, W * 0.08, y, black)
+        d = ImageDraw.Draw(img, "RGBA")
+        y += ph + H * 0.03
+    room = H * 0.9 - y - len(ed.get("more", [])) * H * 0.027
+    fb = kai(H * 0.026) if pictured(ed) else largest(
+        kai, lambda f: para_h(ed["body"], f, W * 0.82, 1.55, H * 0.008) <= room, H * 0.042, H * 0.026)
     for p in ed["body"]:
         y = hblock(d, p, fb, W * 0.09, y, W * 0.82, black) + H * 0.008
     for t in ed.get("more", []):
@@ -1912,12 +2014,15 @@ def parchment_page(ed, rng, W, H):
     d.text((x0 + box + W * 0.02, y + (box - fh.size) / 2), hl[1:], font=fh, fill=brown)
     y += box + H * 0.012
     y = centred(d, ed["sub"], fit(ed["sub"], kai, W * 0.8, H * 0.028), W / 2, y, red) + H * 0.02
-    pw, ph = int(W * 0.8), int(H * 0.27)
-    pic, _ = picture(ed, pw, ph, rng, "woodcut")
-    place(img, pic, W * 0.1, y, brown)
-    d = ImageDraw.Draw(img, "RGBA")
-    y += ph + H * 0.025
-    fb = kai(H * 0.025)
+    if pictured(ed):
+        pw, ph = int(W * 0.8), int(H * 0.27)
+        pic, _ = picture(ed, pw, ph, rng, "woodcut")
+        place(img, pic, W * 0.1, y, brown)
+        d = ImageDraw.Draw(img, "RGBA")
+        y += ph + H * 0.025
+    room = H * 0.84 - y - len(ed.get("more", [])) * H * 0.025
+    fb = kai(H * 0.025) if pictured(ed) else largest(
+        kai, lambda f: para_h(ed["body"], f, W * 0.8, 1.55, H * 0.008) <= room, H * 0.04, H * 0.025)
     for p in ed["body"]:
         y = hblock(d, p, fb, W * 0.1, y, W * 0.8, brown) + H * 0.008
     for t in ed.get("more", []):
@@ -1947,15 +2052,16 @@ def gazette_page(ed, rng, W, H):
     x -= cw * used
     used = vcolumns(d, ed["sub"], kai(cw * 0.55), x, cw, y0, y1, ink, 1)
     x -= cw * used
-    pic_cols = 4
+    pic_cols = 4 if pictured(ed) else 0
     left = int(round((x - W * 0.05) / cw)) - pic_cols
-    used = vcolumns(d, "".join(ed["body"]), kai(cw * 0.55), x, cw, y0, y1, ink, left)
+    used = vcolumns(d, "".join(ed["body"]), kai(cw * (0.55 if pic_cols else 0.62)), x, cw, y0, y1, ink, left)
     x -= cw * used
     if ed.get("more") and x - W * 0.05 > cw * (pic_cols + 0.5):
         vcolumns(d, "　".join(ed["more"]), kai(cw * 0.48), x, cw, y0, y1, ink, int(round((x - W * 0.05) / cw)) - pic_cols)
-    pw, ph = int(cw * pic_cols - 16), int(H * 0.36)
-    pic, _ = picture(ed, pw, ph, rng, "woodcut")
-    place(img, pic, W * 0.05 + 8, H * 0.55, ink)
+    if pic_cols:
+        pw, ph = int(cw * pic_cols - 16), int(H * 0.36)
+        pic, _ = picture(ed, pw, ph, rng, "woodcut")
+        place(img, pic, W * 0.05 + 8, H * 0.55, ink)
     return img
 
 
@@ -1986,14 +2092,21 @@ def letter_page(ed, rng, W, H):
     y = write(ed["headline"], W * 0.08, y + H * 0.02, H * 0.05, W * 0.84, True)
     d.line([(W * 0.08, y - H * 0.012), (W * 0.6, y - H * 0.012)], fill=ink, width=4)
     y = write(ed["sub"], W * 0.08, y, H * 0.024, W * 0.84)
-    pw, ph = int(W * 0.5), int(H * 0.22)
-    pic, _ = picture(ed, pw, ph, rng, "sketch")
-    place(img, pic, W * 0.42, y + H * 0.01, (80, 70, 64))
-    d = ImageDraw.Draw(img, "RGBA")
-    yb = y + H * 0.02
-    for p in ed["body"]:
-        yb = write("　　" + p, W * 0.08, yb, H * 0.024, W * 0.32 if yb < y + ph + H * 0.02 else W * 0.84)
-    yb = max(yb, y + ph + H * 0.04)
+    if pictured(ed):
+        pw, ph = int(W * 0.5), int(H * 0.22)
+        pic, _ = picture(ed, pw, ph, rng, "sketch")
+        place(img, pic, W * 0.42, y + H * 0.01, (80, 70, 64))
+        d = ImageDraw.Draw(img, "RGBA")
+        yb = y + H * 0.02
+        for p in ed["body"]:
+            yb = write("　　" + p, W * 0.08, yb, H * 0.024, W * 0.32 if yb < y + ph + H * 0.02 else W * 0.84)
+        yb = max(yb, y + ph + H * 0.04)
+    else:
+        yb = y + H * 0.025
+        room = H * 0.79 - yb - len(ed.get("more", [])) * H * 0.038
+        fb = largest(kai, lambda f: para_h(ed["body"], f, W * 0.82, 1.5, H * 0.006) <= room, H * 0.04, H * 0.024)
+        for p in ed["body"]:
+            yb = write("　　" + p, W * 0.08, yb, fb.size, W * 0.84) + H * 0.006
     for t in ed.get("more", []):
         yb = write("附記：" + t, W * 0.08, yb + H * 0.005, H * 0.022, W * 0.84)
     write("—— " + ed["paper"], W * 0.55, max(yb + H * 0.03, H * 0.82), H * 0.024, W * 0.4)
@@ -2085,15 +2198,20 @@ def hand_page(img, d, ed, W, H, rng):
     y = write(ed["paper"] + ("（" + ed["issue"] + "）" if ed.get("issue") else "　" + ed["date"]), W * 0.13, H * 0.035, H * 0.03)
     y = write(ed["headline"], W * 0.13, y + H * 0.01, H * 0.06, True, W * 0.8)
     y = write(ed["sub"], W * 0.13, y, H * 0.022, False, W * 0.8)
-    py0 = y + H * 0.01
-    pw, ph = int(W * 0.8), int(H * 0.3)
-    pic, _ = picture(ed, pw, ph, rng)
-    graphite = Image.new("RGB", pic.size, (70, 70, 78))
-    img.paste(graphite, (int(W * 0.13), int(py0)), ImageChops.invert(pic))
-    d = ImageDraw.Draw(img, "RGBA")
-    y = py0 + ph + H * 0.03
+    if pictured(ed):
+        py0 = y + H * 0.01
+        pw, ph = int(W * 0.8), int(H * 0.3)
+        pic, _ = picture(ed, pw, ph, rng)
+        graphite = Image.new("RGB", pic.size, (70, 70, 78))
+        img.paste(graphite, (int(W * 0.13), int(py0)), ImageChops.invert(pic))
+        d = ImageDraw.Draw(img, "RGBA")
+        y = py0 + ph + H * 0.03
+        px = H * 0.022
+    else:
+        y += H * 0.03
+        px = largest(kai, lambda f: para_h(ed["body"], f, W * 0.78, 1.5, H * 0.01) <= H * 0.93 - y, H * 0.036, H * 0.022).size
     for p in ed["body"]:
-        y = write("　　" + p, W * 0.13, y, H * 0.022, False, W * 0.8) + H * 0.01
+        y = write("　　" + p, W * 0.13, y, px, False, W * 0.8) + H * 0.01
     for _ in range(6):
         x, yy = rng.random() * W, rng.random() * H
         r = W * (0.01 + rng.random() * 0.03)

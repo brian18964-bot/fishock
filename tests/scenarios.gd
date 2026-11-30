@@ -14987,6 +14987,7 @@ func test_books_and_newspapers() -> void:
 	var story := 0
 	var stone := false
 	var ids := {}
+	var pictured := 0
 	for e: Dictionary in eds:
 		var id := str(e.id)
 		check(float(e.order) > last and not ids.has(id), "%s: after the one before it" % id)
@@ -15003,10 +15004,14 @@ func test_books_and_newspapers() -> void:
 		check(page != null and absf(float(page.get_width()) / page.get_height() - 0.757) < 0.01,
 			"%s: its own front page, a broadsheet's shape" % id)
 		# User request ("依照人類有文明紀錄開始依照年份 ... 幾百張"): every record from a stretch of years, on what its
-		# age wrote on, with a picture drawn for it or of a kind the tool draws; its page imported lossy
+		# age wrote on; its page imported lossy. User request ("不需要每張都有圖示，可以挑選幾個重大事件有放圖即可，
+		# 多數使用文字敘述"): a picture only on the turning points drawn by hand (scene) and the few picked for
+		# one (pic_type, of a kind the tool draws) - every other page is words only
 		check(str(e.get("chapter", "")) in CHAPTER_STRETCHES and str(e.get("medium", "")) in Newspapers.MEDIUMS
-			and (e.has("scene") or str(e.get("pic_type", "")) in Newspapers.PIC_TYPES),
-			"%s: its stretch (%s), what it's on (%s), its picture's kind" % [id, str(e.get("chapter")), str(e.get("medium"))])
+			and (not e.has("pic_type") or str(e.pic_type) in Newspapers.PIC_TYPES),
+			"%s: its stretch (%s), what it's on (%s), its picture's kind if any" % [id, str(e.get("chapter")), str(e.get("medium"))])
+		if e.has("scene") or e.has("pic_type"):
+			pictured += 1
 		check(FileAccess.get_file_as_string(Newspapers.page_path(id) + ".import").contains("compress/mode=1"),
 			"%s: its page imported lossy" % id)
 		var copy := Newspapers.model(id)
@@ -15017,6 +15022,7 @@ func test_books_and_newspapers() -> void:
 			"%s: lying on the ground as what it's on (%s)" % [id, str(copy.get_meta("shape", ""))])
 		copy.queue_free()
 	check(history >= 10 and story >= 4, "the real history (%d editions), then the ferry stone's years (%d)" % [history, story])
+	check(pictured >= 10 and pictured * 3 <= eds.size(), "a picture on a few (%d of %d), most words only" % [pictured, eds.size()])
 	check(stone, "the ferry stones - the ore humans mined - in the papers")
 	var end: Dictionary = eds[eds.size() - 1]
 	check(bool(end.get("hand", false)) and str(end.get("date", "")) == "最後一天", "the last day's, copied out by hand")
