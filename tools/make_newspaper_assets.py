@@ -737,11 +737,91 @@ def _overlap_scene(s, rng):
         s.person(x, 0.94, 0.24, 45, arm=(x - 0.06, 0.74) if k == 1 else None)
 
 
+def _bridge_photos(s, rng):
+    """Two photographs from the same stretch of river bank, stamped with the same time, pinned side by
+    side: in one only the bridge of now; in the other an old stone arch bridge stands beside it as plainly
+    as any real one, and the water sits higher on the piers and the gauge post (the clue: the two pictures
+    don't agree, the river included). No glow, no portal - an ordinary bridge where none should be."""
+    s.gradient(0, 1, 182, 160)
+    f = serif(s.h * 0.065, 800)
+    fn = serif(s.h * 0.04, 800)
+    for i, (x0, wl) in enumerate(((0.04, 0.8), (0.52, 0.6))):
+        def P(u, v):
+            return (x0 + 0.02 + u * 0.4, 0.07 + v * 0.71)
+
+        def R(u0, v0, u1, v1, fill, outline=None, width=1):
+            s.rect(*P(u0, v0), *P(u1, v1), fill, outline, width)
+        s.rect(x0, 0.04, x0 + 0.44, 0.96, 244, 90, 1)
+        R(0, 0, 1, 0.2, 230)
+        R(0, 0.2, 1, 0.42, 216)
+        for k in range(8):
+            u = 0.08 + k * 0.12
+            s.oval(*P(u, 0.39), 0.022, 0.026, 140)
+        for u, h in ((0.03, 0.1), (0.17, 0.15), (0.6, 0.12), (0.8, 0.17)):
+            R(u, 0.42 - h, u + 0.08, 0.42, 165, 110, 1)
+        R(0, 0.42, 1, 1, 150)
+        for k in range(16):
+            v = 0.45 + k * 0.036
+            u = (k * 0.37) % 0.7
+            s.line([P(u, v), P(u + 0.25, v)], 182, 1)
+        # (the bridge of now: a flat deck on slim piers, in both)
+        s.line([P(0, 0.1), P(1, 0.1)], 70, 1.5)
+        for k in range(21):
+            s.line([P(k / 20, 0.1), P(k / 20, 0.14)], 70, 1)
+        R(0, 0.14, 1, 0.2, 80)
+        for u in (0.2, 0.5, 0.8):
+            R(u - 0.022, 0.2, u + 0.022, wl, 100)
+            R(u - 0.022, wl, u + 0.022, min(1.0, wl + (wl - 0.2) * 0.35), 128)
+            s.oval(*P(u, wl), 0.03, 0.006, 205)
+        if i == 1:
+            # (the old stone bridge, nearer and lower, as solid and ordinary as the new one)
+            R(0, 0.3, 1, 0.34, 176, 60, 1)
+            for k in range(25):
+                s.line([P(k / 24, 0.3), P(k / 24, 0.34)], 120, 1)
+            R(0, 0.34, 1, wl, 186, 60, 1.5)
+            for k in range(3):
+                v = 0.37 + k * 0.04
+                s.line([P(0, v), P(1, v)], 140, 1)
+            for c in (0.17, 0.5, 0.83):
+                a0, a1 = s.P(*P(c - 0.13, 0.43)), s.P(*P(c + 0.13, 2 * wl - 0.43))
+                s.d.pieslice([a0, a1], 180, 360, fill=70)
+                s.d.arc([a0, a1], 180, 360, fill=40, width=int(s.h / 200))
+                for k in range(9):
+                    ang = math.pi + k * math.pi / 8
+                    cx, cy = c, wl
+                    rx, ry = 0.13, wl - 0.43
+                    s.line([P(cx + math.cos(ang) * rx, cy + math.sin(ang) * ry),
+                            P(cx + math.cos(ang) * (rx + 0.04), cy + math.sin(ang) * (ry + 0.05))], 120, 1)
+            R(0, wl, 1, 0.8, 150)
+            for c in (0.17, 0.5, 0.83):
+                a0, a1 = s.P(*P(c - 0.12, wl - 0.1)), s.P(*P(c + 0.12, wl + 0.1))
+                s.d.pieslice([a0, a1], 0, 180, fill=118)
+            for k in range(6):
+                v = wl + 0.02 + k * 0.035
+                s.line([P(0.05 + (k % 3) * 0.2, v), P(0.3 + (k % 3) * 0.2, v)], 182, 1)
+        # (the gauge post in front of it all, its marks numbered: the water stands at a different one)
+        R(0.84, 0.24, 0.92, 1.0, 242, 50, 1)
+        for k in range(7):
+            v = 0.27 + k * 0.1
+            R(0.84, v, 0.88 if k % 2 else 0.92, v + 0.02, 40)
+            if v + 0.02 < wl:
+                s.d.text(s.P(*P(0.935, v - 0.012)), str(7 - k), font=fn, fill=30)
+        R(0.84, wl, 0.92, 1.0, 150)
+        R(0.84, wl, 0.92, min(1.0, wl + 0.08), 175)
+        s.line([P(0.81, wl), P(0.95, wl)], 30, 2)
+        s.d.text(s.P(x0 + 0.13, 0.855), "觀測 14:20", font=f, fill=40)
+    for x in (0.26, 0.74):
+        s.disc(x, 0.04, 0.02, 90, 40, 1)
+
+
 def ty_anomaly(s, era, rng, note=""):
     # (a picture that's itself the clue: the books say the time was paid back, the field says it wasn't;
-    # a street with the station that stood there long ago showing through it)
+    # a street with the station that stood there long ago showing through it; two photographs of one
+    # bank at one time that don't agree)
     if "帳冊" in note and "田" in note:
         _ledger_fields(s, rng)
+    elif "照片" in note and "橋" in note:
+        _bridge_photos(s, rng)
     elif "站房" in note or "重疊" in note:
         _overlap_scene(s, rng)
     else:
@@ -1126,9 +1206,58 @@ def _bestiary(s, rng):
         s.line([(0.7, 0.6 + j * 0.065), (0.92 - rng.random() * 0.07, 0.6 + j * 0.065)], 110, 1.5)
 
 
+def _unsealed_altar(s, rng):
+    """An old stone altar being mended outside a city: the slab a later age set over its face has been
+    hoisted off and leant beside it, a great forbidding cross cut in it, and the face it hid shows a
+    carved fishing boat and a person holding up a fish (the clue: what the seal said and what it covered
+    don't agree)."""
+    _sky_ground(s, 0.8, (228, 210), 184)
+    for x, h in ((0.03, 0.16), (0.07, 0.11), (0.94, 0.14)):
+        s.line([(x, 0.8), (x, 0.78)], 70, 3)
+        s.oval(x, 0.8 - h * 0.55, 0.018, h * 0.5, 120)
+    s.line([(0.58, 0.88), (0.71, 0.1), (0.86, 0.88)], 80, 5)
+    s.line([(0.62, 0.62), (0.81, 0.62)], 80, 3)
+    s.line([(0.71, 0.11), (0.71, 0.32)], 60, 1.5)
+    s.rect(0.11, 0.3, 0.59, 0.37, 160, 50, 2)
+    s.rect(0.14, 0.37, 0.56, 0.84, 176, 50, 2)
+    s.rect(0.18, 0.41, 0.52, 0.79, 200, 80, 1.5)
+    for _ in range(26):
+        x = 0.18 + rng.random() * 0.34
+        y = rng.choice([0.41 + rng.random() * 0.02, 0.77 + rng.random() * 0.02])
+        s.disc(x, y, 0.004 + rng.random() * 0.004, 130)
+    for k in range(3):
+        y = 0.72 + k * 0.022
+        s.line([(0.2 + j * 0.016, y + (0.006 if j % 2 else 0)) for j in range(20)], 110, 1.5)
+    s.poly([(0.2, 0.62), (0.38, 0.62), (0.35, 0.69), (0.23, 0.69)], 150, 60, 2)
+    s.line([(0.3, 0.62), (0.3, 0.45)], 70, 2)
+    s.poly([(0.305, 0.46), (0.37, 0.56), (0.305, 0.58)], 214, 70, 1)
+    s.person(0.25, 0.63, 0.1, 100)
+    for k in range(4):
+        s.line([(0.32 + k * 0.012, 0.66), (0.33 + k * 0.012, 0.73)], 90, 1)
+    s.person(0.45, 0.78, 0.27, 120, arm=(0.41, 0.53))
+    _fish(s, 0.395, 0.51, 0.03, 160)
+    s.poly([(0.6, 0.86), (0.63, 0.33), (0.8, 0.35), (0.79, 0.88)], 156, 50, 2)
+    s.poly([(0.635, 0.37), (0.775, 0.39), (0.765, 0.84), (0.625, 0.83)], None, 100, 1)
+    for a, b in (((0.65, 0.42), (0.75, 0.79)), ((0.755, 0.43), (0.645, 0.78))):
+        s.line([a, b], 55, 9)
+        s.line([a, b], 120, 2)
+    for _ in range(12):
+        x = 0.1 + rng.random() * 0.75
+        s.poly([(x, 0.9), (x + 0.012, 0.885), (x + 0.025, 0.9)], 150, 70, 1)
+    s.person(0.07, 0.94, 0.24, 70, arm=(0.15, 0.62))
+    s.person(0.92, 0.94, 0.3, 60, arm=(0.83, 0.72))
+    s.line([(0.83, 0.72), (0.78, 0.9)], 50, 3)
+    s.rect(0.48, 0.9, 0.53, 0.92, 90)
+    s.line([(0.505, 0.92), (0.5, 0.96)], 80, 2)
+
+
 def ty_altar(s, era, rng, note=""):
     if "惡獸" in note:
         _bestiary(s, rng)
+        return
+    if "封石" in note:
+        # (the slab that sealed it beside it, and the fishing scene it hid - the picture is the clue)
+        _unsealed_altar(s, rng)
         return
     _sky_ground(s, 0.76, (226, 206), 176)
     s.poly([(0.56, 0.8), (0.56, 0.24), (0.62, 0.14), (0.72, 0.14), (0.78, 0.24), (0.78, 0.8)], 150, 50, 2)
