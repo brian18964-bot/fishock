@@ -1117,7 +1117,28 @@ def ty_mine(s, era, rng):
     s.person(0.85, 0.94, 0.26, 55)
 
 
-def ty_lab(s, era, rng):
+def _site_charts(s, rng):
+    """Readings round the old stones kept where they stood beside the ones on the network: the old ones'
+    lines mostly flat, one of them not; the networked ones' all wandering (the clue, with its exception)."""
+    s.gradient(0, 1, 238, 228)
+    f = serif(s.h * 0.085, 900)
+    for col, (x0, label) in enumerate(((0.05, "原址古石"), (0.53, "連網渡石"))):
+        s.d.text(s.P(x0, 0.03), label, font=f, fill=40)
+        for k in range(4):
+            y0 = 0.17 + k * 0.205
+            s.rect(x0, y0, x0 + 0.42, y0 + 0.17, 252, 70, 1.5)
+            s.line([(x0 + 0.02, y0 + 0.085), (x0 + 0.4, y0 + 0.085)], 205, 1)
+            wild = col == 1 or k == 2
+            pts = [(x0 + 0.02 + t * 0.38, y0 + 0.085 + (math.sin(t * (11 + k * 3) + k) * 0.05 + (t - 0.5) * 0.05 * (k % 2) if wild
+                                                       else math.sin(t * 30 + k) * 0.004)) for t in np.linspace(0, 1, 40)]
+            s.line(pts, 30, 2)
+
+
+def ty_lab(s, era, rng, note=""):
+    # (a picture that's itself the clue: the old stones' readings beside the networked ones')
+    if "曲線" in note and "古" in note:
+        _site_charts(s, rng)
+        return
     if era in ("modern", "future"):
         sc_vault(s, rng)
         return
@@ -1341,10 +1362,41 @@ def _ledger_chart(s, rng):
     s.disc(0.5, 0.67, 0.07, None, 110, 3)
 
 
+def _two_charts(s, rng):
+    """Two charts of the same coast a century apart, side by side: the old one's fish marks, the new one's
+    glowing water - some in the same bays, some gone, one new (the clue: the strange water moves)."""
+    s.gradient(0, 1, 214, 200)
+    bays = [0.18, 0.34, 0.5, 0.66, 0.82]
+    old, new = (0, 1, 2, 3), (0, 2, 4)
+    f = serif(s.h * 0.09, 900)
+    for i, (x0, marks) in enumerate(((0.05, old), (0.53, new))):
+        x1 = x0 + 0.42
+        s.rect(x0, 0.04, x1, 0.96, 236 - i * 8, 80, 2)
+        coast = [(x0 + 0.2 + math.sin(y * 19) * 0.035 + (0.05 if any(abs(y - b) < 0.04 for b in bays) else 0), y)
+                 for y in np.linspace(0.12, 0.94, 60)]
+        s.poly(coast + [(x1 - 0.01, 0.94), (x1 - 0.01, 0.12)], 198 - i * 8)
+        s.line(coast, 60, 2)
+        for j in range(4):
+            s.line([(xx + 0.015 * j, yy) for xx, yy in coast[::6]], 175, 1)
+        for b in marks:
+            bx, by = x0 + 0.32, bays[b]
+            if i == 0:
+                _fish(s, bx, by, 0.04, 40)
+            else:
+                s.disc(bx, by, 0.045, 245, 30, 3)
+                s.disc(bx, by, 0.014, 30)
+        s.rect(x0 + 0.015, 0.05, x0 + 0.17, 0.15, 250, 60, 1)
+        s.d.text(s.P(x0 + 0.025, 0.055), "舊圖" if i == 0 else "新圖", font=f, fill=30)
+
+
 def ty_map(s, era, rng, note=""):
-    # (a picture that's itself the clue: two stations' books that agree, their clocks that don't)
+    # (a picture that's itself the clue: two stations' books that agree, their clocks that don't; two
+    # charts of one coast whose strange water has moved)
     if "曲線" in note:
         _ledger_chart(s, rng)
+        return
+    if "兩張" in note:
+        _two_charts(s, rng)
         return
     s.gradient(0, 1, 160, 140)
     s.rect(0.06, 0.08, 0.94, 0.92, 232, 80, 3)
@@ -1487,7 +1539,7 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
