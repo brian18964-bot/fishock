@@ -1241,7 +1241,56 @@ def ty_scholar(s, era, rng):
     s.person(0.22, 0.9, 0.42, 60, arm=(0.2, 0.64))
 
 
-def ty_map(s, era, rng):
+def _stone_photos(s, rng):
+    """Three photographs of one stone side by side on a table: the same outline and the same chipped
+    corner in each, the lines inside it somewhere else in every one - a picture that is itself the clue
+    (user request: only a few pages have one, so each should count)."""
+    s.gradient(0, 1, 175, 150)
+    k = s.h / s.w
+    outline = [(-0.5, 0.5), (-0.56, -0.08), (-0.26, -0.5), (0.18, -0.47), (0.4, -0.3), (0.28, -0.16),
+               (0.52, -0.06), (0.46, 0.5)]
+    for i in range(3):
+        cx, w, y0, h = 0.19 + i * 0.31, 0.27, 0.16, 0.66
+        s.rect(cx - w / 2, y0 - 0.05, cx + w / 2, y0 + h + 0.1, 240, 90, 1)
+        s.rect(cx - w / 2 + 0.018, y0, cx + w / 2 - 0.018, y0 + h, 62)
+        r, cy = 0.22, y0 + h * 0.52
+        s.poly([(cx + px * r * k * 1.5, cy + py * r) for px, py in outline], 168, 225, 2)
+        for j in range(3):
+            phase = i * 2.3 + j * 1.7
+            pts = [(cx + ((j - 1) * 0.24 + math.sin(t * 5 + phase) * 0.1) * r * k * 1.5, cy + (0.38 - t * 0.72) * r)
+                   for t in np.linspace(0, 1, 12)]
+            s.line(pts, 248, 2)
+
+
+def _ledger_chart(s, rng):
+    """Two stations' books side by side: the same amount sent out and taken in, the clocks round the one
+    that sent it drifting away and round the one that took it steady - the picture is the clue."""
+    s.gradient(0, 1, 236, 226)
+    f = serif(s.h * 0.075, 800)
+    for i, drift in ((0, True), (1, False)):
+        x0 = 0.05 + i * 0.5
+        x1 = x0 + 0.4
+        s.rect(x0, 0.05, x1, 0.32, 248, 60, 2)
+        _glowstone(s, x0 + 0.06, 0.29, 0.18, rng)
+        s.d.text(s.P(x0 + 0.13, 0.1), "12,400", font=f, fill=40)
+        for j in range(2):
+            s.line([(x0 + 0.13, 0.22 + j * 0.045), (x1 - 0.03, 0.22 + j * 0.045)], 120, 1.5)
+        s.rect(x0, 0.4, x1, 0.94, 252, 60, 2)
+        for j in range(5):
+            s.line([(x0 + 0.03, 0.47 + j * 0.1), (x1 - 0.02, 0.47 + j * 0.1)], 215, 1)
+        pts = [(x0 + 0.03 + t * (x1 - x0 - 0.05), 0.62 + (t ** 1.5 * 0.26 if drift else 0) + math.sin(t * 23 + i) * 0.008)
+               for t in np.linspace(0, 1, 30)]
+        s.line(pts, 30, 2.5)
+    s.line([(0.455, 0.18), (0.53, 0.18)], 40, 3)
+    s.poly([(0.53, 0.15), (0.56, 0.18), (0.53, 0.21)], 40)
+    s.disc(0.5, 0.67, 0.07, None, 110, 3)
+
+
+def ty_map(s, era, rng, note=""):
+    # (a picture that's itself the clue: two stations' books that agree, their clocks that don't)
+    if "曲線" in note:
+        _ledger_chart(s, rng)
+        return
     s.gradient(0, 1, 160, 140)
     s.rect(0.06, 0.08, 0.94, 0.92, 232, 80, 3)
     for _ in range(4):
@@ -1286,7 +1335,10 @@ def ty_dragon(s, era, rng, note=""):
         s.person(0.12 + j * 0.05, 0.92, 0.18, 55, arm=(0.2 + j * 0.05, 0.75) if j == 0 else None)
 
 
-def ty_glowstone(s, era, rng):
+def ty_glowstone(s, era, rng, note=""):
+    if any(w in note for w in ("攝影", "照片")):
+        _stone_photos(s, rng)
+        return
     _sky_ground(s, 0.78, (212, 196), 170)
     _glowstone(s, 0.5, 0.82, 0.55, rng)
     for _ in range(30):
@@ -1380,7 +1432,7 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
