@@ -814,14 +814,87 @@ def _bridge_photos(s, rng):
         s.disc(x, 0.04, 0.02, 90, 40, 1)
 
 
+def _mill_sketches(s, rng):
+    """Two field sheets on the same printed form, the same date in the same box, the same hills and the
+    same bend of the river drawn on both: one station's has an old wooden water mill and trees in full leaf,
+    the other's the embankment of now and trees letting their leaves fall (the clue: careful observers,
+    one form, one day - and two worlds). Drawn like ordinary pencil notes, no glow or portal."""
+    s.gradient(0, 1, 176, 158)
+    lab = serif(s.h * 0.05, 800)
+    hand = kai(s.h * 0.06)
+    for i, (x0, label) in enumerate(((0.04, "甲站"), (0.53, "乙站"))):
+        x1 = x0 + 0.43
+
+        def P(u, v):
+            return (x0 + 0.02 + u * 0.39, 0.3 + v * 0.6)
+        s.rect(x0, 0.05, x1, 0.95, 247, 110, 1)
+        s.rect(x0 + 0.15, 0.03, x0 + 0.28, 0.07, 120, 60, 1)
+        s.rect(x0 + 0.02, 0.1, x1 - 0.02, 0.26, None, 120, 1)
+        s.line([(x0 + 0.02, 0.18), (x1 - 0.02, 0.18)], 120, 1)
+        s.line([(x0 + 0.12, 0.1), (x0 + 0.12, 0.26)], 120, 1)
+        s.d.text(s.P(x0 + 0.03, 0.115), "站別", font=lab, fill=70)
+        s.d.text(s.P(x0 + 0.03, 0.195), "日期", font=lab, fill=70)
+        s.d.text(s.P(x0 + 0.15, 0.105), label, font=hand, fill=40)
+        s.d.text(s.P(x0 + 0.15, 0.185), "10 / 14", font=hand, fill=40)
+        s.rect(*P(0, 0), *P(1, 1), None, 130, 1)
+        s.line([P(0, 0.22), P(0.15, 0.12), P(0.3, 0.18), P(0.48, 0.08), P(0.7, 0.16), P(0.85, 0.1), P(1, 0.17)], 90, 1.5)
+        s.line([P(0, 0.42), P(1, 0.4)], 80, 1.5)
+        for j in range(6):
+            v = 0.5 + j * 0.05
+            s.line([P(0.04 + (j % 2) * 0.1, v), P(0.5 + (j % 3) * 0.12, v)], 150, 1)
+        s.line([P(0, 0.78), P(1, 0.76)], 70, 1.5)
+        trees = (0.68, 0.86)
+        if i == 0:
+            s.rect(*P(0.12, 0.2), *P(0.42, 0.44), 236, 60, 1.5)
+            s.poly([P(0.08, 0.2), P(0.27, 0.06), P(0.46, 0.2)], 225, 60, 1.5)
+            for j in range(6):
+                u = 0.14 + j * 0.05
+                s.line([P(u, 0.21), P(u, 0.43)], 150, 1)
+            s.rect(*P(0.24, 0.32), *P(0.3, 0.44), 120, 60, 1)
+            cx, cy = P(0.5, 0.46)
+            r = 0.13 * 0.6
+            s.disc(cx, cy, r, None, 50, 1.5)
+            s.disc(cx, cy, r * 0.2, None, 50, 1)
+            for j in range(8):
+                a = j * math.tau / 8
+                k = s.h / s.w
+                s.line([(cx, cy), (cx + math.cos(a) * r * k, cy + math.sin(a) * r)], 70, 1)
+                s.line([(cx + math.cos(a) * r * k, cy + math.sin(a) * r),
+                        (cx + math.cos(a) * r * 1.25 * k, cy + math.sin(a) * r * 1.25)], 50, 2)
+            for u in trees:
+                s.line([P(u, 0.42), P(u, 0.28)], 60, 2)
+                for du, dv in ((0, -0.14), (-0.05, -0.08), (0.05, -0.08), (-0.03, -0.2), (0.03, -0.2)):
+                    s.disc(*P(u + du, 0.28 + dv), 0.035, 205, 70, 1)
+                for _ in range(10):
+                    s.disc(*P(u + rng.uniform(-0.06, 0.06), 0.2 + rng.uniform(-0.1, 0.08)), 0.006, 90)
+        else:
+            s.rect(*P(0, 0.4), *P(1, 0.5), 222, 60, 1.5)
+            for j in range(11):
+                s.line([P(j * 0.1, 0.4), P(j * 0.1, 0.5)], 140, 1)
+            s.line([P(0, 0.33), P(1, 0.33)], 60, 1.5)
+            for j in range(11):
+                s.line([P(j * 0.1, 0.33), P(j * 0.1, 0.4)], 70, 1)
+            for u in trees:
+                s.line([P(u, 0.33), P(u, 0.08)], 60, 2)
+                for a, b in ((-0.06, 0.12), (0.06, 0.1), (-0.04, 0.02), (0.05, 0.04)):
+                    s.line([P(u, 0.2), P(u + a, b)], 70, 1)
+                for _ in range(4):
+                    s.oval(*P(u + rng.uniform(-0.05, 0.05), rng.uniform(0.04, 0.16)), 0.008, 0.005, 120)
+            for _ in range(12):
+                s.oval(*P(rng.uniform(0.55, 0.98), rng.uniform(0.82, 0.96)), 0.008, 0.004, 120)
+        s.line([(x0 + 0.04, 0.93), (x1 - 0.12, 0.93)], 150, 1)
+
+
 def ty_anomaly(s, era, rng, note=""):
     # (a picture that's itself the clue: the books say the time was paid back, the field says it wasn't;
     # a street with the station that stood there long ago showing through it; two photographs of one
-    # bank at one time that don't agree)
+    # bank at one time that don't agree; two observers' sheets of one bank on one day that don't either)
     if "帳冊" in note and "田" in note:
         _ledger_fields(s, rng)
     elif "照片" in note and "橋" in note:
         _bridge_photos(s, rng)
+    elif "手繪" in note:
+        _mill_sketches(s, rng)
     elif "站房" in note or "重疊" in note:
         _overlap_scene(s, rng)
     else:
@@ -1251,9 +1324,64 @@ def _unsealed_altar(s, rng):
     s.line([(0.505, 0.92), (0.5, 0.96)], 80, 2)
 
 
+def _carved_fish(s, fx, fy, rx, ry, fill, line=60):
+    """A fish cut in stone or pressed in clay: its body an oval rx by ry (of the height), a tail behind."""
+    k = s.h / s.w
+    s.oval(fx, fy, rx, ry, fill, line, 1.5)
+    s.poly([(fx + rx * k * 0.9, fy), (fx + rx * k * 0.9 + ry * k * 1.6, fy - ry * 1.1),
+            (fx + rx * k * 0.9 + ry * k * 1.6, fy + ry * 1.1)], fill, line, 1.5)
+    s.disc(fx - rx * k * 0.6, fy - ry * 0.2, max(0.004, ry * 0.15), line)
+
+
+def _tally(s, x0, y0, n, step, h, fill, wedge=False):
+    for i in range(n):
+        x = x0 + i * step
+        s.line([(x, y0), (x, y0 + h)], fill, 2.5)
+        if wedge:
+            s.poly([(x - step * 0.3, y0), (x + step * 0.3, y0), (x, y0 + h * 0.3)], fill)
+
+
+def _altar_tablet(s, rng):
+    """A riverside altar cut with two fish - one long and slim, one short and round - each with its row of
+    marks, and beside it on the bank the offering tablet pressed with the same two fish and the same
+    counts, a scribe checking one against the other (the clue: the carving and the books agree)."""
+    _sky_ground(s, 0.6, (226, 212), 184)
+    s.rect(0, 0.6, 1, 0.7, 158)
+    for j in range(5):
+        y = 0.62 + j * 0.018
+        x = (j * 0.31) % 0.5
+        s.line([(x, y), (x + 0.3, y)], 190, 1)
+    for x in (0.02, 0.05, 0.94, 0.97):
+        for a in (-0.02, 0.0, 0.015):
+            s.line([(x, 0.72), (x + a, 0.5 + abs(a) * 3)], 90, 2)
+    s.rect(0.06, 0.24, 0.47, 0.3, 150, 50, 2)
+    s.rect(0.08, 0.3, 0.45, 0.9, 166, 50, 2)
+    s.rect(0.11, 0.34, 0.42, 0.85, 182, 90, 1.5)
+    _carved_fish(s, 0.19, 0.47, 0.12, 0.03, 150)
+    _tally(s, 0.31, 0.43, 5, 0.018, 0.08, 70)
+    _carved_fish(s, 0.19, 0.69, 0.065, 0.05, 150)
+    _tally(s, 0.31, 0.65, 3, 0.018, 0.08, 70)
+    s.line([(0.13, 0.58), (0.4, 0.58)], 120, 1)
+    s.d.rounded_rectangle([s.P(0.57, 0.48), s.P(0.89, 0.9)], radius=int(s.h * 0.03), fill=176, outline=60,
+                          width=int(s.h / 200))
+    s.line([(0.59, 0.69), (0.87, 0.69)], 110, 1)
+    _carved_fish(s, 0.635, 0.585, 0.07, 0.018, 140)
+    _tally(s, 0.71, 0.55, 5, 0.026, 0.07, 60, wedge=True)
+    _carved_fish(s, 0.63, 0.79, 0.04, 0.03, 140)
+    _tally(s, 0.71, 0.76, 3, 0.026, 0.07, 60, wedge=True)
+    s.rect(0.9, 0.86, 0.97, 0.9, 150, 60, 1)
+    for j in range(4):
+        s.line([(0.91 + j * 0.017, 0.86), (0.915 + j * 0.017, 0.9)], 90, 1)
+    s.person(0.52, 0.94, 0.42, 80, arm=(0.43, 0.5))
+
+
 def ty_altar(s, era, rng, note=""):
     if "惡獸" in note:
         _bestiary(s, rng)
+        return
+    if "泥板" in note and "魚" in note:
+        # (the carved fish and the tablet that counts the same - the picture is the clue)
+        _altar_tablet(s, rng)
         return
     if "封石" in note:
         # (the slab that sealed it beside it, and the fishing scene it hid - the picture is the clue)
