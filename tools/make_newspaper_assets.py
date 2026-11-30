@@ -696,10 +696,54 @@ def _ledger_fields(s, rng):
             s.line([(cx, y0 + 0.24), (cx + 0.012, y0 + 0.2)], 70, 1.5)
 
 
+def _overlap_scene(s, rng):
+    """A street corner of now - the road, a traffic light, poles and their wires running on into the
+    ordinary streets - with the wooden station that stood there long ago showing through it, half there,
+    and people stopped to look. No portal, no glow: just two times in one street (the clue)."""
+    s.gradient(0, 0.62, 222, 206)
+    s.rect(0, 0.62, 1, 1, 150)
+    s.poly([(0.38, 0.62), (0.62, 0.62), (1.0, 1.0), (0.0, 1.0)], 120)
+    for k in range(5):
+        y = 0.66 + k * 0.07
+        s.line([(0.5, y), (0.5, y + 0.035)], 235, 3)
+    _buildings(s, "modern", 0.62, rng, x0=0.66, x1=1.0, tone=135, tall=0.42)
+    for x in (0.08, 0.6, 0.92):
+        s.line([(x, 0.64), (x, 0.12)], 60, 3)
+    s.line([(0.08, 0.16), (0.6, 0.18), (0.92, 0.15), (1.0, 0.16)], 70, 1)
+    s.line([(0.0, 0.2), (0.08, 0.2), (0.6, 0.22), (1.0, 0.21)], 70, 1)
+    s.line([(0.6, 0.3), (0.52, 0.3)], 60, 3)
+    s.rect(0.49, 0.26, 0.53, 0.38, 50)
+    for j, v in enumerate((235, 120, 120)):
+        s.disc(0.51, 0.285 + j * 0.035, 0.012, v)
+    old = Scene(s.w, s.h, 225)
+    old.poly([(0.14, 0.62), (0.14, 0.4), (0.3, 0.26), (0.46, 0.4), (0.46, 0.62)], 150, 40, 2)
+    old.poly([(0.1, 0.42), (0.3, 0.22), (0.5, 0.42)], 100, 40, 2)
+    for k in range(6):
+        x = 0.16 + k * 0.05
+        old.line([(x, 0.42), (x, 0.62)], 110, 1)
+    old.rect(0.26, 0.5, 0.34, 0.62, 70)
+    old.rect(0.16, 0.45, 0.22, 0.52, 200, 40, 1)
+    old.rect(0.38, 0.45, 0.44, 0.52, 200, 40, 1)
+    old.rect(0.0, 0.62, 0.56, 0.66, 130, 40, 1)
+    for x in (0.04, 0.2, 0.36, 0.52):
+        old.line([(x, 0.66), (x, 0.72)], 80, 2)
+    a = np.asarray(s.img, np.float32)
+    b = np.asarray(old.img, np.float32)
+    m = b != 225
+    a[m] = a[m] * 0.45 + b[m] * 0.55
+    s.img = Image.fromarray(a.astype(np.uint8))
+    s.d = ImageDraw.Draw(s.img)
+    for k, x in enumerate((0.62, 0.68, 0.76)):
+        s.person(x, 0.94, 0.24, 45, arm=(x - 0.06, 0.74) if k == 1 else None)
+
+
 def ty_anomaly(s, era, rng, note=""):
-    # (a picture that's itself the clue: the books say the time was paid back, the field says it wasn't)
+    # (a picture that's itself the clue: the books say the time was paid back, the field says it wasn't;
+    # a street with the station that stood there long ago showing through it)
     if "帳冊" in note and "田" in note:
         _ledger_fields(s, rng)
+    elif "站房" in note or "重疊" in note:
+        _overlap_scene(s, rng)
     else:
         sc_anomaly(s, rng)
 
@@ -1389,11 +1433,49 @@ def _two_charts(s, rng):
         s.d.text(s.P(x0 + 0.025, 0.055), "舊圖" if i == 0 else "新圖", font=f, fill=30)
 
 
+def _lake_surveys(s, rng):
+    """Two surveys of one mountain lake ten years apart, the same shores on both: the unseasonable ice
+    filling a bay in the first, shrunk there and turning up downstream on the river in the second (the
+    clue: the strange water moves)."""
+    s.gradient(0, 1, 216, 204)
+    f = serif(s.h * 0.075, 900)
+    lake = [(0.18, 0.2), (0.3, 0.12), (0.52, 0.16), (0.62, 0.3), (0.58, 0.52), (0.66, 0.66), (0.52, 0.74),
+            (0.34, 0.7), (0.22, 0.56), (0.12, 0.38)]
+
+    def ice(pts):
+        s.poly(pts, 246, 40, 2)
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        for k in range(14):
+            t = min(xs) + (max(xs) - min(xs)) * k / 13
+            s.line([(t, min(ys)), (t + 0.06, max(ys))], 120, 1)
+    for i, (x0, label) in enumerate(((0.04, "十年前"), (0.52, "本年"))):
+        def P(x, y):
+            return (x0 + x * 0.44, 0.06 + y * 0.9)
+        s.rect(x0, 0.04, x0 + 0.44, 0.96, 236, 80, 2)
+        for mx in (0.1, 0.3, 0.75, 0.88):
+            s.poly([P(mx - 0.08, 0.14), P(mx, 0.03), P(mx + 0.08, 0.14)], 150, 60, 1.5)
+        s.line([P(0.6, 0.68), P(0.72, 0.8), P(0.8, 0.92), P(0.95, 0.99)], 160, 7)
+        s.poly([P(x, y) for x, y in lake], 176, 50, 2)
+        for j in range(5):
+            s.line([P(0.24, 0.3 + j * 0.08), P(0.5, 0.3 + j * 0.08)], 196, 1)
+        if i == 0:
+            ice([P(0.18, 0.21), P(0.3, 0.13), P(0.5, 0.17), P(0.52, 0.34), P(0.3, 0.38), P(0.15, 0.34)])
+        else:
+            ice([P(0.24, 0.2), P(0.32, 0.15), P(0.42, 0.18), P(0.38, 0.26), P(0.26, 0.27)])
+            ice([P(0.7, 0.77), P(0.78, 0.82), P(0.86, 0.94), P(0.78, 0.94), P(0.7, 0.85)])
+        s.rect(x0 + 0.015, 0.05, x0 + 0.2, 0.15, 250, 60, 1)
+        s.d.text(s.P(x0 + 0.025, 0.055), label, font=f, fill=30)
+
+
 def ty_map(s, era, rng, note=""):
     # (a picture that's itself the clue: two stations' books that agree, their clocks that don't; two
     # charts of one coast whose strange water has moved)
     if "曲線" in note:
         _ledger_chart(s, rng)
+        return
+    if "結冰" in note:
+        _lake_surveys(s, rng)
         return
     if "兩張" in note:
         _two_charts(s, rng)
