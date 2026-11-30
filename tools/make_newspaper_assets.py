@@ -673,6 +673,37 @@ def sc_anomaly(s, rng):
         s.person(0.3 + k * 0.03, 0.9, 0.18, 50)
 
 
+def _ledger_fields(s, rng):
+    """The time supply's books, every loan ticked off as done with the day it was to be made good beside it,
+    and next to them a farm's log - the same field drawn day after day, not grown at all (the clue)."""
+    s.gradient(0, 1, 236, 226)
+    s.rect(0.04, 0.06, 0.44, 0.94, 250, 60, 2)
+    for j in range(6):
+        y = 0.16 + j * 0.12
+        s.line([(0.08, y), (0.3, y)], 120, 1.5)
+        s.line([(0.33, y - 0.02), (0.35, y + 0.01), (0.4, y - 0.05)], 40, 2.5)
+    s.disc(0.3, 0.83, 0.095, None, 70, 3)
+    s.d.text(s.P(0.247, 0.785), "完成", font=serif(s.h * 0.08, 900), fill=60)
+    f = serif(s.h * 0.055, 700)
+    for k in range(6):
+        x0, y0 = 0.5 + (k % 3) * 0.155, 0.08 + (k // 3) * 0.44
+        s.rect(x0, y0, x0 + 0.14, y0 + 0.38, 252, 70, 1.5)
+        s.d.text(s.P(x0 + 0.01, y0 + 0.01), str(k + 1), font=f, fill=60)
+        s.line([(x0 + 0.01, y0 + 0.3), (x0 + 0.13, y0 + 0.3)], 90, 1.5)
+        for c in range(4):
+            cx = x0 + 0.025 + c * 0.03
+            s.line([(cx, y0 + 0.3), (cx, y0 + 0.21)], 70, 2)
+            s.line([(cx, y0 + 0.24), (cx + 0.012, y0 + 0.2)], 70, 1.5)
+
+
+def ty_anomaly(s, era, rng, note=""):
+    # (a picture that's itself the clue: the books say the time was paid back, the field says it wasn't)
+    if "帳冊" in note and "田" in note:
+        _ledger_fields(s, rng)
+    else:
+        sc_anomaly(s, rng)
+
+
 def sc_table(s, rng):
     s.gradient(0, 0.72, 238, 228)
     s.rect(0, 0.72, 1, 1, 206)
@@ -1030,7 +1061,31 @@ def ty_ceremony(s, era, rng):
         s.person(0.3 + j * 0.08, 0.86, 0.12, 50)
 
 
-def ty_altar(s, era, rng):
+def _bestiary(s, rng):
+    """A bestiary's page copying an old stone: on it a person calmly holding out a fish to a long dragon,
+    and in the margin, written later, "惡獸" (a fiend) with an arrow at the dragon - the picture and its
+    caption at odds, which is the clue."""
+    s.gradient(0, 1, 222, 210)
+    s.rect(0.04, 0.05, 0.96, 0.95, 238, 90, 2)
+    s.poly([(0.1, 0.9), (0.1, 0.24), (0.18, 0.12), (0.56, 0.12), (0.64, 0.24), (0.64, 0.9)], 206, 70, 2)
+    _dragon(s, 0.42, 0.34, 0.12, 70)
+    s.person(0.2, 0.84, 0.4, 80, arm=(0.31, 0.56))
+    _fish(s, 0.35, 0.56, 0.04, 150)
+    for j in range(2):
+        s.line([(0.14, 0.87 + j * 0.025), (0.6, 0.87 + j * 0.025)], 120, 1)
+    f = kai(s.h * 0.14, True)
+    s.d.text(s.P(0.75, 0.13), "惡", font=f, fill=40)
+    s.d.text(s.P(0.75, 0.31), "獸", font=f, fill=40)
+    s.line([(0.73, 0.3), (0.6, 0.34)], 50, 2)
+    s.poly([(0.6, 0.31), (0.56, 0.345), (0.61, 0.37)], 50)
+    for j in range(5):
+        s.line([(0.7, 0.6 + j * 0.065), (0.92 - rng.random() * 0.07, 0.6 + j * 0.065)], 110, 1.5)
+
+
+def ty_altar(s, era, rng, note=""):
+    if "惡獸" in note:
+        _bestiary(s, rng)
+        return
     _sky_ground(s, 0.76, (226, 206), 176)
     s.poly([(0.56, 0.8), (0.56, 0.24), (0.62, 0.14), (0.72, 0.14), (0.78, 0.24), (0.78, 0.8)], 150, 50, 2)
     _dragon(s, 0.67, 0.3, 0.06, 80)
@@ -1413,7 +1468,7 @@ def _typed_scene(name):
             "儀式祭典": ty_ceremony, "石碑祭壇": ty_altar, "礦坑": ty_mine, "實驗室": ty_lab, "工廠": ty_factory,
             "機器發明": ty_invention, "交通工具": ty_transport, "天象": ty_sky, "自然災害": ty_disaster,
             "醫院藥房": ty_clinic, "書與學者": ty_scholar, "地圖": ty_map, "龍的遠影": ty_dragon,
-            "發光礦石": ty_glowstone, "時間異常": lambda s, era, rng: sc_anomaly(s, rng),
+            "發光礦石": ty_glowstone, "時間異常": ty_anomaly,
             "動物": ty_animals, "河湖與魚": ty_lake, "夜景燈火": ty_night,
             "通訊": lambda s, era, rng: (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng),
             "太空": ty_space,
@@ -1432,7 +1487,7 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
