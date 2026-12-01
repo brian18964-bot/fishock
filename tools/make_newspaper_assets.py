@@ -1173,7 +1173,90 @@ def ty_farm(s, era, rng):
     s.person(0.82, 0.86, 0.26, 60, arm=(0.78, 0.8))
 
 
-def ty_market(s, era, rng):
+def _dinner_pickup(s, rng):
+    """A housing estate's community hall at dinner time, still busy: on the wall the families' meal list
+    and the sign-up sheet for the next meal; at the long table one volunteer checks the paper meal slips,
+    numbered in the order they were handed out, another passes a boxed dinner across to the first of a
+    queue - an old man with a stick, a parent with a child - and by the table the insulated bags for the
+    meals carried to people's doors (the clue: the transfers stopped, so the people who came home each
+    evening could not, and the neighbours fed their families). People still at it - not a ruin."""
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.8, 1, 1, 180)
+    for j in range(4):
+        s.line([(0, 0.84 + j * 0.045), (1, 0.84 + j * 0.045)], 165, 1)
+    f = kai(s.h * 0.048, True)
+    fs = kai(s.h * 0.036, True)
+    s.rect(0.04, 0.08, 0.25, 0.46, 240, 70, 1.5)
+    s.d.text(s.P(0.06, 0.1), "供餐名冊", font=f, fill=40)
+    for r in range(6):
+        y = 0.2 + r * 0.042
+        s.line([(0.05, y), (0.24, y)], 150, 1)
+        s.line([(0.07, y + 0.022), (0.15 - (r % 3) * 0.015, y + 0.022)], 110, 1.5)
+        if r % 2 == 0:
+            s.line([(0.2, y + 0.02), (0.21, y + 0.03), (0.23, y + 0.008)], 60, 2)
+    s.line([(0.18, 0.2), (0.18, 0.45)], 150, 1)
+    s.rect(0.29, 0.1, 0.47, 0.42, 244, 70, 1.5)
+    s.d.text(s.P(0.305, 0.12), "下次用餐", font=fs, fill=40)
+    for r in range(5):
+        y = 0.21 + r * 0.04
+        s.rect(0.305, y, 0.325, y + 0.022, 250, 70, 1)
+        s.line([(0.335, y + 0.014), (0.45 - (r % 2) * 0.03, y + 0.014)], 120, 1.5)
+        if r < 3:
+            s.line([(0.307, y + 0.01), (0.315, y + 0.02), (0.327, y - 0.004)], 50, 2)
+    for x, y in ((0.06, 0.08), (0.23, 0.08), (0.31, 0.1), (0.45, 0.1)):
+        s.disc(x, y, 0.008, 90)
+    # (the window: evening outside, the next block's windows lit)
+    for j in range(32):
+        y = 0.1 + j * 0.01
+        s.rect(0.6, y, 0.95, y + 0.01, int(120 + j * 1.6))
+    s.poly([(0.6, 0.42), (0.6, 0.3), (0.68, 0.3), (0.68, 0.24), (0.8, 0.24), (0.8, 0.32), (0.88, 0.32), (0.88, 0.27),
+            (0.95, 0.27), (0.95, 0.42)], 90)
+    for x, y in ((0.62, 0.33), (0.65, 0.37), (0.71, 0.27), (0.75, 0.31), (0.77, 0.36), (0.83, 0.35), (0.91, 0.3)):
+        s.rect(x, y, x + 0.018, y + 0.025, 232)
+    s.rect(0.6, 0.1, 0.95, 0.42, None, 60, 2)
+    s.line([(0.775, 0.1), (0.775, 0.42)], 60, 2)
+    s.rect(0.59, 0.42, 0.96, 0.44, 190, 60, 1)
+    # (the two volunteers behind the table, then the table and its cloth over them)
+    s.person(0.36, 0.86, 0.42, 80)
+    s.person(0.57, 0.86, 0.42, 66)
+    s.rect(0.2, 0.6, 0.66, 0.64, 150, 50, 1.5)
+    s.rect(0.21, 0.64, 0.65, 0.79, 202, 60, 1.5)
+    for x in (0.32, 0.43, 0.54):
+        s.line([(x, 0.64), (x, 0.79)], 186, 1)
+    s.line([(0.36, 0.86 - 0.42 * 0.7), (0.29, 0.56)], 80, 3)
+    s.rect(0.205, 0.44, 0.3, 0.6, 246, 60, 1.5)
+    s.rect(0.235, 0.425, 0.27, 0.45, 80)
+    fn = serif(s.h * 0.032, 800)
+    for j in range(3):
+        y = 0.46 + j * 0.043
+        s.d.text(s.P(0.212, y), str(j + 1), font=fn, fill=40)
+        s.line([(0.232, y + 0.024), (0.29 - (j % 2) * 0.02, y + 0.024)], 120, 1.5)
+    for k in range(3):
+        for j in range(3):
+            x, y = 0.44 + k * 0.06, 0.574 - j * 0.026
+            s.rect(x, y, x + 0.05, y + 0.026, 232 - ((j + k) % 2) * 22, 60, 1)
+            s.line([(x, y + 0.008), (x + 0.05, y + 0.008)], 120, 1)
+    s.line([(0.57, 0.86 - 0.42 * 0.7), (0.69, 0.59)], 66, 3)
+    s.rect(0.67, 0.565, 0.73, 0.595, 232, 60, 1)
+    s.line([(0.67, 0.574), (0.73, 0.574)], 120, 1)
+    # (the queue: the first holding out his hands, an old man with a stick, a parent and child)
+    s.person(0.76, 0.95, 0.36, 70, arm=(0.725, 0.6))
+    s.person(0.84, 0.95, 0.33, 96)
+    s.line([(0.865, 0.95 - 0.33 * 0.6), (0.875, 0.95)], 60, 2.5)
+    s.person(0.92, 0.95, 0.35, 84)
+    s.person(0.965, 0.95, 0.2, 110)
+    s.line([(0.92, 0.95 - 0.35 * 0.6), (0.965, 0.95 - 0.2 * 0.62)], 84, 2.5)
+    for x0 in (0.04, 0.11):
+        s.rect(x0, 0.7, x0 + 0.06, 0.8, 150, 50, 1.5)
+        s.line([(x0 + 0.015, 0.7), (x0 + 0.02, 0.67), (x0 + 0.04, 0.67), (x0 + 0.045, 0.7)], 60, 2)
+        s.rect(x0 + 0.01, 0.73, x0 + 0.05, 0.76, 220)
+
+
+def ty_market(s, era, rng, note=""):
+    if "領餐" in note or "便當" in note:
+        # (the community hall handing out the families' dinners - the picture is the clue)
+        _dinner_pickup(s, rng)
+        return
     _sky_ground(s, 0.7)
     _buildings(s, era, 0.7, rng, tone=170, tall=0.3)
     for j in range(5):
@@ -1501,7 +1584,93 @@ def _alley_altar(s, rng):
         s.line([(0.776, y), (0.8, y)], 40 if j % 2 else 230, 4)
 
 
+def _road_channel(s, rng):
+    """A 1930s riverside town digging up its street: lived-in houses behind (curtains, a window box,
+    washing on a line), barriers round the pit, and in it an old stone channel running across and,
+    beside it, a low altar cut with fish; a worker with a shovel, and in front a surveyor holding the
+    early river map open - its river runs where the street is now, the altar marked on its bank (the clue:
+    the altar once stood by the water, and the channel is what is left of the way to it). History, not
+    a time slip."""
+    # (the houses kept low and the pit, altar and map large and strongly lit or dark, so they still read
+    # once the page screens the picture into halftone dots)
+    s.gradient(0, 0.1, 226, 214)
+    tones = (150, 186, 162, 194, 156)
+    for i, x0 in enumerate((0.0, 0.2, 0.41, 0.6, 0.8)):
+        top = 0.07 + (i % 2) * 0.03
+        s.rect(x0, top, x0 + 0.2, 0.4, tones[i], 60, 1.5)
+        if tones[i] < 170:
+            for j in range(8):
+                y = top + 0.03 + j * 0.035
+                s.line([(x0, y), (x0 + 0.2, y)], tones[i] - 18, 1)
+        s.rect(x0 + 0.13, top - 0.04, x0 + 0.16, top, 120, 60, 1)
+        for c in range(2):
+            wx = x0 + 0.03 + c * 0.09
+            for r in range(2):
+                wy = top + 0.04 + r * 0.14
+                s.rect(wx, wy, wx + 0.06, wy + 0.09, 228, 60, 1)
+                s.poly([(wx, wy), (wx + 0.022, wy), (wx + 0.012, wy + 0.09), (wx, wy + 0.09)], 196)
+                s.poly([(wx + 0.06, wy), (wx + 0.038, wy), (wx + 0.048, wy + 0.09), (wx + 0.06, wy + 0.09)], 196)
+    s.rect(0.44, 0.3, 0.52, 0.32, 130, 60, 1)
+    for x in (0.45, 0.47, 0.49, 0.51):
+        s.disc(x, 0.29, 0.011, 110)
+    s.line([(0.16, 0.17), (0.3, 0.2), (0.44, 0.17)], 70, 1)
+    for x, w in ((0.2, 0.03), (0.26, 0.04), (0.34, 0.025), (0.39, 0.03)):
+        y = 0.17 + 0.03 * (1 - abs(x - 0.3) / 0.14)
+        s.rect(x, y, x + w, y + 0.045, 236, 80, 1)
+    s.rect(0, 0.4, 1, 0.44, 200, 70, 1)
+    s.rect(0, 0.44, 1, 1, 176)
+    # (the pit, its paving broken at the rim; the stone channel across it; the altar by the channel)
+    s.poly([(0.16, 0.48), (0.86, 0.48), (0.94, 0.86), (0.08, 0.86)], 92, 40, 2)
+    for j in range(15):
+        x = 0.16 + j * 0.047
+        s.rect(x, 0.465, x + 0.04, 0.49, 196, 70, 1)
+    s.poly([(0.11, 0.64), (0.9, 0.64), (0.905, 0.68), (0.105, 0.68)], 208, 40, 1.5)
+    s.poly([(0.095, 0.76), (0.92, 0.76), (0.925, 0.8), (0.09, 0.8)], 208, 40, 1.5)
+    s.poly([(0.105, 0.68), (0.905, 0.68), (0.92, 0.76), (0.095, 0.76)], 58)
+    for j in range(17):
+        x = 0.13 + j * 0.046
+        s.line([(x, 0.64), (x, 0.68)], 110, 1.5)
+        s.line([(x + 0.02, 0.76), (x + 0.02, 0.8)], 110, 1.5)
+    for j in range(3):
+        y = 0.7 + j * 0.018
+        s.line([(0.18 + j * 0.05, y), (0.34 + j * 0.05, y)], 150, 1.5)
+        s.line([(0.6 + j * 0.03, y), (0.74 + j * 0.03, y)], 150, 1.5)
+    s.rect(0.53, 0.5, 0.77, 0.64, 222, 40, 2)
+    s.rect(0.515, 0.48, 0.785, 0.505, 196, 40, 1.5)
+    _carved_fish(s, 0.59, 0.545, 0.07, 0.022, 198, line=40)
+    _carved_fish(s, 0.595, 0.6, 0.045, 0.028, 198, line=40)
+    s.person(0.28, 0.86, 0.3, 50, arm=(0.35, 0.68))
+    s.line([(0.35, 0.66), (0.37, 0.83)], 40, 3)
+    s.poly([(0.355, 0.82), (0.39, 0.82), (0.385, 0.86), (0.36, 0.86)], 40)
+    for x0 in (0.02, 0.88):
+        s.line([(x0, 0.56), (x0 + 0.02, 0.48)], 60, 2)
+        s.line([(x0 + 0.1, 0.56), (x0 + 0.08, 0.48)], 60, 2)
+        s.rect(x0, 0.48, x0 + 0.1, 0.5, 240, 60, 1)
+        for j in range(3):
+            s.poly([(x0 + 0.01 + j * 0.03, 0.48), (x0 + 0.025 + j * 0.03, 0.48), (x0 + 0.015 + j * 0.03, 0.5),
+                    (x0 + j * 0.03, 0.5)], 50)
+    s.poly([(0.0, 0.7), (0.03, 0.6), (0.08, 0.62), (0.11, 0.72)], 140, 70, 1)
+    s.person(0.96, 0.44, 0.18, 100)
+    # (the surveyor and the old river map: its river runs where the street is now, the altar on its bank)
+    s.d.rounded_rectangle([s.P(0.28, 0.865), s.P(0.7, 0.995)], radius=int(s.h * 0.01), fill=246, outline=40,
+                          width=int(s.h / 200))
+    for x in (0.28, 0.7):
+        s.oval(x, 0.93, 0.014, 0.065, 214, 40, 1)
+    pts = [(0.3, 0.965), (0.36, 0.93), (0.43, 0.955), (0.5, 0.915), (0.58, 0.94), (0.68, 0.9)]
+    s.line(pts, 40, 2.5)
+    s.line([(x, y + 0.035) for x, y in pts], 40, 2.5)
+    for j in range(5):
+        x = 0.32 + j * 0.08
+        s.line([(x, 0.875), (x, 0.99)], 175, 1)
+    s.rect(0.49, 0.888, 0.515, 0.908, 30)
+    s.person(0.78, 0.995, 0.32, 50, arm=(0.66, 0.93))
+
+
 def ty_altar(s, era, rng, note=""):
+    if "石渠" in note or "施工" in note:
+        # (the street dug up on an old channel and the altar beside it - the picture is the clue)
+        _road_channel(s, rng)
+        return
     if "惡獸" in note:
         _bestiary(s, rng)
         return
@@ -2294,7 +2463,7 @@ def typed(s, ed, rng):
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
     if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室",
-                "港口船隻", "醫院藥房", "書與學者"):
+                "港口船隻", "醫院藥房", "書與學者", "市集人群"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
