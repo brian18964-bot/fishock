@@ -1344,7 +1344,113 @@ def _repair_counter(s, rng):
     s.rect(0.975, 0.79, 1.0, 0.85, 150, 40, 1.5)
 
 
+def _tool_station(s, rng):
+    """A neighbourhood tool-lending post in the autumn of 2071, still open: a pegboard of saws, hammers,
+    shears, a rake and a spade, each tool's outline painted behind it - a few outlines empty where tools
+    are out on loan - and a tag on each; at the counter the clerk ticking the lending book, a notice on the
+    counter's front, and a short queue - one resident bringing back a hammer, one carrying a window frame
+    to sign up for next time, an older man waiting (the clue: the cross-district loans are held up, so the
+    street lends what it has and books the rest for later). People still at it - not a ruin. Laid out for
+    the newspaper's wide, low frame, the signs drawn large so the halftone keeps them."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.82, 1, 1, 176)
+    for j in range(5):
+        s.line([(0, 0.85 + j * 0.035), (1, 0.85 + j * 0.035)], 160, 1)
+    s.rect(0.64, 0.05, 0.96, 0.23, 246, 30, 2.5)
+    s.d.text(s.P(0.665, 0.075), "工具互助站", font=kai(s.h * 0.11, True), fill=20)
+    # (the pegboard: a frame, a pale board dotted with holes, each tool hung over its painted outline)
+    s.rect(0.03, 0.05, 0.52, 0.54, 110, 30, 2.5)
+    s.rect(0.045, 0.065, 0.505, 0.525, 196)
+    for r in range(9):
+        for c in range(26):
+            s.disc(0.055 + c * 0.0175, 0.08 + r * 0.05, 0.004, 160)
+
+    def tag(x, y):
+        s.line([(x, y), (x + 0.008, y + 0.025)], 30, 1)
+        s.rect(x + 0.002, y + 0.025, x + 0.022, y + 0.055, 250, 30, 1)
+
+    def saw(x, y, out=False):
+        f, o = (None, 120) if out else (232, 30)
+        s.poly([(x, y), (x + 0.11, y + 0.02), (x + 0.11, y + 0.07), (x, y + 0.06)], f, o, 2)
+        if not out:
+            for j in range(10):
+                xx = x + 0.008 + j * 0.0105
+                s.line([(xx, y + 0.06 + j * 0.001), (xx + 0.005, y + 0.07)], 30, 1)
+            s.rect(x - 0.03, y + 0.01, x + 0.003, y + 0.055, 60, 30, 2)
+
+    def hammer(x, y, out=False):
+        f, o = (None, 120) if out else (60, 30)
+        s.rect(x - 0.006, y + 0.03, x + 0.006, y + 0.18, None if out else 150, o, 2)
+        s.rect(x - 0.03, y, x + 0.03, y + 0.035, f, o, 2)
+
+    def spade(x, y, out=False):
+        f, o = (None, 120) if out else (90, 30)
+        s.rect(x - 0.005, y, x + 0.005, y + 0.3, None if out else 150, o, 2)
+        s.poly([(x - 0.025, y + 0.3), (x + 0.025, y + 0.3), (x + 0.02, y + 0.4), (x, y + 0.43), (x - 0.02, y + 0.4)], f, o, 2)
+
+    def rake(x, y):
+        s.rect(x - 0.005, y + 0.06, x + 0.005, y + 0.42, 150, 30, 2)
+        s.rect(x - 0.04, y + 0.03, x + 0.04, y + 0.06, 60, 30, 2)
+        for j in range(7):
+            xx = x - 0.035 + j * 0.0117
+            s.line([(xx, y + 0.03), (xx, y)], 30, 2.5)
+
+    def shears(x, y):
+        s.poly([(x, y + 0.12), (x - 0.03, y), (x - 0.015, y)], 220, 30, 1.5)
+        s.poly([(x, y + 0.12), (x + 0.03, y), (x + 0.015, y)], 220, 30, 1.5)
+        s.line([(x - 0.012, y + 0.12), (x - 0.03, y + 0.2)], 60, 4)
+        s.line([(x + 0.012, y + 0.12), (x + 0.03, y + 0.2)], 60, 4)
+
+    saw(0.09, 0.09)
+    tag(0.21, 0.08)
+    saw(0.27, 0.09, out=True)
+    hammer(0.08, 0.22)
+    tag(0.1, 0.21)
+    hammer(0.15, 0.22, out=True)
+    hammer(0.22, 0.22)
+    tag(0.24, 0.21)
+    shears(0.32, 0.22)
+    tag(0.35, 0.2)
+    spade(0.41, 0.08)
+    tag(0.43, 0.07)
+    rake(0.47, 0.08)
+    spade(0.37, 0.08, out=True)
+    for j in range(3):
+        x = 0.07 + j * 0.06
+        s.rect(x, 0.43, x + 0.045, 0.5, 120 + j * 40, 30, 1.5)
+    # (the clerk behind the counter, beside the board, ticking the lending book)
+    s.person(0.585, 0.82, 0.44, 62, arm=(0.53, 0.54))
+    s.rect(0.03, 0.56, 0.68, 0.6, 166, 30, 2)
+    s.rect(0.04, 0.6, 0.67, 0.86, 126, 30, 2)
+    s.poly([(0.43, 0.56), (0.44, 0.52), (0.5, 0.515), (0.56, 0.52), (0.57, 0.56)], 246, 30, 1.5)
+    s.line([(0.5, 0.515), (0.5, 0.56)], 110, 1)
+    for j in range(3):
+        y = 0.527 + j * 0.01
+        s.line([(0.45, y), (0.49, y)], 120, 1)
+        s.line([(0.51, y), (0.55, y)], 120, 1)
+    hammer(0.2, 0.43)
+    s.rect(0.2 - 0.03, 0.43, 0.2 + 0.03, 0.465, 60, 30, 2)
+    s.rect(0.27, 0.52, 0.36, 0.56, 150, 30, 1.5)
+    # (the notice on the counter's front)
+    s.rect(0.12, 0.63, 0.55, 0.83, 248, 30, 2.5)
+    s.d.text(s.P(0.15, 0.655), "用畢請交回", font=kai(s.h * 0.11, True), fill=20)
+    # (the queue: one bringing back a hammer, one with a window frame to book, an older man)
+    s.person(0.75, 0.96, 0.4, 58, arm=(0.7, 0.6))
+    s.rect(0.685, 0.57, 0.705, 0.63, 60, 30, 1.5)
+    s.person(0.85, 0.96, 0.38, 84, arm=(0.83, 0.7))
+    s.rect(0.79, 0.52, 0.88, 0.8, None, 40, 4)
+    s.line([(0.835, 0.52), (0.835, 0.8)], 40, 3)
+    s.line([(0.79, 0.66), (0.88, 0.66)], 40, 3)
+    s.person(0.94, 0.96, 0.36, 100)
+    s.line([(0.965, 0.96 - 0.36 * 0.6), (0.975, 0.96)], 60, 2.5)
+
+
 def ty_market(s, era, rng, note=""):
+    if "工具" in note:
+        # (the street's tool-lending post, the loans held up - the picture is the clue)
+        _tool_station(s, rng)
+        return
     if "收件單" in note or "送修" in note:
         # (the co-operative's counter of mended things waiting to be fetched - the picture is the clue)
         _repair_counter(s, rng)
@@ -2867,7 +2973,83 @@ def ty_animals(s, era, rng):
     s.disc(0.82, 0.74, 0.04, 40)
 
 
-def ty_lake(s, era, rng):
+def _lake_records(s, rng):
+    """A lakeside research station in 2028: on the desk a row of photographs of the same stretch of shore
+    taken in different years - the same tree and boathouse each time, the water standing at a different
+    height in each - with the year under each, and beside them the hand-drawn water-level sheets; through
+    the window the lake itself, fishing boats out on it as on any day (the clue: the long records are now
+    open and complete in places, yet the odd years still share no common cause - and the photographs are
+    ordinary photographs of different years, not the past showing through). Laid out for the newspaper's
+    wide, low frame."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    # (the window onto the lake, boats out on it)
+    s.rect(0.62, 0.05, 0.97, 0.47, 236, 30, 2.5)
+    s.rect(0.625, 0.27, 0.965, 0.465, 150)
+    s.poly([(0.625, 0.27), (0.7, 0.2), (0.78, 0.24), (0.86, 0.18), (0.965, 0.25), (0.965, 0.27)], 176)
+    for j in range(6):
+        y = 0.3 + j * 0.028
+        s.line([(0.63 + (j % 2) * 0.02, y), (0.96, y)], 176, 1)
+    for x, y in ((0.7, 0.36), (0.86, 0.42)):
+        s.poly([(x - 0.04, y), (x + 0.04, y), (x + 0.03, y + 0.025), (x - 0.03, y + 0.025)], 60, 30, 1.5)
+        s.person(x - 0.01, y + 0.002, 0.07, 50)
+    s.line([(0.795, 0.05), (0.795, 0.47)], 30, 3)
+    s.line([(0.62, 0.16), (0.97, 0.16)], 30, 3)
+    s.rect(0.61, 0.47, 0.98, 0.5, 176, 30, 1.5)
+    # (on the wall, the long hand-drawn chart of the lake's level over the years)
+    s.rect(0.04, 0.07, 0.5, 0.44, 248, 30, 2.5)
+    s.d.text(s.P(0.06, 0.09), "歷年水位紀錄", font=kai(s.h * 0.075, True), fill=25)
+    for j in range(4):
+        y = 0.2 + j * 0.06
+        s.line([(0.06, y), (0.48, y)], 200, 1)
+    for j in range(8):
+        x = 0.06 + j * 0.06
+        s.line([(x, 0.19), (x, 0.4)], 214, 1)
+    pts = [(0.06 + j * 0.0105, 0.3 + 0.05 * math.sin(j * 0.55) * (1.6 if j in (11, 12, 27, 28, 29) else 0.6))
+           for j in range(41)]
+    s.line(pts, 30, 2.5)
+    for x0 in (0.165, 0.34):
+        s.rect(x0, 0.19, x0 + 0.03, 0.4, None, 90, 1.5)
+    # (the researcher behind the desk, holding one photograph up to compare)
+    s.person(0.53, 0.86, 0.46, 62, arm=(0.575, 0.43))
+    s.rect(0.56, 0.35, 0.6, 0.43, 244, 30, 1.5)
+    # (the desk, its top seen from above)
+    s.poly([(0.02, 0.58), (0.98, 0.58), (1.0, 0.93), (0.0, 0.93)], 156, 30, 2)
+    s.rect(0.0, 0.93, 1.0, 0.97, 110, 30, 1.5)
+    # (the row of photographs of one shore in different years: the shore, boathouse and tree the same in
+    # each, the water standing at a different height on the gauge post)
+    for i, (year, water) in enumerate((("1986", 0.76), ("1995", 0.79), ("2011", 0.75), ("2028", 0.8))):
+        x0 = 0.04 + i * 0.105
+        s.rect(x0, 0.6, x0 + 0.09, 0.9, 250, 30, 2)
+        s.rect(x0 + 0.008, 0.615, x0 + 0.082, 0.835, 206)
+        s.rect(x0 + 0.008, 0.72, x0 + 0.082, 0.74, 150)
+        s.rect(x0 + 0.008, water, x0 + 0.082, 0.835, 92)
+        s.rect(x0 + 0.045, 0.675, x0 + 0.07, 0.72, 70)
+        s.poly([(x0 + 0.042, 0.675), (x0 + 0.0575, 0.65), (x0 + 0.073, 0.675)], 70)
+        s.line([(x0 + 0.022, 0.72), (x0 + 0.022, 0.68)], 60, 2.5)
+        s.disc(x0 + 0.022, 0.665, 0.022, 90)
+        s.rect(x0 + 0.072, 0.735, x0 + 0.077, 0.83, 240, 30, 1)
+        for j in range(4):
+            s.line([(x0 + 0.072, 0.75 + j * 0.02), (x0 + 0.077, 0.75 + j * 0.02)], 30, 1)
+        s.d.text(s.P(x0 + 0.014, 0.838), year, font=serif(s.h * 0.055, 800), fill=20)
+    # (the hand-drawn water-level sheets)
+    for i, x0 in enumerate((0.47, 0.56)):
+        s.rect(x0, 0.62 + i * 0.02, x0 + 0.08, 0.88 + i * 0.01, 250, 30, 2)
+        for j in range(5):
+            y = 0.66 + i * 0.02 + j * 0.04
+            s.line([(x0 + 0.008, y), (x0 + 0.072, y)], 190, 1)
+        pts = [(x0 + 0.01 + j * 0.012, 0.76 + i * 0.02 - 0.04 * math.sin(j * 1.1 + i)) for j in range(6)]
+        s.line(pts, 30, 2.5)
+    s.rect(0.7, 0.64, 0.82, 0.86, 120, 30, 2)
+    s.rect(0.71, 0.65, 0.81, 0.85, 160)
+    s.line([(0.76, 0.64), (0.76, 0.86)], 30, 1.5)
+
+
+def ty_lake(s, era, rng, note=""):
+    if "照片" in note or "水位" in note:
+        # (one shore photographed over the years beside the water-level sheets - the picture is the clue)
+        _lake_records(s, rng)
+        return
     s.gradient(0, 0.5, 226, 212)
     s.rect(0, 0.5, 1, 1, 165)
     for j in range(12):
@@ -2940,7 +3122,7 @@ def typed(s, ed, rng):
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
     if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室",
-                "港口船隻", "醫院藥房", "書與學者", "市集人群"):
+                "港口船隻", "醫院藥房", "書與學者", "市集人群", "河湖與魚"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
