@@ -1446,7 +1446,86 @@ def _tool_station(s, rng):
     s.line([(0.965, 0.96 - 0.36 * 0.6), (0.975, 0.96)], 60, 2.5)
 
 
+def _laundry(s, rng):
+    """A neighbourhood's public laundry in the autumn of 2071, still in use: a row of washing machines, one
+    stopped with a paper on its door while its part is on the way; above them the station's sign and a
+    shelf of basins lent out for washing by hand; on the wall the board of the next turns, each household's
+    name tag hung in its slot; through the window the washing out on the line; residents taking turns - one
+    loading a machine, one moving a name tag on the board, one carrying a basket of clean washing out to
+    hang (the clue: the deliveries are late, so the street shares what still runs and keeps everyone's
+    turn for next time). People still at it - not a ruin. Laid out for the newspaper's wide, low frame,
+    the signs and tags drawn large so the halftone keeps them."""
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.82, 1, 1, 178)
+    for j in range(5):
+        s.line([(0, 0.85 + j * 0.035), (1, 0.85 + j * 0.035)], 160, 1)
+    for i in range(14):
+        s.line([(i * 0.075, 0.82), (i * 0.075 - 0.03, 1)], 160, 1)
+    # (the window, the washing out on the line beyond it)
+    s.rect(0.03, 0.06, 0.25, 0.52, 238, 30, 3)
+    s.rect(0.035, 0.42, 0.245, 0.515, 196)
+    for x in (0.05, 0.23):
+        s.line([(x, 0.15), (x, 0.47)], 70, 3)
+    sag = [(0.05 + t * 0.018, 0.16 + 0.025 * math.sin(t / 10 * math.pi)) for t in range(11)]
+    s.line(sag, 40, 2)
+    for i, (x, kind, tone) in enumerate(((0.065, "shirt", 250), (0.1, "towel", 150), (0.13, "shirt", 196),
+                                         (0.168, "towel", 240), (0.2, "shirt", 120))):
+        y = 0.16 + 0.025 * math.sin((x - 0.05) / 0.018 / 10 * math.pi)
+        if kind == "shirt":
+            s.poly([(x - 0.014, y), (x + 0.014, y), (x + 0.02, y + 0.06), (x + 0.012, y + 0.05), (x + 0.012, y + 0.17),
+                    (x - 0.012, y + 0.17), (x - 0.012, y + 0.05), (x - 0.02, y + 0.06)], tone, 30, 1.5)
+        else:
+            s.rect(x - 0.012, y, x + 0.012, y + 0.2, tone, 30, 1.5)
+    s.line([(0.14, 0.06), (0.14, 0.52)], 30, 3)
+    # (the board of the next turns: a name tag hung in each household's slot)
+    s.rect(0.28, 0.04, 0.58, 0.5, 244, 30, 2.5)
+    s.d.text(s.P(0.3, 0.06), "下次使用時段", font=kai(s.h * 0.085, True), fill=20)
+    s.line([(0.285, 0.17), (0.575, 0.17)], 40, 2)
+    names = "王林陳李張吳"
+    for i, ch in enumerate(names):
+        c, r = i % 3, i // 3
+        x = 0.3 + c * 0.093
+        y = 0.19 + r * 0.155
+        s.line([(x + 0.025, y), (x + 0.025, y + 0.02)], 30, 2)
+        s.rect(x, y + 0.02, x + 0.05, y + 0.125, 250, 30, 2)
+        s.d.text(s.P(x + 0.009, y + 0.03), ch, font=kai(s.h * 0.08, True), fill=15)
+        s.rect(x + 0.056, y + 0.04, x + 0.085, y + 0.06, 90)
+        s.rect(x + 0.056, y + 0.08, x + 0.078, y + 0.1, 150)
+    # (the station's sign and the shelf of basins lent out for washing by hand)
+    s.rect(0.64, 0.04, 0.95, 0.17, 246, 30, 2.5)
+    s.d.text(s.P(0.665, 0.055), "公共洗衣站", font=kai(s.h * 0.095, True), fill=20)
+    s.rect(0.6, 0.31, 0.97, 0.33, 120, 30, 1.5)
+    for i in range(4):
+        x = 0.63 + i * 0.09
+        for j in range(3):
+            s.poly([(x - 0.032, 0.31 - j * 0.03), (x + 0.032, 0.31 - j * 0.03), (x + 0.024, 0.285 - j * 0.03),
+                    (x - 0.024, 0.285 - j * 0.03)], 200 - j * 25, 30, 1.5)
+    # (the row of washing machines, the middle one stopped, a paper on its door)
+    for i in range(3):
+        x0 = 0.6 + i * 0.124
+        s.rect(x0, 0.4, x0 + 0.114, 0.82, 236, 30, 2.5)
+        s.rect(x0, 0.4, x0 + 0.114, 0.47, 200, 30, 1.5)
+        s.disc(x0 + 0.085, 0.435, 0.018, 90)
+        s.disc(x0 + 0.057, 0.63, 0.13, 110, 30, 3)
+        s.disc(x0 + 0.057, 0.63, 0.09, 176 if i != 1 else 210)
+        if i == 1:
+            s.rect(x0 + 0.012, 0.5, x0 + 0.102, 0.72, 250, 30, 2)
+            s.d.text(s.P(x0 + 0.018, 0.555), "暫停", font=kai(s.h * 0.085, True), fill=15)
+    # (the residents taking turns)
+    s.person(0.32, 0.97, 0.46, 70, arm=(0.27, 0.75))
+    s.oval(0.26, 0.78, 0.07, 0.04, 150, 30, 2)
+    for j in range(3):
+        s.oval(0.245 + j * 0.014, 0.75, 0.025, 0.02, 230 - j * 30, 30, 1)
+    s.person(0.445, 0.97, 0.48, 58, arm=(0.47, 0.43))
+    s.person(0.56, 0.97, 0.44, 84, arm=(0.63, 0.62))
+    s.oval(0.585, 0.92, 0.04, 0.025, 150, 30, 2)
+
+
 def ty_market(s, era, rng, note=""):
+    if "洗衣" in note:
+        # (the public laundry sharing what still runs, the turns kept - the picture is the clue)
+        _laundry(s, rng)
+        return
     if "工具" in note:
         # (the street's tool-lending post, the loans held up - the picture is the clue)
         _tool_station(s, rng)
@@ -2750,7 +2829,117 @@ def _village_library(s, rng):
     s.disc(0.915, 0.6, 0.02, None, 60, 1.5)
 
 
+def _xmas_card(s, x0, y0, x1, y1):
+    """One printed holiday card of the 1840s, folded in three: a family at a laden table in the middle
+    panel, a small figure giving to the poor in each side panel - drawn as dark lines on a pale card so
+    the engraved page keeps it."""
+    s.rect(x0, y0, x1, y1, 248, 30, 2)
+    w = x1 - x0
+    a, b = x0 + w * 0.27, x0 + w * 0.73
+    s.line([(a, y0), (a, y1)], 60, 1.5)
+    s.line([(b, y0), (b, y1)], 60, 1.5)
+    hh = y1 - y0
+    # (the middle panel: heads round a table, a raised glass)
+    ty = y0 + hh * 0.62
+    s.rect(a + w * 0.04, ty, b - w * 0.04, ty + hh * 0.08, 60)
+    for j in range(4):
+        hx = a + w * (0.08 + j * 0.1)
+        s.disc(hx, ty - hh * 0.14, hh * 0.07, 50)
+        s.rect(hx - w * 0.025, ty - hh * 0.07, hx + w * 0.025, ty, 90)
+    s.line([(b - w * 0.08, ty - hh * 0.2), (b - w * 0.06, ty - hh * 0.36)], 40, 1.5)
+    s.line([(a + w * 0.06, y0 + hh * 0.86), (b - w * 0.06, y0 + hh * 0.86)], 90, 1.5)
+    # (the side panels: one small standing figure each)
+    for cx in (x0 + w * 0.135, x0 + w * 0.865):
+        s.disc(cx, y0 + hh * 0.34, hh * 0.06, 60)
+        s.poly([(cx - w * 0.04, y0 + hh * 0.42), (cx + w * 0.04, y0 + hh * 0.42), (cx + w * 0.05, y0 + hh * 0.82),
+                (cx - w * 0.05, y0 + hh * 0.82)], 120, 40, 1)
+
+
+def _envelope(s, x0, y0, x1, y1, written=False, stamp=False):
+    s.rect(x0, y0, x1, y1, 246, 30, 2)
+    mx = (x0 + x1) / 2
+    s.line([(x0, y0), (mx, y0 + (y1 - y0) * 0.45), (x1, y0)], 60, 1.5)
+    if written:
+        # (a hand-written address: three lines of looping script)
+        for j in range(3):
+            y = y0 + (y1 - y0) * (0.58 + j * 0.13)
+            xa = x0 + (x1 - x0) * (0.2 + j * 0.05)
+            pts = [(xa + t * (x1 - x0) * 0.55 / 12, y + 0.008 * math.sin(t * 1.7)) for t in range(13)]
+            s.line(pts, 30, 1.5)
+    if stamp:
+        # (the penny stamp of 1840 in the corner)
+        s.rect(x1 - (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.08, x1 - (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.38, 40)
+
+
+def _card_shop(s, rng):
+    """A London stationer's in December 1843, when printed holiday cards were first sold: a rack of the new
+    cards on the wall under a sign, shelves of paper and ink behind the counter, and on the counter cards
+    showing a family at a laden table, envelopes and one already addressed by hand with its penny stamp,
+    an inkwell and quill; the shopkeeper behind, and before the window two customers choosing cards to
+    send to family far away (the clue: ordinary people writing ahead, sure of a reply and of seeing one
+    another next year). Drawn as dark lines on pale things so the engraved page keeps it, laid out for the
+    newspaper's wide, low frame."""
+    s.rect(0, 0, 1, 1, 212)
+    s.rect(0, 0.88, 1, 1, 168)
+    for j in range(3):
+        s.line([(0, 0.91 + j * 0.03), (1, 0.91 + j * 0.03)], 140, 1)
+    # (the rack of new cards on the wall, under its sign)
+    s.rect(0.03, 0.04, 0.3, 0.46, 250, 30, 2.5)
+    s.d.text(s.P(0.062, 0.06), "節日賀卡", font=kai(s.h * 0.1, True), fill=20)
+    s.line([(0.035, 0.19), (0.295, 0.19)], 40, 2)
+    for r in range(2):
+        for c in range(2):
+            x = 0.045 + c * 0.13
+            y = 0.21 + r * 0.125
+            _xmas_card(s, x, y, x + 0.115, y + 0.105)
+    # (shelves of paper and ink behind the counter)
+    s.rect(0.33, 0.04, 0.69, 0.44, 150, 30, 2)
+    for y in (0.17, 0.3, 0.43):
+        s.rect(0.33, y, 0.69, y + 0.014, 100, 30, 1)
+    for i in range(9):
+        x = 0.345 + i * 0.038
+        s.rect(x, 0.1 + (i % 3) * 0.015, x + 0.03, 0.17, 240 - (i % 3) * 18, 40, 1.2)
+    for i in range(7):
+        x = 0.35 + i * 0.048
+        s.rect(x, 0.235, x + 0.022, 0.3, 70, 30, 1)
+        s.rect(x + 0.005, 0.22, x + 0.017, 0.235, 120, 30, 1)
+    for i in range(5):
+        x = 0.35 + i * 0.066
+        for j in range(4):
+            s.rect(x, 0.43 - 0.022 - j * 0.022, x + 0.05, 0.43 - j * 0.022, 244 - j * 10, 40, 1)
+    # (the window, bright behind the customers)
+    s.rect(0.73, 0.04, 0.97, 0.6, 250, 30, 3)
+    s.line([(0.85, 0.04), (0.85, 0.6)], 30, 3)
+    for y in (0.22, 0.41):
+        s.line([(0.73, y), (0.97, y)], 30, 3)
+    s.rect(0.72, 0.6, 0.98, 0.64, 150, 30, 2)
+    # (the shopkeeper behind the counter)
+    s.person(0.53, 0.86, 0.46, 70, arm=(0.47, 0.6))
+    # (the counter, its top seen from a little above)
+    s.poly([(0.05, 0.5), (0.68, 0.5), (0.7, 0.74), (0.03, 0.74)], 176, 30, 2)
+    s.rect(0.03, 0.74, 0.7, 0.88, 120, 30, 2)
+    for x in (0.2, 0.37, 0.54):
+        s.line([(x, 0.74), (x, 0.88)], 60, 1.5)
+    # (on it: three cards laid out, a stack of envelopes, one addressed and stamped, an inkwell and quill)
+    for i, x in enumerate((0.07, 0.21, 0.35)):
+        _xmas_card(s, x, 0.53 + (i % 2) * 0.02, x + 0.125, 0.66 + (i % 2) * 0.02)
+    for j in range(4):
+        _envelope(s, 0.5 - j * 0.003, 0.6 - j * 0.012, 0.58 - j * 0.003, 0.68 - j * 0.012)
+    _envelope(s, 0.585, 0.585, 0.675, 0.715, written=True, stamp=True)
+    s.oval(0.62, 0.545, 0.018, 0.022, 40)
+    s.line([(0.625, 0.54), (0.655, 0.44)], 40, 2)
+    s.poly([(0.648, 0.47), (0.665, 0.43), (0.66, 0.475)], 120, 40, 1)
+    # (the customers before the window: one holding a card up to look, one reaching for another)
+    s.person(0.8, 0.95, 0.6, 50, hat="top", arm=(0.755, 0.47))
+    _xmas_card(s, 0.71, 0.4, 0.8, 0.49)
+    s.person(0.91, 0.95, 0.54, 76, arm=(0.69, 0.66))
+
+
 def ty_scholar(s, era, rng, note=""):
+    if "賀卡" in note:
+        # (the first holiday cards on a stationer's counter - the picture is the clue)
+        _card_shop(s, rng)
+        return
     if "魚骨" in note:
         # (two trays of alike finds from an altar and a house, kept apart by their labels - the picture
         # is the clue)
