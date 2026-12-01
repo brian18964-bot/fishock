@@ -1522,6 +1522,88 @@ def _altar_tablet(s, rng):
     s.person(0.52, 0.94, 0.42, 80, arm=(0.43, 0.5))
 
 
+def _fishbone(s, x, y, w, fill, bold=1.0):
+    """A fish skeleton lying on its side: spine, ribs, a head and a tail, w wide (of the width); bold
+    thickens the lines (light bones on a dark ground are lost to an engraved page's hatching otherwise)."""
+    k = s.h / s.w
+    s.line([(x - w / 2, y), (x + w / 2, y)], fill, 2 * bold)
+    for i in range(5):
+        xi = x - w / 3 + i * w / 7.5
+        s.line([(xi, y - w * 0.35 / k), (xi + w * 0.04, y), (xi, y + w * 0.35 / k)], fill, 1.5 * bold)
+    s.poly([(x - w / 2, y), (x - w * 0.36, y - w * 0.3 / k), (x - w * 0.36, y + w * 0.3 / k)], fill)
+    s.poly([(x + w / 2, y), (x + w * 0.62, y - w * 0.3 / k), (x + w * 0.62, y + w * 0.3 / k)], None, fill, 1.5 * bold)
+
+
+def _strata_dig(s, rng):
+    """An 1890s dig cut beside a half-buried altar carved with a fish: the trench wall shows its layers -
+    fish bones in the deepest, potsherds above, grain in the upper - each tagged with its number, a
+    worker brushing the face; on the table beside it the finds kept in three trays numbered to match and
+    the hand-drawn section of the layers on an easel, a scholar pointing at it (the clue: the offerings
+    changed over the years, fish below and grain above - though bones and grain may just be the leavings
+    of ordinary meals). Drawn in strong lights and darks so it survives the engraved page."""
+    s.gradient(0, 0.3, 230, 214)
+    for j in range(9):
+        x = 0.62 + j * 0.045
+        s.oval(x, 0.28, 0.04, 0.035, 150 - (j % 3) * 15)
+    s.rect(0, 0.3, 1, 1, 186)
+    s.rect(0, 0.3, 1, 0.34, 150, 60, 1)
+    for j in range(30):
+        x = j / 30
+        s.line([(x, 0.3), (x + 0.008, 0.285)], 90, 1)
+    # (the trench wall in section: four layers, finds in each, a numbered tag on each)
+    bands = ((0.34, 0.46, 200), (0.46, 0.58, 140), (0.58, 0.72, 214), (0.72, 0.88, 92))
+    for y0, y1, tone in bands:
+        s.rect(0.04, y0, 0.62, y1, tone)
+    for y in (0.46, 0.58, 0.72, 0.88):
+        s.line([(0.04 + j * 0.0725, y + (0.008 if j % 2 else -0.006)) for j in range(9)], 40, 2)
+    s.rect(0.04, 0.88, 0.62, 0.93, 128, 40, 1.5)
+    s.rect(0.04, 0.34, 0.62, 0.88, None, 40, 2)
+    for i in range(14):
+        x, y = 0.34 + (i * 0.37) % 0.22, 0.48 + (i * 0.31) % 0.08
+        s.oval(x, y, 0.006, 0.01, 40)
+    for x, y in ((0.36, 0.62), (0.48, 0.67), (0.53, 0.6)):
+        s.poly([(x, y), (x + 0.03, y - 0.012), (x + 0.045, y + 0.005), (x + 0.012, y + 0.02)], 60)
+    _fishbone(s, 0.47, 0.645, 0.05, 60)
+    for x, y in ((0.36, 0.77), (0.5, 0.8), (0.42, 0.84), (0.55, 0.755)):
+        _fishbone(s, x, y, 0.06, 236, bold=2.2)
+    f = kai(s.h * 0.036, True)
+    for name, y in (("一", 0.5), ("二", 0.63), ("三", 0.78)):
+        s.rect(0.54, y, 0.575, y + 0.05, 246, 40, 1.5)
+        s.d.text(s.P(0.545, y + 0.004), name, font=f, fill=30)
+    # (the altar, its top above ground and its foot down through the layers)
+    s.rect(0.09, 0.2, 0.29, 0.68, 222, 40, 2)
+    s.rect(0.075, 0.18, 0.305, 0.215, 196, 40, 1.5)
+    _carved_fish(s, 0.165, 0.265, 0.06, 0.02, 196, line=40)
+    s.line([(0.09, 0.34), (0.29, 0.34)], 120, 1)
+    s.person(0.33, 0.88, 0.3, 50, arm=(0.38, 0.66))
+    s.line([(0.38, 0.66), (0.395, 0.645)], 40, 4)
+    # (the table: three trays numbered like the tags, the drawn section on an easel, the scholar)
+    s.line([(0.78, 0.5), (0.74, 0.6)], 60, 2)
+    s.line([(0.9, 0.5), (0.94, 0.6)], 60, 2)
+    s.rect(0.72, 0.16, 0.96, 0.5, 246, 40, 2)
+    for j, tone in enumerate((210, 160, 222, 110)):
+        y = 0.2 + j * 0.07
+        s.rect(0.78, y, 0.94, y + 0.07, tone, 60, 1)
+    s.rect(0.74, 0.17, 0.78, 0.36, 230, 40, 1.5)
+    for name, y in (("一", 0.27), ("二", 0.34), ("三", 0.41)):
+        s.d.text(s.P(0.948, y), name, font=kai(s.h * 0.028, True), fill=40)
+    s.rect(0.68, 0.6, 0.98, 0.64, 150, 40, 1.5)
+    for x in (0.7, 0.96):
+        s.line([(x, 0.64), (x, 0.92)], 50, 3)
+    for i, (x0, name) in enumerate(((0.69, "一"), (0.79, "二"), (0.89, "三"))):
+        s.rect(x0, 0.545, x0 + 0.08, 0.6, 240, 40, 1.5)
+        if i == 0:
+            for j in range(7):
+                s.oval(x0 + 0.012 + j * 0.009, 0.575 + (j % 2) * 0.008, 0.005, 0.008, 40)
+        elif i == 1:
+            s.poly([(x0 + 0.015, 0.57), (x0 + 0.04, 0.562), (x0 + 0.05, 0.578), (x0 + 0.022, 0.588)], 60)
+        else:
+            _fishbone(s, x0 + 0.04, 0.573, 0.05, 40)
+        s.rect(x0 + 0.025, 0.645, x0 + 0.055, 0.69, 246, 40, 1.5)
+        s.d.text(s.P(x0 + 0.028, 0.647), name, font=f, fill=30)
+    s.person(0.655, 0.95, 0.42, 60, arm=(0.75, 0.38))
+
+
 def _alley_altar(s, rng):
     """A narrow paved lane between houses of different ages - an old stone house with small windows on
     one side, a later brick row with tall windows on the other - and down at its end a low stone altar
@@ -1667,6 +1749,11 @@ def _road_channel(s, rng):
 
 
 def ty_altar(s, era, rng, note=""):
+    if "地層" in note or "出土" in note:
+        # (the trench beside the altar, fish bones below and grain above, the finds kept by layer - the
+        # picture is the clue)
+        _strata_dig(s, rng)
+        return
     if "石渠" in note or "施工" in note:
         # (the street dug up on an old channel and the altar beside it - the picture is the clue)
         _road_channel(s, rng)
@@ -2180,7 +2267,80 @@ def _rubbing_table(s, rng):
         s.d.text(s.P(tx + 0.017, ty + 0.004), name, font=f, fill=30)
 
 
+def _school_wait(s, rng):
+    """A village classroom after school, still in use: next lesson's reminder chalked on the board, a few
+    children reading and writing at their desks while they wait, the school bags left on the empty desks,
+    a plate of snacks the volunteers brought, and at the open door the teacher with the pickup list -
+    who has come, and which neighbour may take whom; through the window an ordinary car waiting (the clue:
+    the transfers stopped, so the children wait to be fetched, and their things are kept for the next
+    lesson). People still at it - not a ruin."""
+    s.rect(0, 0, 1, 1, 216)
+    s.rect(0, 0.74, 1, 1, 178)
+    for j in range(5):
+        s.line([(0, 0.78 + j * 0.045), (1, 0.78 + j * 0.045)], 164, 1)
+    s.rect(0.2, 0.08, 0.6, 0.36, 66, 40, 3)
+    s.rect(0.2, 0.36, 0.6, 0.38, 150, 40, 1)
+    s.d.text(s.P(0.24, 0.12), "明天帶作業簿", font=kai(s.h * 0.052, True), fill=226)
+    for j in range(3):
+        y = 0.23 + j * 0.04
+        s.line([(0.24, y), (0.5 - j * 0.05, y)], 190, 2)
+    for x, w in ((0.27, 0.02), (0.31, 0.015)):
+        s.rect(x, 0.365, x + w, 0.375, 240)
+    # (the window: an ordinary car waiting outside)
+    s.rect(0.64, 0.1, 0.84, 0.4, 236, 40, 2)
+    s.rect(0.645, 0.32, 0.835, 0.395, 176)
+    s.poly([(0.67, 0.33), (0.68, 0.29), (0.72, 0.27), (0.78, 0.27), (0.8, 0.3), (0.81, 0.33)], 120, 40, 1.5)
+    s.poly([(0.69, 0.3), (0.72, 0.28), (0.745, 0.28), (0.745, 0.3)], 220)
+    for x in (0.695, 0.785):
+        s.disc(x, 0.335, 0.016, 40)
+    s.oval(0.66, 0.2, 0.03, 0.06, 150)
+    s.rect(0.64, 0.1, 0.84, 0.4, None, 40, 2)
+    s.line([(0.74, 0.1), (0.74, 0.4)], 40, 2)
+    s.rect(0.63, 0.4, 0.85, 0.42, 190, 40, 1)
+    # (the open door and the teacher with the pickup list)
+    s.rect(0.88, 0.16, 0.99, 0.76, 150, 40, 2)
+    s.rect(0.895, 0.18, 0.99, 0.76, 92)
+    s.person(0.84, 0.92, 0.44, 60, arm=(0.8, 0.56))
+    s.rect(0.745, 0.5, 0.81, 0.6, 246, 40, 1.5)
+    s.rect(0.765, 0.49, 0.79, 0.51, 60)
+    for j in range(4):
+        y = 0.525 + j * 0.018
+        s.line([(0.752, y), (0.8 - (j % 2) * 0.015, y)], 110, 1.5)
+        if j < 2:
+            s.line([(0.752, y - 0.004), (0.756, y + 0.002), (0.762, y - 0.008)], 40, 1.5)
+    # (the desks: children at three, bags left on the others)
+    k = s.h / s.w
+    seats = ((0.24, 0.66, "child"), (0.44, 0.66, "bag"), (0.64, 0.66, "child"),
+             (0.16, 0.88, "bag"), (0.38, 0.88, "child"), (0.6, 0.88, "bag"))
+    for x, y, who in seats:
+        if who == "child":
+            s.person(x, y + 0.04, 0.24, 70)
+        s.poly([(x - 0.08, y - 0.06), (x + 0.08, y - 0.06), (x + 0.09, y - 0.03), (x - 0.09, y - 0.03)], 170, 40, 1.5)
+        for dx in (-0.075, 0.075):
+            s.line([(x + dx, y - 0.03), (x + dx, y + 0.06)], 50, 2.5)
+        if who == "child":
+            s.poly([(x - 0.04, y - 0.055), (x + 0.02, y - 0.06), (x + 0.025, y - 0.04), (x - 0.035, y - 0.035)], 244, 40, 1)
+            s.line([(x - 0.01, y - 0.058), (x - 0.006, y - 0.037)], 120, 1)
+        else:
+            s.d.rounded_rectangle([s.P(x - 0.03, y - 0.13), s.P(x + 0.03, y - 0.055)], radius=int(s.h * 0.012),
+                                  fill=120, outline=40, width=int(s.h / 200))
+            s.line([(x - 0.03, y - 0.1), (x + 0.03, y - 0.1)], 40, 1.5)
+            s.line([(x - 0.012, y - 0.13), (x - 0.008, y - 0.15), (x + 0.008, y - 0.15), (x + 0.012, y - 0.13)], 40, 1.5)
+    s.rect(0.01, 0.5, 0.14, 0.53, 160, 40, 1.5)
+    for x in (0.02, 0.13):
+        s.line([(x, 0.53), (x, 0.74)], 50, 2.5)
+    s.oval(0.06, 0.49, 0.06 / k * k * 0.9, 0.012, 240, 40, 1)
+    for j in range(4):
+        s.disc(0.04 + j * 0.013, 0.482, 0.008, 150)
+    for x in (0.105, 0.125):
+        s.rect(x, 0.465, x + 0.012, 0.5, 236, 40, 1)
+
+
 def ty_scholar(s, era, rng, note=""):
+    if "接送" in note or "學童" in note:
+        # (the classroom where the children wait to be fetched - the picture is the clue)
+        _school_wait(s, rng)
+        return
     if "摹本" in note:
         # (three rubbings, one fish, three ways of counting, three tags - the picture is the clue)
         _rubbing_table(s, rng)
