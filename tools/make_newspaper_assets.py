@@ -1534,6 +1534,66 @@ def _fishbone(s, x, y, w, fill, bold=1.0):
     s.poly([(x + w / 2, y), (x + w * 0.62, y - w * 0.3 / k), (x + w * 0.62, y + w * 0.3 / k)], None, fill, 1.5 * bold)
 
 
+def _fish_plates(s, rng):
+    """A potter's table by the sea, about 400 BC: three new fish plates propped on a rail, each painted with
+    two kinds of sea fish (and a shell) round the little well for the sauce, and on a frame beside them a
+    drawing taken from an old fish altar - the same three fish shapes, but each followed by its row of cut
+    marks; a fisherman pointing from one to the other (the clue: the fish look alike, but only the altar
+    counts - a plate's fish are just fish). Cut into stone, so it is drawn in big shapes and dark fills
+    that survive being pecked."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 226)
+    # (the sea behind: its edge, a few waves and a boat)
+    s.line([(0, 0.16), (1, 0.16)], 60, 2)
+    for j in range(5):
+        x = 0.03 + j * 0.1
+        s.line([(x, 0.215), (x + 0.025, 0.19), (x + 0.05, 0.215)], 90, 1.5)
+    _ship(s, 0.3, 0.15, 0.1, "ancient", 70)
+    s.rect(0, 0.74, 1, 1, 204)
+    # (the fisherman behind the table, pointing from the plates to the drawing)
+    s.person(0.94, 0.97, 0.62, 62, arm=(0.845, 0.34))
+    # (the drawing of the altar, hung on a frame that stands on the table)
+    for x in (0.555, 0.875):
+        s.line([(x, 0.05), (x, 0.74)], 50, 4)
+    s.line([(0.54, 0.06), (0.89, 0.06)], 50, 4)
+    s.rect(0.57, 0.08, 0.86, 0.7, 244, 40, 2)
+    s.rect(0.6, 0.2, 0.83, 0.6, 232, 40, 2.5)
+    s.rect(0.588, 0.16, 0.842, 0.205, 214, 40, 2)
+    s.rect(0.59, 0.6, 0.84, 0.635, 214, 40, 2)
+    s.rect(0.58, 0.635, 0.85, 0.67, 214, 40, 2)
+    for x, y0, y1 in ((0.615, 0.2, 0.24), (0.81, 0.53, 0.6), (0.79, 0.2, 0.235)):
+        s.line([(x, y0), (x + 0.008, (y0 + y1) / 2), (x, y1)], 90, 1.5)
+    kinds = ((0.08, 0.019), (0.064, 0.027), (0.05, 0.038))
+    for i, (rx, ry) in enumerate(kinds):
+        y = 0.28 + i * 0.12
+        _carved_fish(s, 0.64, y, rx, ry, 80, line=40)
+        for j in range(5 - i):
+            x = 0.7 + j * 0.022
+            s.line([(x, y - 0.035), (x, y + 0.035)], 40, 4)
+    # (the table, and the rail the plates lean on)
+    s.poly([(0.02, 0.72), (0.98, 0.72), (1.0, 0.8), (0.0, 0.8)], 156, 40, 2.5)
+    for y in (0.745, 0.775):
+        s.line([(0.03, y), (0.3, y + 0.004), (0.62, y - 0.003), (0.97, y)], 90, 1.5)
+    for x in (0.05, 0.5, 0.95):
+        s.line([(x, 0.8), (x, 0.99)], 40, 6)
+    s.rect(0.02, 0.66, 0.52, 0.72, 150, 40, 1.5)
+    # (the plates: fish round the well, a shell, and no marks)
+    for i, cx in enumerate((0.095, 0.275, 0.455)):
+        cy, r = 0.46, 0.2
+        s.disc(cx, cy, r, 238, 40, 2.5)
+        s.disc(cx, cy, r * 0.86, None, 80, 1.5)
+        s.disc(cx, cy, 0.05, 110, 40, 1.5)
+        a, b = kinds[i], kinds[(i + 1) % 3]
+        _carved_fish(s, cx - 0.008, cy - 0.1, a[0], a[1], 80, line=40)
+        _carved_fish(s, cx - 0.008, cy + 0.1, b[0], b[1], 80, line=40)
+        if i != 1:
+            sx, sy = cx + 0.047 * (1 if i == 0 else -1), cy + 0.025
+            arc = [(sx + 0.045 * k * math.cos(t), sy - 0.055 * math.sin(t)) for t in np.linspace(0.25, math.pi - 0.25, 7)]
+            s.poly([(sx, sy)] + arc, 186, 40, 2)
+            for x, y in arc[1:-1]:
+                s.line([(sx, sy), (x, y)], 40, 2)
+
+
 def _strata_dig(s, rng):
     """An 1890s dig cut beside a half-buried altar carved with a fish: the trench wall shows its layers -
     fish bones in the deepest, potsherds above, grain in the upper - each tagged with its number, a
@@ -1749,6 +1809,11 @@ def _road_channel(s, rng):
 
 
 def ty_altar(s, era, rng, note=""):
+    if "陶盤" in note:
+        # (painted fish plates beside a drawing of the altar: alike fish, but only the altar's are counted -
+        # the picture is the clue)
+        _fish_plates(s, rng)
+        return
     if "地層" in note or "出土" in note:
         # (the trench beside the altar, fish bones below and grain above, the finds kept by layer - the
         # picture is the clue)
@@ -2336,7 +2401,93 @@ def _school_wait(s, rng):
         s.rect(x, 0.465, x + 0.012, 0.5, 236, 40, 1)
 
 
+def _village_library(s, rng):
+    """A mountain village library in the autumn of 2071, still open: residents choosing books at the
+    wooden shelves, children reading picture books at the table under a window onto the hills, and at the
+    counter the open lending book, a tied stack of books waiting for the delivery that has stopped, and a
+    hand-written notice for next week's story time (the clue: the cross-district deliveries are held up,
+    so loans wait and the library goes on with what it has, still planning next week). People still at it -
+    not a ruin."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.8, 1, 1, 172)
+    for j in range(5):
+        s.line([(0, 0.82 + j * 0.04), (1, 0.82 + j * 0.04)], 156, 1)
+    # (the shelves, full, their books of every shade)
+    s.rect(0.02, 0.04, 0.35, 0.8, 104, 40, 2.5)
+    for r in range(5):
+        y1 = 0.18 + r * 0.14
+        s.rect(0.035, y1 - 0.125, 0.335, y1, 196)
+        x = 0.04
+        while x < 0.32:
+            bw = 0.011 + rng.random() * 0.011
+            bh = 0.075 + rng.random() * 0.04
+            if r == 1 and 0.18 < x < 0.22:
+                x += 0.03
+                continue
+            s.rect(x, y1 - bh, min(x + bw, 0.33), y1, int(70 + rng.random() * 150), 40, 1)
+            x += bw + 0.003
+        s.rect(0.03, y1, 0.34, y1 + 0.015, 128, 40, 1)
+    # (two residents choosing: one reaching for a book, one reading where she stands)
+    s.person(0.15, 0.9, 0.52, 46, arm=(0.2, 0.3))
+    s.rect(0.195, 0.24, 0.22, 0.31, 236, 40, 1.5)
+    s.person(0.29, 0.9, 0.46, 60, arm=(0.33, 0.55))
+    s.poly([(0.305, 0.53), (0.33, 0.51), (0.355, 0.53), (0.355, 0.57), (0.33, 0.555), (0.305, 0.57)], 244, 40, 1)
+    # (the window onto the hills, over the reading table)
+    s.rect(0.42, 0.06, 0.64, 0.36, 238, 40, 2.5)
+    s.poly([(0.425, 0.3), (0.47, 0.17), (0.51, 0.24), (0.565, 0.13), (0.635, 0.27), (0.635, 0.355), (0.425, 0.355)], 150)
+    for j in range(7):
+        x = 0.435 + j * 0.03
+        s.poly([(x, 0.355), (x + 0.012, 0.3 - (j % 2) * 0.02), (x + 0.024, 0.355)], 96)
+    s.line([(0.53, 0.06), (0.53, 0.36)], 40, 2.5)
+    s.line([(0.42, 0.21), (0.64, 0.21)], 40, 2.5)
+    s.rect(0.41, 0.36, 0.65, 0.38, 176, 40, 1.5)
+    # (the children behind the reading table, picture books open in front of them)
+    for x, h, tone in ((0.43, 0.27, 66), (0.53, 0.24, 84), (0.63, 0.28, 56)):
+        s.person(x, 0.72, h, tone)
+    s.poly([(0.37, 0.6), (0.69, 0.6), (0.71, 0.645), (0.35, 0.645)], 150, 40, 2)
+    for x in (0.38, 0.68):
+        s.line([(x, 0.645), (x, 0.86)], 50, 3)
+    for x in (0.43, 0.53, 0.63):
+        s.poly([(x - 0.04, 0.605), (x, 0.598), (x + 0.04, 0.605), (x + 0.042, 0.635), (x, 0.628), (x - 0.042, 0.635)],
+               246, 40, 1)
+        s.line([(x, 0.598), (x, 0.628)], 110, 1)
+        s.disc(x - 0.02, 0.615, 0.008, 120)
+    # (the counter: the librarian writing in the lending book, the stack waiting to go)
+    s.rect(0.73, 0.06, 0.97, 0.15, 244, 40, 2)
+    s.d.text(s.P(0.755, 0.075), "借還書處", font=kai(s.h * 0.05, True), fill=40)
+    s.person(0.82, 0.68, 0.44, 62, arm=(0.77, 0.45))
+    s.rect(0.69, 0.47, 1.0, 0.51, 176, 40, 2)
+    s.rect(0.7, 0.51, 0.99, 0.86, 120, 40, 2)
+    s.poly([(0.71, 0.47), (0.715, 0.44), (0.75, 0.435), (0.785, 0.44), (0.79, 0.47)], 246, 40, 1.5)
+    s.line([(0.75, 0.435), (0.75, 0.47)], 110, 1)
+    for j in range(3):
+        y = 0.446 + j * 0.008
+        s.line([(0.72, y), (0.744, y)], 120, 1)
+        s.line([(0.758, y), (0.782, y)], 120, 1)
+    for j, (bw, tone) in enumerate(((0.07, 90), (0.064, 200), (0.072, 140), (0.06, 70), (0.066, 220))):
+        y = 0.465 - j * 0.022
+        s.rect(0.9 - bw / 2, y - 0.02, 0.9 + bw / 2, y, tone, 40, 1)
+    s.line([(0.9, 0.36), (0.9, 0.465)], 30, 2)
+    s.line([(0.865, 0.42), (0.935, 0.42)], 30, 2)
+    s.rect(0.94, 0.37, 0.99, 0.41, 246, 40, 1)
+    s.d.text(s.P(0.943, 0.372), "待送", font=kai(s.h * 0.03, True), fill=30)
+    # (the hand-written notice taped on the counter's front)
+    s.rect(0.735, 0.55, 0.955, 0.8, 246, 40, 2)
+    for x, y in ((0.735, 0.55), (0.935, 0.55)):
+        s.rect(x - 0.01, y - 0.012, x + 0.03, y + 0.012, 200)
+    f = kai(s.h * 0.06, True)
+    s.d.text(s.P(0.765, 0.575), "下週", font=f, fill=30)
+    s.d.text(s.P(0.75, 0.66), "故事時間", font=f, fill=30)
+    s.line([(0.75, 0.765), (0.94, 0.765)], 90, 1.5)
+    s.disc(0.915, 0.6, 0.02, None, 60, 1.5)
+
+
 def ty_scholar(s, era, rng, note=""):
+    if "圖書館" in note or "借閱" in note:
+        # (the library still lending, its delivered books held up - the picture is the clue)
+        _village_library(s, rng)
+        return
     if "接送" in note or "學童" in note:
         # (the classroom where the children wait to be fetched - the picture is the clue)
         _school_wait(s, rng)
