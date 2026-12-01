@@ -1252,7 +1252,103 @@ def _dinner_pickup(s, rng):
         s.rect(x0 + 0.01, 0.73, x0 + 0.05, 0.76, 220)
 
 
+def _shoe(s, x, y, L, fill, sole=60):
+    """A small shoe seen from the side, its toe to the left: L long (of the width), standing on y."""
+    k = s.h / s.w
+    hgt = L / k * 0.45
+    s.poly([(x - L / 2, y), (x + L / 2, y), (x + L / 2, y - hgt), (x + L * 0.2, y - hgt),
+            (x - L * 0.05, y - hgt * 0.55), (x - L / 2, y - hgt * 0.4)], fill, 40, 1.5)
+    s.rect(x - L / 2, y - hgt * 0.16, x + L / 2, y, sole)
+
+
+def _repair_counter(s, rng):
+    """A village co-operative's counter in the autumn of 2071, still open: on the shelves behind, mended
+    things waiting to be fetched - shoes, folded clothes, a kettle, a lamp, a radio - each with its paper
+    claim slip; on the counter a pair of children's shoes with new soles and their slip tied on, a stack of
+    mended clothes and the slip book; the clerk handing over a parcel to the first of a short queue - a
+    resident holding out a slip, a parent with a child, an old woman with a bag; a notice on the counter's
+    front (the clue: the cross-district deliveries are held up, so things come back late or are mended by
+    the local tailors, and what is not fetched is kept). People still at it - not a ruin."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.82, 1, 1, 176)
+    for j in range(5):
+        s.line([(0, 0.85 + j * 0.035), (1, 0.85 + j * 0.035)], 160, 1)
+    # (the signs and the shoes are drawn large: the newspaper's frame is wide and low, and halftone loses
+    # anything small)
+    s.rect(0.64, 0.05, 0.96, 0.23, 246, 30, 2.5)
+    s.d.text(s.P(0.67, 0.075), "送修領取", font=kai(s.h * 0.12, True), fill=20)
+    # (the shelves behind, mended things on them, each with its slip)
+    s.rect(0.03, 0.06, 0.5, 0.52, 110, 40, 2.5)
+    s.rect(0.045, 0.075, 0.485, 0.52, 186)
+    for y in (0.2, 0.35, 0.5):
+        s.rect(0.04, y, 0.49, y + 0.016, 128, 40, 1.5)
+
+    def slip(x, y):
+        s.line([(x, y), (x + 0.012, y + 0.02)], 40, 1)
+        s.rect(x + 0.006, y + 0.02, x + 0.032, y + 0.05, 248, 40, 1)
+        s.line([(x + 0.011, y + 0.032), (x + 0.027, y + 0.032)], 120, 1)
+
+    for i, x in enumerate((0.08, 0.17, 0.26)):
+        _shoe(s, x - 0.02, 0.2, 0.036, 150 - i * 30)
+        _shoe(s, x + 0.02, 0.2, 0.036, 150 - i * 30)
+        slip(x + 0.035, 0.14)
+    for j in range(4):
+        s.rect(0.33, 0.185 - j * 0.025, 0.46, 0.2 - j * 0.025, 236 - (j % 2) * 70, 40, 1)
+    slip(0.455, 0.1)
+    s.oval(0.1, 0.31, 0.045, 0.04, 92, 40, 1.5)
+    s.line([(0.125, 0.29), (0.15, 0.27)], 40, 3)
+    s.oval(0.1, 0.27, 0.03, 0.01, 60)
+    slip(0.14, 0.29)
+    s.rect(0.2, 0.27, 0.32, 0.35, 70, 40, 1.5)
+    s.disc(0.24, 0.31, 0.025, 200, 40, 1)
+    for j in range(3):
+        s.line([(0.275, 0.29 + j * 0.02), (0.31, 0.29 + j * 0.02)], 200, 1.5)
+    slip(0.315, 0.26)
+    s.line([(0.41, 0.35), (0.41, 0.29)], 40, 3)
+    s.poly([(0.375, 0.29), (0.445, 0.29), (0.43, 0.24), (0.39, 0.24)], 230, 40, 1.5)
+    s.rect(0.39, 0.34, 0.43, 0.35, 60)
+    slip(0.45, 0.27)
+    for i in range(5):
+        x = 0.06 + i * 0.087
+        s.rect(x, 0.41, x + 0.065, 0.5, 150 + (i % 3) * 35, 40, 1.5)
+        slip(x + 0.02, 0.4)
+    # (the clerk behind the counter beside the shelves, handing the parcel across)
+    s.person(0.58, 0.82, 0.44, 62, arm=(0.68, 0.53))
+    s.rect(0.665, 0.5, 0.725, 0.55, 216, 40, 1.5)
+    s.line([(0.695, 0.5), (0.695, 0.55)], 90, 1.5)
+    s.rect(0.03, 0.56, 0.68, 0.6, 166, 40, 2)
+    s.rect(0.04, 0.6, 0.67, 0.86, 126, 40, 2)
+    # (on the counter: the mended children's shoes with their slip tied on, mended clothes, the slip book)
+    _shoe(s, 0.09, 0.56, 0.075, 240, sole=30)
+    _shoe(s, 0.175, 0.56, 0.075, 240, sole=30)
+    s.line([(0.205, 0.52), (0.23, 0.47)], 30, 2)
+    s.rect(0.218, 0.4, 0.29, 0.475, 252, 30, 2)
+    for j in range(2):
+        s.line([(0.228, 0.42 + j * 0.022), (0.28, 0.42 + j * 0.022)], 90, 1.5)
+    for j in range(3):
+        s.rect(0.3, 0.56 - (j + 1) * 0.022, 0.41, 0.56 - j * 0.022, 210 - (j % 2) * 60, 40, 1)
+    s.rect(0.33, 0.5, 0.36, 0.515, 120)
+    s.poly([(0.43, 0.56), (0.44, 0.535), (0.475, 0.53), (0.51, 0.535), (0.52, 0.56)], 244, 40, 1.5)
+    s.line([(0.475, 0.53), (0.475, 0.56)], 110, 1)
+    # (the notice on the counter's front)
+    s.rect(0.15, 0.63, 0.52, 0.83, 248, 30, 2.5)
+    s.d.text(s.P(0.18, 0.655), "持單領取", font=kai(s.h * 0.12, True), fill=20)
+    # (the queue: one holding out a slip, a parent and child, an old woman with a bag)
+    s.person(0.77, 0.96, 0.4, 58, arm=(0.715, 0.6))
+    s.rect(0.7, 0.585, 0.725, 0.615, 250, 40, 1)
+    s.person(0.85, 0.96, 0.38, 84)
+    s.person(0.895, 0.96, 0.22, 104)
+    s.line([(0.85, 0.96 - 0.38 * 0.6), (0.895, 0.96 - 0.22 * 0.62)], 84, 2.5)
+    s.person(0.955, 0.96, 0.34, 72)
+    s.rect(0.975, 0.79, 1.0, 0.85, 150, 40, 1.5)
+
+
 def ty_market(s, era, rng, note=""):
+    if "收件單" in note or "送修" in note:
+        # (the co-operative's counter of mended things waiting to be fetched - the picture is the clue)
+        _repair_counter(s, rng)
+        return
     if "領餐" in note or "便當" in note:
         # (the community hall handing out the families' dinners - the picture is the clue)
         _dinner_pickup(s, rng)
@@ -2401,6 +2497,71 @@ def _school_wait(s, rng):
         s.rect(x, 0.465, x + 0.012, 0.5, 236, 40, 1)
 
 
+def _two_trays(s, rng):
+    """A collection room of the 1680s - a tall cabinet of specimens behind: jars, shells, stones, a mounted
+    fish - and on the table in front two trays of finds that look alike, fish bones and potsherds in each,
+    each tray with its own hand-written label hung from its rim: 河岸舊壇 (the old riverside altar) and
+    民居遺址 (a house site); a notebook, ink and quill between them (the clue: the same remains turn up
+    where people only ate, so bones beside an altar do not prove an offering - the finds are kept apart
+    by where they came from). Drawn in strong lights and darks so it survives the engraved page."""
+    k = s.h / s.w
+    # (laid out for the newspaper's wide picture frame, about 2.5 wide to 1 high)
+    s.rect(0, 0, 1, 1, 212)
+    s.rect(0, 0.9, 1, 1, 168)
+    # (the specimen cabinet: dark inside, so what stands on its shelves shows light)
+    s.rect(0.03, 0.03, 0.97, 0.43, 118, 40, 2.5)
+    s.rect(0.045, 0.045, 0.955, 0.41, 84)
+    for y in (0.15, 0.28, 0.41):
+        s.rect(0.04, y - 0.012, 0.96, y + 0.006, 150, 40, 1.5)
+    for x in (0.34, 0.66):
+        s.line([(x, 0.045), (x, 0.41)], 120, 3)
+    for i, x in enumerate((0.08, 0.13, 0.18, 0.23, 0.28)):
+        h = 0.055 + (i % 2) * 0.025
+        s.rect(x, 0.138 - h, x + 0.03, 0.138, 226, 40, 1.5)
+        s.rect(x - 0.003, 0.138 - h - 0.012, x + 0.033, 0.138 - h, 150, 40, 1)
+    for x in (0.4, 0.47, 0.54, 0.61):
+        arc = [(x + 0.022 * math.cos(t), 0.138 - 0.06 * math.sin(t)) for t in np.linspace(0.2, math.pi - 0.2, 7)]
+        s.poly([(x, 0.138)] + arc, 214, 40, 1.5)
+        for ax, ay in arc[1:-1]:
+            s.line([(x, 0.138), (ax, ay)], 90, 1)
+    s.rect(0.7, 0.06, 0.93, 0.13, 196, 40, 1.5)
+    _fish(s, 0.81, 0.095, 0.03, 236)
+    for i, x in enumerate((0.08, 0.15, 0.22, 0.29, 0.4, 0.48, 0.56)):
+        s.oval(x, 0.245, 0.022 + (i % 2) * 0.008, 0.022, 200 - (i % 3) * 20, 40, 1.5)
+    for x in (0.72, 0.79, 0.86, 0.93):
+        s.rect(x - 0.02, 0.17, x + 0.02, 0.268, 230, 40, 1.5)
+        s.line([(x - 0.012, 0.21), (x + 0.012, 0.21)], 120, 1)
+    for i in range(12):
+        x = 0.06 + i * 0.075
+        s.rect(x, 0.33, x + 0.045, 0.405, 160 + (i % 3) * 30, 40, 1)
+    # (the table, its top seen from a little above)
+    s.poly([(0.05, 0.46), (0.95, 0.46), (0.99, 0.71), (0.01, 0.71)], 150, 40, 2)
+    s.rect(0.01, 0.71, 0.99, 0.75, 110, 40, 1.5)
+    for x in (0.04, 0.96):
+        s.line([(x, 0.75), (x, 0.97)], 40, 5)
+    # (the two trays, alike: bones and sherds in each - dark on a pale lining and bold, since the 1680s
+    # page engraves it and light bones on a dark ground vanish into the hatching)
+    for i, (x0, x1) in enumerate(((0.09, 0.41), (0.59, 0.91))):
+        s.poly([(x0 + 0.015, 0.48), (x1 - 0.015, 0.48), (x1, 0.69), (x0, 0.69)], 80, 30, 2.5)
+        s.poly([(x0 + 0.027, 0.497), (x1 - 0.027, 0.497), (x1 - 0.013, 0.673), (x0 + 0.013, 0.673)], 238)
+        cx = (x0 + x1) / 2
+        _fishbone(s, cx - 0.065 + i * 0.015, 0.578, 0.075, 30, bold=1.7)
+        _fishbone(s, cx + 0.06 - i * 0.02, 0.6, 0.062, 30, bold=1.7)
+        for sx, sy in ((cx + 0.115 - i * 0.01, 0.535), (cx - 0.13 + i * 0.01, 0.635)):
+            s.poly([(sx, sy - 0.025), (sx + 0.025, sy - 0.015), (sx + 0.022, sy + 0.02), (sx - 0.004, sy + 0.015)], 110, 30, 2)
+        # (its label, hung from the rim on a string over the table's edge)
+        name = ("河岸舊壇", "民居遺址")[i]
+        s.line([(cx - 0.05, 0.69), (cx - 0.04, 0.76)], 30, 2)
+        s.line([(cx + 0.05, 0.69), (cx + 0.04, 0.76)], 30, 2)
+        s.rect(cx - 0.12, 0.76, cx + 0.12, 0.94, 250, 30, 2.5)
+        s.d.text(s.P(cx - 0.1, 0.785), name, font=kai(s.h * 0.12, True), fill=15)
+    # (the notebook, ink and quill between them)
+    s.poly([(0.465, 0.6), (0.5, 0.59), (0.535, 0.6), (0.537, 0.64), (0.5, 0.632), (0.463, 0.64)], 240, 40, 1.5)
+    s.line([(0.5, 0.59), (0.5, 0.632)], 90, 1)
+    s.oval(0.5, 0.555, 0.02, 0.022, 40)
+    s.line([(0.504, 0.55), (0.522, 0.47)], 40, 2)
+
+
 def _village_library(s, rng):
     """A mountain village library in the autumn of 2071, still open: residents choosing books at the
     wooden shelves, children reading picture books at the table under a window onto the hills, and at the
@@ -2484,6 +2645,11 @@ def _village_library(s, rng):
 
 
 def ty_scholar(s, era, rng, note=""):
+    if "魚骨" in note:
+        # (two trays of alike finds from an altar and a house, kept apart by their labels - the picture
+        # is the clue)
+        _two_trays(s, rng)
+        return
     if "圖書館" in note or "借閱" in note:
         # (the library still lending, its delivered books held up - the picture is the clue)
         _village_library(s, rng)
