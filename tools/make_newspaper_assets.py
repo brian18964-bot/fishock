@@ -1439,9 +1439,75 @@ def _altar_tablet(s, rng):
     s.person(0.52, 0.94, 0.42, 80, arm=(0.43, 0.5))
 
 
+def _alley_altar(s, rng):
+    """A narrow paved lane between houses of different ages - an old stone house with small windows on
+    one side, a later brick row with tall windows on the other - and down at its end a low stone altar
+    carved with fish, a bricked-up arch behind it where its way to the water once ran; two surveyors in
+    front hold open an old street map whose dotted path goes straight through that wall (the clue: the
+    town grew round the altar and closed its road - history, not a time slip)."""
+    s.gradient(0, 0.3, 226, 212)
+    s.poly([(0.0, 1.0), (0.3, 0.66), (0.7, 0.66), (1.0, 1.0)], 176)
+    for k in range(7):
+        y = 0.68 + k * k * 0.007
+        d = (y - 0.66) / 0.34 * 0.3
+        s.line([(0.3 - d, y), (0.7 + d, y)], 150, 1)
+    for k in range(7):
+        u = k / 6
+        s.line([(0.3 + u * 0.4, 0.66), (u, 1.0)], 158, 1)
+    # (left: an old stone house with small windows; right: a later brick row with tall ones)
+    s.poly([(0.0, 0.0), (0.3, 0.14), (0.3, 0.66), (0.0, 1.0)], 168, 60, 2)
+    for j in range(6):
+        s.line([(0.0, 0.12 + j * 0.15), (0.3, 0.22 + j * 0.08)], 140, 1)
+    for x, y in ((0.08, 0.36), (0.2, 0.38)):
+        s.poly([(x, y), (x + 0.05, y + 0.02), (x + 0.05, y + 0.12), (x, y + 0.12)], 80, 50, 1)
+    s.poly([(1.0, 0.0), (0.7, 0.12), (0.7, 0.66), (1.0, 1.0)], 146, 60, 2)
+    for j in range(16):
+        s.line([(1.0, 0.04 + j * 0.06), (0.7, 0.15 + j * 0.03)], 128, 1)
+    for x in (0.76, 0.88):
+        s.poly([(x, 0.2 - (x - 0.7) * 0.3), (x + 0.06, 0.18 - (x - 0.7) * 0.3), (x + 0.06, 0.56), (x, 0.54)], 70, 40, 1)
+    # (the end wall, its bricked-up arch, and the low altar carved with two fish)
+    s.rect(0.3, 0.14, 0.7, 0.66, 188, 60, 1.5)
+    s.poly([(0.4, 0.66), (0.4, 0.3), (0.5, 0.2), (0.6, 0.3), (0.6, 0.66)], 158, 60, 2)
+    for j in range(10):
+        y = 0.3 + j * 0.035
+        s.line([(0.405, y), (0.595, y)], 128, 1)
+        for i in range(4):
+            x = 0.42 + i * 0.05 + (0.025 if j % 2 else 0)
+            if x < 0.595:
+                s.line([(x, y), (x, y + 0.035)], 128, 1)
+    s.rect(0.34, 0.47, 0.66, 0.505, 172, 50, 1.5)
+    s.rect(0.36, 0.505, 0.64, 0.67, 200, 50, 2)
+    k = s.h / s.w
+    for x, rx, ry in ((0.44, 0.06, 0.018), (0.565, 0.04, 0.026)):
+        s.oval(x, 0.585, rx, ry, 160, 50, 1.5)
+        s.poly([(x + rx * k * 0.9, 0.585), (x + rx * k * 0.9 + ry * k * 1.5, 0.585 - ry * 1.1),
+                (x + rx * k * 0.9 + ry * k * 1.5, 0.585 + ry * 1.1)], 160, 50, 1.5)
+        s.disc(x - rx * k * 0.6, 0.58, 0.004, 50)
+    # (the surveyors and their old map, a dotted path where the wall now stands)
+    s.person(0.14, 0.99, 0.32, 60, arm=(0.2, 0.78))
+    s.poly([(0.18, 0.74), (0.42, 0.74), (0.41, 0.88), (0.19, 0.88)], 242, 60, 1.5)
+    for j in range(3):
+        s.line([(0.2, 0.77 + j * 0.035), (0.4, 0.77 + j * 0.035)], 160, 1)
+    for j in range(3):
+        s.line([(0.25 + j * 0.06, 0.75), (0.25 + j * 0.06, 0.87)], 170, 1)
+    for k2 in range(6):
+        y = 0.75 + k2 * 0.022
+        s.line([(0.31, y), (0.31, y + 0.011)], 40, 2.5)
+    s.disc(0.31, 0.8, 0.012, None, 40, 2)
+    s.person(0.84, 0.99, 0.32, 70, arm=(0.79, 0.76))
+    s.line([(0.78, 0.99), (0.79, 0.68)], 60, 2)
+    for j in range(5):
+        y = 0.7 + j * 0.055
+        s.line([(0.776, y), (0.8, y)], 40 if j % 2 else 230, 4)
+
+
 def ty_altar(s, era, rng, note=""):
     if "惡獸" in note:
         _bestiary(s, rng)
+        return
+    if "巷" in note or "街圖" in note:
+        # (the altar the town grew round, its road walled up - the picture is the clue)
+        _alley_altar(s, rng)
         return
     if "泥板" in note and "魚" in note:
         # (the carved fish and the tablet that counts the same - the picture is the clue)
@@ -1586,8 +1652,62 @@ def ty_invention(s, era, rng, note=""):
         sc_web(s, rng)
 
 
+def _station_queue(s, rng):
+    """Outside a stone-transfer station: on its wall the old poster for the year-end family trips, faded
+    now - "今天出發 今天回家" - and below it a table with the paper waiting list, numbered lines in the order
+    people signed; travellers with cases and bags in a line, and at the kerb a mended van taking passengers
+    and goods (the clue: the transfers stopped, so people queue by number for an ordinary ride home). People
+    still going about it - not a ruin."""
+    s.gradient(0, 0.7, 226, 212)
+    s.rect(0, 0.7, 1, 1, 170)
+    s.rect(0.0, 0.08, 0.62, 0.7, 196, 60, 2)
+    s.rect(0.0, 0.04, 0.64, 0.1, 150, 50, 1.5)
+    s.rect(0.44, 0.3, 0.6, 0.7, 120, 50, 1.5)
+    s.line([(0.52, 0.3), (0.52, 0.7)], 90, 1.5)
+    s.rect(0.04, 0.14, 0.38, 0.46, 228, 120, 1.5)
+    s.disc(0.12, 0.25, 0.05, 236, 150, 1)
+    for x in (0.2, 0.26):
+        s.person(x, 0.33, 0.12, 175)
+    s.line([(0.215, 0.255), (0.245, 0.255)], 175, 2)
+    f = kai(s.h * 0.055, True)
+    s.d.text(s.P(0.075, 0.37), "今天出發", font=f, fill=150)
+    s.d.text(s.P(0.205, 0.37), "今天回家", font=f, fill=150)
+    for x in (0.08, 0.34):
+        s.line([(x, 0.44), (x - 0.01, 0.47)], 150, 1)
+    s.person(0.3, 0.66, 0.15, 80, arm=(0.27, 0.6))
+    s.rect(0.08, 0.6, 0.38, 0.63, 140, 60, 1)
+    for x in (0.1, 0.36):
+        s.line([(x, 0.63), (x, 0.74)], 70, 2)
+    s.poly([(0.11, 0.6), (0.19, 0.575), (0.27, 0.6)], 248, 60, 1)
+    s.line([(0.19, 0.575), (0.19, 0.6)], 100, 1)
+    fn = serif(s.h * 0.035, 800)
+    s.d.text(s.P(0.11, 0.525), "1 2 3 4 …", font=fn, fill=40)
+    for i, x in enumerate((0.42, 0.5, 0.58)):
+        s.person(x, 0.92, 0.3, 60 + i * 12)
+        if i != 1:
+            s.rect(x + 0.025, 0.84, x + 0.065, 0.92, 120, 50, 1)
+            s.line([(x + 0.035, 0.84), (x + 0.055, 0.84)], 50, 2)
+        else:
+            s.rect(x - 0.06, 0.8, x - 0.02, 0.87, 210, 60, 1)
+    s.rect(0.66, 0.5, 0.98, 0.84, 158, 50, 2)
+    s.rect(0.66, 0.5, 0.76, 0.66, 210, 60, 1)
+    for x in (0.79, 0.86, 0.93):
+        s.rect(x, 0.55, x + 0.05, 0.62, 205, 60, 1)
+    for x0, y0 in ((0.8, 0.66), (0.9, 0.7)):
+        s.rect(x0, y0, x0 + 0.06, y0 + 0.06, 196, 70, 1)
+    for x in (0.72, 0.9):
+        s.disc(x, 0.85, 0.045, 60)
+        s.disc(x, 0.85, 0.018, 180)
+    s.rect(0.6, 0.66, 0.66, 0.7, 120, 50, 1)
+    s.person(0.63, 0.9, 0.26, 70, arm=(0.66, 0.68))
+
+
 def ty_transport(s, era, rng, note=""):
     # (what the description names first: a plane, a ship, a train; else what its era would have)
+    if "候車名冊" in note or ("名冊" in note and "海報" in note):
+        # (the waiting list by number under the old family-trip poster - the picture is the clue)
+        _station_queue(s, rng)
+        return
     if "飛" in note or (era in ("modern", "future") and not any(w in note for w in ("船", "艦", "火車", "鐵路", "列車"))):
         sc_plane(s, rng)
         return
