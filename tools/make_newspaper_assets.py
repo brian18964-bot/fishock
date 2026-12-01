@@ -1186,7 +1186,71 @@ def ty_market(s, era, rng):
     _crowd(s, 0.82, rng, 60, 2)
 
 
-def ty_harbor(s, era, rng):
+def _cold_store(s, rng):
+    """Inside a harbour warehouse: the stone-time chiller standing idle with a cover half over it and a
+    band across its door, the old cold store opposite mended with new panels and its heavy door open,
+    two fishers carrying crates of fish across to it, and on a crate in front the shipping slips with
+    their far destinations struck out and nearer ones written in (the clue: the time ran short and
+    people went back to the old ways). People still at work - not a ruin."""
+    s.rect(0, 0, 1, 1, 200)
+    for j in range(16):
+        x = j / 15
+        s.line([(x, 0.08), (x, 0.74)], 186, 1)
+    s.rect(0, 0, 1, 0.08, 150)
+    for x in (0.0, 0.33, 0.66, 1.0):
+        s.line([(x, 0.08), (0.5, -0.1)], 120, 3)
+    s.rect(0, 0.74, 1, 1, 168)
+    for j in range(5):
+        s.line([(0, 0.78 + j * 0.05), (1, 0.78 + j * 0.05)], 156, 1)
+    # (the big door open on the harbour: sky, water, two boats tied up)
+    s.rect(0.38, 0.14, 0.62, 0.74, 236, 60, 3)
+    s.rect(0.38, 0.46, 0.62, 0.74, 176)
+    for j in range(5):
+        y = 0.5 + j * 0.05
+        s.line([(0.39 + (j % 2) * 0.04, y), (0.55 + (j % 2) * 0.04, y)], 205, 1)
+    for x, w in ((0.44, 0.06), (0.55, 0.045)):
+        s.poly([(x - w, 0.44), (x + w, 0.44), (x + w * 0.8, 0.48), (x - w * 0.8, 0.48)], 90)
+        s.line([(x, 0.44), (x, 0.24)], 80, 2)
+        s.line([(x, 0.26), (x + w * 0.9, 0.42)], 120, 1)
+    s.rect(0.04, 0.24, 0.24, 0.74, 150, 50, 2)
+    s.rect(0.06, 0.28, 0.22, 0.6, 128, 60, 1)
+    s.poly([(0.1, 0.33), (0.12, 0.3), (0.16, 0.31), (0.17, 0.36), (0.15, 0.41), (0.11, 0.4)], 96, 60, 1)
+    s.rect(0.08, 0.63, 0.12, 0.66, 70)
+    s.poly([(0.03, 0.22), (0.17, 0.22), (0.19, 0.5), (0.13, 0.46), (0.07, 0.52), (0.02, 0.44)], 226, 90, 1.5)
+    s.line([(0.03, 0.5), (0.25, 0.38)], 60, 7)
+    s.line([(0.03, 0.5), (0.25, 0.38)], 215, 2)
+    s.rect(0.7, 0.18, 0.97, 0.74, 176, 50, 2)
+    s.rect(0.72, 0.22, 0.95, 0.74, 70)
+    s.poly([(0.72, 0.22), (0.64, 0.26), (0.64, 0.76), (0.72, 0.74)], 205, 50, 2)
+    for y in (0.36, 0.6):
+        s.rect(0.645, y, 0.66, y + 0.04, 90)
+    for x0, y0 in ((0.86, 0.2), (0.7, 0.62)):
+        s.rect(x0, y0, x0 + 0.08, y0 + 0.08, 220, 70, 1)
+    for k in range(3):
+        for j in range(2):
+            s.rect(0.75 + k * 0.06, 0.6 - j * 0.07, 0.8 + k * 0.06, 0.66 - j * 0.07, 150, 60, 1)
+    s.line([(0.66, 0.74), (0.6, 0.86)], 110, 2)
+    for i, x in enumerate((0.3, 0.52)):
+        s.person(x, 0.9, 0.34, 60, arm=(x + 0.06, 0.66))
+        s.rect(x + 0.02, 0.62, x + 0.12, 0.69, 130, 50, 1.5)
+        for f in range(3):
+            fx = x + 0.04 + f * 0.03
+            s.poly([(fx, 0.62), (fx - 0.012, 0.575), (fx + 0.012, 0.575)], 210, 50, 1)
+    s.rect(0.72, 0.84, 0.97, 0.98, 140, 50, 1.5)
+    for k, (x0, y0) in enumerate(((0.74, 0.78), (0.82, 0.8))):
+        s.rect(x0, y0, x0 + 0.13, y0 + 0.12, 246, 80, 1)
+        for j in range(3):
+            y = y0 + 0.025 + j * 0.03
+            s.line([(x0 + 0.015, y), (x0 + 0.11, y)], 140, 1.5)
+        s.line([(x0 + 0.015, y0 + 0.055), (x0 + 0.11, y0 + 0.055)], 40, 2.5)
+        s.line([(x0 + 0.03, y0 + 0.1), (x0 + 0.1, y0 + 0.095)], 40, 2)
+
+
+def ty_harbor(s, era, rng, note=""):
+    if "冰庫" in note:
+        # (the idle stone-time chiller and the mended cold store - the picture is the clue)
+        _cold_store(s, rng)
+        return
     s.gradient(0, 0.6, 228, 210)
     _buildings(s, era, 0.6, rng, x0=0.0, x1=0.45, tone=165, tall=0.28)
     s.rect(0, 0.6, 1, 1, 160)
@@ -1577,7 +1641,65 @@ def ty_disaster(s, era, rng, note=""):
             s.line([(0, y), (0.3, y - 0.01), (0.6, y + 0.01), (1, y)], 175, 2)
 
 
-def ty_clinic(s, era, rng):
+def _clinic_notices(s, rng):
+    """A small village clinic: by its door the stone-transfer timetable, a grid of daily arrivals, with
+    the round-clinic notice pinned over most of it; inside, a bench, a desk with the residents' register
+    open, and the record folders standing in the order patients last came, numbered 1, 2, 3... rather than
+    filed by date (the clue: the dates could no longer be trusted, so they kept the order things
+    happened). People still waiting to be seen - not a ruin."""
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.76, 1, 1, 176)
+    s.rect(0.04, 0.06, 0.3, 0.76, 196, 70, 2)
+    s.rect(0.07, 0.1, 0.27, 0.72, 150, 60, 1)
+    s.line([(0.25, 0.42), (0.25, 0.46)], 60, 3)
+    f = serif(s.h * 0.042, 800)
+    k = kai(s.h * 0.05, True)
+    s.rect(0.33, 0.08, 0.62, 0.62, 240, 70, 1.5)
+    s.d.text(s.P(0.345, 0.095), "渡石接駁", font=f, fill=50)
+    for r in range(8):
+        y = 0.17 + r * 0.055
+        s.line([(0.34, y), (0.61, y)], 150, 1)
+    for x in (0.42, 0.5):
+        s.line([(x, 0.17), (x, 0.6)], 150, 1)
+    for r in range(7):
+        y = 0.185 + r * 0.055
+        for x in (0.355, 0.435, 0.515):
+            s.line([(x, y), (x + 0.05, y)], 110, 2)
+    a, b, c, d = (0.39, 0.15), (0.64, 0.17), (0.63, 0.58), (0.38, 0.56)
+    s.poly([a, b, c, d], 250, 60, 1.5)
+    s.d.text(s.P(0.425, 0.19), "巡迴門診", font=k, fill=30)
+    for j in range(5):
+        y = 0.31 + j * 0.05
+        s.line([(0.41, y), (0.6 - (j % 2) * 0.05, y + 0.002)], 120, 1.5)
+    for x, y in (a, b, c, d):
+        s.rect(x - 0.012, y - 0.012, x + 0.012, y + 0.012, 200)
+    s.rect(0.66, 0.12, 0.96, 0.4, 232, 70, 2)
+    s.poly([(0.66, 0.4), (0.66, 0.3), (0.73, 0.2), (0.79, 0.29), (0.86, 0.17), (0.96, 0.31), (0.96, 0.4)], 170)
+    s.rect(0.66, 0.12, 0.96, 0.4, None, 70, 2)
+    s.line([(0.81, 0.12), (0.81, 0.4)], 70, 2)
+    s.rect(0.36, 0.7, 0.62, 0.74, 140, 60, 1)
+    for x in (0.38, 0.6):
+        s.line([(x, 0.74), (x, 0.86)], 70, 2)
+    s.rect(0.68, 0.6, 0.98, 0.64, 150, 60, 1.5)
+    for x in (0.7, 0.96):
+        s.line([(x, 0.64), (x, 0.9)], 70, 2)
+    s.poly([(0.7, 0.6), (0.77, 0.56), (0.84, 0.6)], 245, 60, 1)
+    s.line([(0.77, 0.56), (0.77, 0.6)], 100, 1)
+    fn = serif(s.h * 0.04, 800)
+    for i in range(6):
+        x = 0.85 + i * 0.02
+        s.rect(x, 0.47, x + 0.018, 0.6, 236 - (i % 2) * 20, 60, 1)
+        s.rect(x + 0.002, 0.44, x + 0.016, 0.47, 250, 60, 1)
+    s.d.text(s.P(0.852, 0.4), "1 2 3 …", font=fn, fill=40)
+    s.person(0.44, 0.88, 0.26, 70)
+    s.person(0.53, 0.88, 0.2, 90)
+
+
+def ty_clinic(s, era, rng, note=""):
+    if "時刻表" in note or "病歷" in note:
+        # (the timetable under the round-clinic notice, the folders kept in order - the picture is the clue)
+        _clinic_notices(s, rng)
+        return
     s.gradient(0, 0.78, 220, 204)
     s.rect(0, 0.78, 1, 1, 170)
     if era in ("modern", "future", "industrial"):
@@ -1878,7 +2000,8 @@ def typed(s, ed, rng):
     era = era_of(float(ed["order"]))
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
-    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室"):
+    if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室",
+                "港口船隻", "醫院藥房"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
