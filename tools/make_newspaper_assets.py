@@ -1815,7 +1815,98 @@ def _clinic_notices(s, rng):
     s.person(0.53, 0.88, 0.2, 90)
 
 
+def _clinic_fridge(s, rng):
+    """A village clinic's store room, still in use: on the left the stone-time keeping cabinet standing
+    dark, its cable unplugged on the floor and a "暫停使用" notice taped across its door; on the right an
+    ordinary refrigerator brought back into service, its door open on shelves of bottles and a worker
+    lifting a crate of medicines in; on the table the paper delivery slips on a clipboard, numbered in the
+    order the deliveries came, and the original receipts kept apart in their own clipped bundle; through
+    the window the van that brought them (the clue: the stone freight stopped, so the old way came back).
+    People at work - not a ruin."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.78, 1, 1, 178)
+    for j in range(4):
+        s.line([(0, 0.82 + j * 0.05), (1, 0.82 + j * 0.05)], 160, 1)
+    for j in range(9):
+        s.line([(0.06 + j * 0.12, 0.78), (j * 0.13, 1.0)], 160, 1)
+    # (the window, and the van outside it)
+    s.rect(0.34, 0.08, 0.62, 0.42, 238, 60, 2)
+    s.rect(0.35, 0.33, 0.61, 0.41, 176)
+    s.rect(0.4, 0.2, 0.53, 0.33, 150, 50, 1.5)
+    s.poly([(0.53, 0.23), (0.57, 0.23), (0.59, 0.27), (0.59, 0.33), (0.53, 0.33)], 150, 50, 1.5)
+    s.poly([(0.54, 0.24), (0.565, 0.24), (0.58, 0.27), (0.54, 0.27)], 222)
+    for x in (0.43, 0.555):
+        s.disc(x, 0.335, 0.022, 50)
+        s.disc(x, 0.335, 0.008, 170)
+    s.rect(0.34, 0.08, 0.62, 0.42, None, 60, 2)
+    s.rect(0.33, 0.42, 0.63, 0.44, 190, 60, 1)
+    # (the stone-time cabinet, dark, unplugged, a notice across it)
+    s.d.rounded_rectangle([s.P(0.03, 0.14), s.P(0.22, 0.79)], radius=int(s.h * 0.03), fill=168, outline=50,
+                          width=int(s.h / 200))
+    s.disc(0.125, 0.3, 0.085, 110, 50, 2)
+    s.poly([(0.105, 0.27), (0.13, 0.245), (0.155, 0.265), (0.15, 0.32), (0.12, 0.34), (0.1, 0.31)], 132, 70, 1)
+    s.line([(0.11, 0.29), (0.14, 0.3), (0.13, 0.32)], 150, 1)
+    for i in range(3):
+        s.disc(0.075 + i * 0.03, 0.44, 0.009, 96, 60, 1)
+    s.line([(0.05, 0.48), (0.2, 0.48)], 120, 1)
+    s.line([(0.05, 0.72), (0.2, 0.72)], 120, 1)
+    a, b, c, d = (0.035, 0.53), (0.215, 0.5), (0.225, 0.62), (0.045, 0.65)
+    s.poly([a, b, c, d], 248, 70, 1.5)
+    for x, y in (a, b, c, d):
+        s.poly([(x - 0.012, y - 0.01), (x + 0.012, y - 0.014), (x + 0.013, y + 0.01), (x - 0.011, y + 0.014)], 205)
+    f = kai(s.h * 0.055, True)
+    s.d.text(s.P(0.06, 0.54), "暫停使用", font=f, fill=30)
+    s.line([(0.12, 0.79), (0.1, 0.88), (0.16, 0.94), (0.21, 0.92)], 60, 3)
+    s.rect(0.21, 0.905, 0.23, 0.935, 60)
+    s.rect(0.25, 0.44, 0.28, 0.49, 236, 70, 1)
+    for x in (0.259, 0.271):
+        s.line([(x, 0.455), (x, 0.472)], 70, 2)
+    # (the ordinary refrigerator, back in service, its door open)
+    s.rect(0.7, 0.12, 0.89, 0.8, 226, 50, 2)
+    s.rect(0.715, 0.15, 0.875, 0.77, 246, 80, 1)
+    for j in range(4):
+        y = 0.28 + j * 0.13
+        s.line([(0.715, y), (0.875, y)], 120, 2)
+        for i in range(4 - j % 2):
+            x = 0.73 + i * 0.035
+            s.rect(x, y - 0.07, x + 0.02, y, 190 - (i % 2) * 40, 70, 1)
+            s.rect(x + 0.005, y - 0.085, x + 0.015, y - 0.07, 150)
+    s.poly([(0.89, 0.12), (0.98, 0.16), (0.98, 0.84), (0.89, 0.8)], 206, 50, 2)
+    for y in (0.34, 0.54, 0.7):
+        s.line([(0.9, y), (0.97, y + 0.03)], 120, 2)
+    s.line([(0.96, 0.4), (0.96, 0.5)], 60, 3)
+    # (the worker lifting the crate of medicines in)
+    s.person(0.64, 0.92, 0.42, 66, arm=(0.7, 0.63))
+    s.rect(0.68, 0.6, 0.79, 0.68, 176, 50, 1.5)
+    s.rect(0.725, 0.615, 0.745, 0.665, 70)
+    s.rect(0.71, 0.63, 0.76, 0.65, 70)
+    s.rect(0.82, 0.86, 0.95, 0.96, 160, 50, 1.5)
+    s.rect(0.875, 0.88, 0.895, 0.94, 80)
+    s.rect(0.86, 0.9, 0.91, 0.92, 80)
+    # (the table: the numbered delivery slips, the original receipts clipped apart)
+    s.rect(0.3, 0.7, 0.6, 0.74, 140, 50, 1.5)
+    for x in (0.32, 0.58):
+        s.line([(x, 0.74), (x, 0.9)], 60, 3)
+    s.rect(0.37, 0.5, 0.48, 0.7, 246, 60, 1.5)
+    s.rect(0.405, 0.485, 0.445, 0.51, 80)
+    fn = serif(s.h * 0.034, 800)
+    for j in range(3):
+        y = 0.53 + j * 0.05
+        s.d.text(s.P(0.38, y), str(j + 1), font=fn, fill=40)
+        s.line([(0.4, y + 0.025), (0.47 - (j % 2) * 0.02, y + 0.025)], 120, 1.5)
+    for i in range(3):
+        x0, y0 = 0.5 + i * 0.012, 0.61 - i * 0.012
+        s.rect(x0, y0, x0 + 0.07, y0 + 0.08, 236 - i * 8, 70, 1)
+    s.rect(0.535, 0.575, 0.56, 0.6, 60)
+    s.person(0.3, 0.93, 0.36, 90, arm=(0.37, 0.62))
+
+
 def ty_clinic(s, era, rng, note=""):
+    if "冷藏" in note:
+        # (the idle stone cabinet and the old refrigerator taking the crates - the picture is the clue)
+        _clinic_fridge(s, rng)
+        return
     if "時刻表" in note or "病歷" in note:
         # (the timetable under the round-clinic notice, the folders kept in order - the picture is the clue)
         _clinic_notices(s, rng)
@@ -1842,7 +1933,89 @@ def ty_clinic(s, era, rng, note=""):
     s.person(0.7, 0.92, 0.3, 60)
 
 
-def ty_scholar(s, era, rng):
+def _rubbing_table(s, rng):
+    """A collection room of the 1880s - cabinets of small drawers, an arched window, a glass case of
+    specimens - and on the long table three rubbings taken from fish carvings in three places: nearly the
+    same fish on each, but one counted in strokes, one in dots and one in wedges, each with its own
+    offering book beside it and its own tag (甲, 乙, 丙), a scholar tying on the third tag rather than
+    drawing one chart for all (the clue: the marks look alike but count differently, so they are kept
+    apart)."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 208)
+    s.rect(0, 0.84, 1, 1, 170)
+    s.rect(0.02, 0.06, 0.25, 0.6, 140, 50, 2)
+    for r in range(8):
+        for c in range(3):
+            x, y = 0.035 + c * 0.071, 0.085 + r * 0.063
+            s.rect(x, y, x + 0.06, y + 0.05, 172, 70, 1)
+            s.disc(x + 0.03, y + 0.025, 0.006, 70)
+    rx = 0.1 / k
+    s.oval(0.5, 0.18, rx, 0.1, 238, 60, 2)
+    s.rect(0.4, 0.18, 0.6, 0.5, 238)
+    s.line([(0.4, 0.18), (0.4, 0.5), (0.6, 0.5), (0.6, 0.18)], 60, 2)
+    s.line([(0.5, 0.08), (0.5, 0.5)], 90, 2)
+    s.line([(0.4, 0.3), (0.6, 0.3)], 90, 2)
+    s.rect(0.7, 0.08, 0.98, 0.56, 196, 50, 2)
+    for y in (0.22, 0.38):
+        s.line([(0.7, y), (0.98, y)], 90, 2)
+    s.poly([(0.73, 0.22), (0.75, 0.17), (0.79, 0.16), (0.81, 0.22)], 120, 60, 1)
+    for i in range(3):
+        x = 0.84 + i * 0.045
+        s.rect(x, 0.15, x + 0.03, 0.22, 226, 70, 1)
+        s.rect(x + 0.005, 0.13, x + 0.025, 0.15, 120)
+    s.oval(0.77, 0.34, 0.035, 0.03, 150, 60, 1)
+    s.poly([(0.86, 0.38), (0.88, 0.3), (0.92, 0.29), (0.95, 0.38)], 135, 60, 1)
+    for x in (0.78, 0.9):
+        s.rect(x, 0.43, x + 0.05, 0.47, 236, 80, 1)
+    # (the scholar behind the table, then the table over him)
+    s.person(0.57, 0.86, 0.52, 62)
+    s.poly([(0.06, 0.53), (0.94, 0.53), (0.99, 0.84), (0.01, 0.84)], 150, 50, 2)
+    s.rect(0.01, 0.84, 0.99, 0.87, 120, 50, 1.5)
+    for x in (0.04, 0.96):
+        s.line([(x, 0.87), (x, 0.99)], 60, 4)
+    f = kai(s.h * 0.04, True)
+    for i, mark in enumerate(("stroke", "dot", "wedge")):
+        x0 = 0.07 + i * 0.3
+        # (a rubbing: the sheet inked dark, what was cut in the stone left white - drawn solid and broad so
+        # it still reads once the 1880s page engraves it into hatching)
+        s.rect(x0, 0.57, x0 + 0.17, 0.81, 52, 30, 1)
+        _carved_fish(s, x0 + 0.075, 0.635, 0.075, 0.028, 222, line=222)
+        s.disc(x0 + 0.075 - 0.045 * k, 0.63, 0.008, 52)
+        if mark == "stroke":
+            for j in range(5):
+                x = x0 + 0.025 + j * 0.026
+                s.rect(x, 0.69, x + 0.011, 0.785, 222)
+        elif mark == "dot":
+            for j in range(4):
+                s.disc(x0 + 0.05 + (j % 2) * 0.05, 0.71 + (j // 2) * 0.05, 0.018, 222)
+        else:
+            for j in range(2):
+                x = x0 + 0.05 + j * 0.06
+                s.poly([(x - 0.022, 0.69), (x + 0.022, 0.69), (x, 0.785)], 222)
+        s.rect(x0 + 0.185, 0.62, x0 + 0.275, 0.8, 228, 60, 1)
+        s.line([(x0 + 0.23, 0.62), (x0 + 0.23, 0.8)], 90, 1.5)
+        for j in range(4):
+            y = 0.66 + j * 0.035
+            s.line([(x0 + 0.195, y), (x0 + 0.222, y)], 140, 1)
+            s.line([(x0 + 0.238, y), (x0 + 0.265, y)], 140, 1)
+        name = "甲乙丙"[i]
+        if i < 2:
+            tx, ty = x0 + 0.115, 0.535
+            s.line([(x0 + 0.16, 0.575), (tx + 0.03, ty + 0.04)], 60, 1)
+        else:
+            tx, ty = 0.66, 0.44
+            s.line([(0.57, 0.86 - 0.52 * 0.7), (tx + 0.01, ty + 0.03)], 62, 3)
+            s.line([(tx + 0.045, ty + 0.05), (x0 + 0.15, 0.575)], 60, 1)
+        s.rect(tx, ty, tx + 0.055, ty + 0.05, 246, 60, 1.5)
+        s.disc(tx + 0.01, ty + 0.012, 0.005, 60)
+        s.d.text(s.P(tx + 0.017, ty + 0.004), name, font=f, fill=30)
+
+
+def ty_scholar(s, era, rng, note=""):
+    if "摹本" in note:
+        # (three rubbings, one fish, three ways of counting, three tags - the picture is the clue)
+        _rubbing_table(s, rng)
+        return
     s.gradient(0, 1, 214, 196)
     for r in range(3):
         y = 0.15 + r * 0.16
@@ -2121,7 +2294,7 @@ def typed(s, ed, rng):
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
     if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室",
-                "港口船隻", "醫院藥房"):
+                "港口船隻", "醫院藥房", "書與學者"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
