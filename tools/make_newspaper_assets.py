@@ -2089,7 +2089,50 @@ def _road_channel(s, rng):
     s.person(0.78, 0.995, 0.32, 50, arm=(0.66, 0.93))
 
 
+def _stone_return(s, rng):
+    """A river valley in the mountains in 1905: the old stone altar with a fish carved on its face, and on it
+    again the faintly glowing stone the collection had crated away, two old chisel marks on its side; the
+    museum's man holds up the photograph taken before it was crated - the same stone, the same two marks -
+    beside a villager who points at it; behind, the stone steps climbing to the mountain road (the clue:
+    the stone came back to where it belonged with no one seeing how - the museum still files it as a
+    theft). Laid out for the newspaper's wide, low frame, the marks drawn bold so the halftone keeps
+    them."""
+    k = s.h / s.w
+    _sky_ground(s, 0.72, (222, 204), 176)
+    _mountains(s, 0.72, 150, rng, 4, 0.34)
+    for j in range(4):
+        y = 0.76 + j * 0.055
+        s.line([(0, y), (1, y + 0.015)], 158, 1.5)
+    # (the stone steps up to the mountain road)
+    for j in range(6):
+        x0 = 0.76 + j * 0.035
+        y0 = 0.86 - j * 0.075
+        s.rect(x0, y0 - 0.075, 1.0, y0, 196 - j * 6, 40, 1.5)
+    s.line([(0.96, 0.41), (1.0, 0.38)], 60, 4)
+    # (the altar: a dressed block, a slab on top, a fish carved on its face)
+    s.rect(0.2, 0.62, 0.46, 0.88, 168, 30, 2.5)
+    s.rect(0.18, 0.58, 0.48, 0.63, 140, 30, 2.5)
+    _carved_fish(s, 0.31, 0.75, 0.07, 0.04, 196, 30)
+    # (the glowing stone back on it, two old chisel marks on its side)
+    _glowstone(s, 0.33, 0.58, 0.27, rng, tone=200)
+    for dx in (0.0, 0.018):
+        s.line([(0.345 + dx, 0.42), (0.36 + dx, 0.5)], 15, 5)
+    # (the museum's man holding up the photograph taken before it was crated)
+    s.rect(0.5, 0.26, 0.61, 0.5, 248, 30, 2.5)
+    s.rect(0.51, 0.28, 0.6, 0.45, 150)
+    s.poly([(0.535, 0.44), (0.533, 0.36), (0.548, 0.3), (0.568, 0.31), (0.578, 0.38), (0.575, 0.44)], 220, 30, 1.5)
+    for dx in (0.0, 0.01):
+        s.line([(0.56 + dx, 0.33), (0.567 + dx, 0.39)], 15, 3.5)
+    s.person(0.66, 0.96, 0.56, 60, hat="top", arm=(0.605, 0.44))
+    # (a villager pointing at the stone)
+    s.person(0.1, 0.96, 0.48, 80, arm=(0.24, 0.5))
+
+
 def ty_altar(s, era, rng, note=""):
+    if "鑿痕" in note:
+        # (the crated stone found back on its altar, matched to its photograph - the picture is the clue)
+        _stone_return(s, rng)
+        return
     if "陶盤" in note:
         # (painted fish plates beside a drawing of the altar: alike fish, but only the altar's are counted -
         # the picture is the clue)
@@ -2935,7 +2978,70 @@ def _card_shop(s, rng):
     s.person(0.91, 0.95, 0.54, 76, arm=(0.69, 0.66))
 
 
+def _picture_notice(s, rng):
+    """A mountain village library's entrance in the autumn of 2071: the new paper notice on the wall, each
+    line of words with a small picture beside it - a book for borrowing, the return box, a cup for water, a
+    chair for waiting - and the old words-only notice kept beside it for comparison; a child pointing up at
+    the pictures, an elder reading, the counter and the shelves behind (the clue: notices that can be read
+    without reading the words - the kind of thing that would one day let others learn the writing). People
+    still at it - not a ruin. Laid out for the newspaper's wide, low frame, the words drawn large so the
+    halftone keeps them."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 214)
+    s.rect(0, 0.84, 1, 1, 176)
+    for j in range(4):
+        s.line([(0, 0.87 + j * 0.035), (1, 0.87 + j * 0.035)], 160, 1)
+    # (the shelves and the counter behind, the librarian at it)
+    s.rect(0.66, 0.06, 0.97, 0.5, 150, 30, 2)
+    for y in (0.17, 0.28, 0.39, 0.5):
+        s.rect(0.66, y - 0.012, 0.97, y, 110, 30, 1)
+    for r in range(4):
+        for i in range(11):
+            x = 0.675 + i * 0.026
+            s.rect(x, 0.06 + r * 0.11 + 0.02 + (i % 3) * 0.008, x + 0.02, 0.06 + r * 0.11 + 0.098, 200 - (i % 4) * 25, 40, 1)
+    s.person(0.82, 0.8, 0.42, 70)
+    s.rect(0.68, 0.6, 0.97, 0.84, 130, 30, 2)
+    # (the new notice: each line of words with its picture)
+    s.rect(0.04, 0.05, 0.45, 0.82, 250, 30, 3)
+    s.d.text(s.P(0.12, 0.07), "館內告示", font=kai(s.h * 0.09, True), fill=15)
+    s.line([(0.05, 0.19), (0.44, 0.19)], 40, 2)
+    rows = ("借書", "還書", "飲水", "等候")
+    for i, word in enumerate(rows):
+        y = 0.22 + i * 0.15
+        s.rect(0.06, y, 0.12, y + 0.12, 236, 30, 1.5)
+        cx, cy = 0.09, y + 0.06
+        if i == 0:
+            s.poly([(cx - 0.022, cy - 0.035), (cx, cy - 0.025), (cx, cy + 0.04), (cx - 0.022, cy + 0.03)], 90, 20, 1.5)
+            s.poly([(cx + 0.022, cy - 0.035), (cx, cy - 0.025), (cx, cy + 0.04), (cx + 0.022, cy + 0.03)], 120, 20, 1.5)
+        elif i == 1:
+            s.rect(cx - 0.022, cy - 0.03, cx + 0.022, cy + 0.045, 110, 20, 1.5)
+            s.rect(cx - 0.014, cy - 0.015, cx + 0.014, cy - 0.005, 245)
+        elif i == 2:
+            s.poly([(cx - 0.016, cy - 0.035), (cx + 0.016, cy - 0.035), (cx + 0.012, cy + 0.04), (cx - 0.012, cy + 0.04)], 150, 20, 1.5)
+            s.rect(cx - 0.014, cy - 0.01, cx + 0.014, cy + 0.035, 90)
+        else:
+            s.rect(cx - 0.018, cy - 0.04, cx - 0.012, cy + 0.04, 60)
+            s.rect(cx - 0.018, cy, cx + 0.02, cy + 0.008, 60)
+            s.line([(cx + 0.018, cy + 0.008), (cx + 0.018, cy + 0.04)], 60, 3)
+        s.d.text(s.P(0.15, y + 0.012), word, font=kai(s.h * 0.085, True), fill=15)
+        s.line([(0.32, y + 0.06), (0.4, y + 0.06)], 30, 3)
+        s.poly([(0.4, y + 0.04), (0.425, y + 0.06), (0.4, y + 0.08)], 30)
+    # (the old notice, words only, kept beside it)
+    s.rect(0.48, 0.1, 0.6, 0.5, 236, 30, 2)
+    for j in range(9):
+        y = 0.15 + j * 0.038
+        s.line([(0.495, y), (0.585 - (j % 3) * 0.01, y)], 110, 2)
+    # (a child pointing up at the pictures, an elder reading)
+    s.person(0.4, 0.97, 0.3, 64, arm=(0.36, 0.52))
+    s.person(0.55, 0.97, 0.46, 84)
+    s.line([(0.575, 0.97 - 0.46 * 0.6), (0.585, 0.97)], 60, 2.5)
+
+
 def ty_scholar(s, era, rng, note=""):
+    if "小圖" in note:
+        # (the library's notice with a picture beside every line - the picture is the clue)
+        _picture_notice(s, rng)
+        return
     if "賀卡" in note:
         # (the first holiday cards on a stationer's counter - the picture is the clue)
         _card_shop(s, rng)
