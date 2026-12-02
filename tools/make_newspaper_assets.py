@@ -3107,7 +3107,123 @@ def ty_map(s, era, rng, note=""):
     s.line([(0.3, 0.6), (0.5, 0.45), (0.7, 0.5)], 60, 2)
 
 
+def _lighthouse_dragon(s, rng):
+    """A night off the Devon coast in 1759: far out on its reef the new stone lighthouse, tapered like a
+    tree trunk, its lantern of candles shining; in the foreground a fishing boat with only one small lamp
+    left lit, the fishermen dimming it; over the water a dragon circling where the lights are (the clue:
+    the dragon comes toward lamps and fires and goes off when they are put out - the shore folk think the
+    light angers it). Drawn in strong lights and darks so it survives the engraved page, laid out for the
+    newspaper's wide, low frame."""
+    k = s.h / s.w
+    s.gradient(0, 0.62, 120, 168)
+    s.rect(0, 0.62, 1, 1, 96)
+    for j in range(9):
+        y = 0.65 + j * 0.04
+        x0 = (j * 0.137) % 0.3
+        while x0 < 1:
+            s.line([(x0, y), (x0 + 0.08, y + 0.004)], 170, 2.5)
+            x0 += 0.17
+    # (the reef and the tapered stone tower on it, its lantern of candles alight)
+    s.poly([(0.66, 0.66), (0.7, 0.6), (0.76, 0.58), (0.86, 0.59), (0.92, 0.63), (0.95, 0.67)], 60, 20, 2)
+    # (the beams as pale wedges and a white halo, since thin light lines vanish into the engraver's hatching)
+    for x1, y0, y1 in ((0.5, 0.1, 0.2), (1.0, 0.12, 0.22)):
+        s.poly([(0.8, 0.16), (x1, y0), (x1, y1), (0.8, 0.18)], 238)
+    s.disc(0.8, 0.17, 0.1, 246)
+    s.disc(0.8, 0.17, 0.06, 252)
+    s.poly([(0.77, 0.6), (0.83, 0.6), (0.815, 0.22), (0.785, 0.22)], 226, 20, 2.5)
+    for j in range(7):
+        y = 0.28 + j * 0.05
+        w = 0.015 + (y - 0.22) / 0.38 * 0.015
+        s.line([(0.8 - w, y), (0.8 + w, y)], 90, 1.5)
+    s.rect(0.785, 0.14, 0.815, 0.22, 250, 20, 2.5)
+    for x in (0.795, 0.805):
+        s.line([(x, 0.14), (x, 0.22)], 60, 1.5)
+    s.poly([(0.78, 0.14), (0.82, 0.14), (0.8, 0.1)], 60, 20, 2)
+    # (the dragon circling over the water toward the lights, a curve of its path behind it)
+    arc = [(0.47 + 0.16 * math.cos(t) * k * 2.5, 0.27 + 0.1 * math.sin(t)) for t in np.linspace(0.3, 2.6, 14)]
+    for i in range(0, len(arc) - 1, 2):
+        s.line([arc[i], arc[i + 1]], 230, 2)
+    _dragon(s, 0.5, 0.22, 0.13, 30)
+    # (the fishing boat in front, one small lamp left alight, the fishermen putting it out)
+    s.poly([(0.06, 0.8), (0.4, 0.8), (0.36, 0.88), (0.1, 0.88)], 50, 20, 2)
+    s.line([(0.2, 0.8), (0.2, 0.5)], 40, 4)
+    s.poly([(0.205, 0.52), (0.33, 0.76), (0.205, 0.76)], 200, 30, 2)
+    s.disc(0.36, 0.735, 0.045, 236)
+    s.rect(0.352, 0.72, 0.368, 0.755, 252, 30, 1.5)
+    s.person(0.13, 0.8, 0.22, 35)
+    s.person(0.29, 0.8, 0.22, 35, arm=(0.352, 0.74))
+
+
+def _sync_room(s, rng):
+    """The emergency centre of the time network in the winter of 2071, the night the full-network
+    synchronous start is announced: a great clock on the wall with a marked place at three seventeen and a
+    card under it giving the planned time - its hands showing another hour, for the start has not happened
+    - a wall map of districts with station after station crossed through as each is cut off, and on the
+    long table the synchronisation sheets and stacks of paper reports; staff checking the list of stations
+    still to be cut off (the clue: people preparing in earnest to repair, sure of tomorrow - the clocks of
+    the north had already stopped at three seventeen). Laid out for the newspaper's wide, low frame, the
+    signs drawn large so the halftone keeps them."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 212)
+    s.rect(0, 0.82, 1, 1, 170)
+    # (the wall map of districts, stations crossed through as each is cut off)
+    s.rect(0.03, 0.05, 0.4, 0.56, 244, 30, 2.5)
+    s.poly([(0.06, 0.2), (0.15, 0.1), (0.27, 0.13), (0.37, 0.09), (0.38, 0.3), (0.33, 0.5), (0.2, 0.52), (0.08, 0.45)],
+           226, 60, 2)
+    s.line([(0.15, 0.1), (0.2, 0.52)], 120, 1.5)
+    s.line([(0.06, 0.3), (0.38, 0.28)], 120, 1.5)
+    for i, (x, y) in enumerate(((0.11, 0.2), (0.17, 0.38), (0.24, 0.2), (0.3, 0.42), (0.34, 0.17), (0.12, 0.42),
+                                (0.27, 0.3), (0.21, 0.47))):
+        s.disc(x, y, 0.022, 60)
+        if i % 3 != 2:
+            s.line([(x - 0.012, y - 0.03), (x + 0.012, y + 0.03)], 20, 3)
+            s.line([(x + 0.012, y - 0.03), (x - 0.012, y + 0.03)], 20, 3)
+    # (the great clock, its hands on another hour, a mark at three seventeen and the planned time beneath)
+    _clock(s, 0.56, 0.27, 0.22, 1, 5, face=246, ink=30)
+    a = (3 + 17 / 60) / 12 * math.tau
+    for r0, r1 in ((0.17, 0.215),):
+        s.line([(0.56 + math.sin(a) * r0 * k, 0.27 - math.cos(a) * r0), (0.56 + math.sin(a) * r1 * k, 0.27 - math.cos(a) * r1)],
+               20, 7)
+    s.rect(0.47, 0.5, 0.65, 0.6, 250, 30, 2.5)
+    s.d.text(s.P(0.483, 0.51), "預定 3:17", font=kai(s.h * 0.08, True), fill=15)
+    s.rect(0.7, 0.05, 0.97, 0.18, 246, 30, 2.5)
+    s.d.text(s.P(0.72, 0.065), "全網同步校正", font=kai(s.h * 0.085, True), fill=20)
+    # (the staff: one pinning a cut-off on the map, one checking the list at the table, one with reports)
+    s.person(0.43, 0.96, 0.5, 70, arm=(0.36, 0.36))
+    s.person(0.79, 0.84, 0.44, 60, arm=(0.74, 0.64))
+    s.person(0.92, 0.84, 0.42, 90, arm=(0.95, 0.6))
+    s.rect(0.93, 0.55, 0.975, 0.6, 244, 30, 1.5)
+    # (the long table: the synchronisation sheets, stacks of paper reports, the list being ticked)
+    s.poly([(0.5, 0.64), (0.97, 0.64), (0.99, 0.8), (0.48, 0.8)], 150, 30, 2)
+    s.rect(0.48, 0.8, 0.99, 0.85, 110, 30, 1.5)
+    for i in range(3):
+        x0 = 0.52 + i * 0.1
+        s.rect(x0, 0.66, x0 + 0.085, 0.77, 248, 30, 1.5)
+        for r in range(4):
+            s.line([(x0 + 0.006, 0.685 + r * 0.022), (x0 + 0.079, 0.685 + r * 0.022)], 140, 1)
+        for c in range(3):
+            s.line([(x0 + 0.02 + c * 0.022, 0.672), (x0 + 0.02 + c * 0.022, 0.765)], 160, 1)
+    for j in range(5):
+        s.rect(0.83 - j * 0.002, 0.74 - j * 0.014, 0.9 - j * 0.002, 0.775 - j * 0.014, 244 - j * 8, 30, 1)
+    s.rect(0.72, 0.665, 0.77, 0.77, 250, 30, 1.5)
+    for r in range(4):
+        y = 0.685 + r * 0.022
+        s.line([(0.727, y), (0.735, y + 0.008), (0.745, y - 0.008)], 20, 2)
+
+
+def ty_comms(s, era, rng, note=""):
+    if "校正" in note or "切離" in note:
+        # (the night the synchronous start is announced - the picture is the clue)
+        _sync_room(s, rng)
+        return
+    (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng)
+
+
 def ty_dragon(s, era, rng, note=""):
+    if "燈塔" in note:
+        # (the dragon circling the lights at sea - the picture is the clue)
+        _lighthouse_dragon(s, rng)
+        return
     if any(w in note for w in ("港", "商船")):
         # (the ships it followed: a harbour, the dragon over it)
         ty_harbor(s, era, rng)
@@ -3293,7 +3409,7 @@ def _typed_scene(name):
             "醫院藥房": ty_clinic, "書與學者": ty_scholar, "地圖": ty_map, "龍的遠影": ty_dragon,
             "發光礦石": ty_glowstone, "時間異常": ty_anomaly,
             "動物": ty_animals, "河湖與魚": ty_lake, "夜景燈火": ty_night,
-            "通訊": lambda s, era, rng: (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng),
+            "通訊": ty_comms,
             "太空": ty_space,
             "空無一人": lambda s, era, rng: sc_table(s, rng)}.get(name)
 
@@ -3311,7 +3427,7 @@ def typed(s, ed, rng):
     note = ed.get("pic", "")
     draw = _typed_scene(kind) or ty_city
     if kind in ("自然災害", "龍的遠影", "交通工具", "太空", "機器發明", "發光礦石", "地圖", "石碑祭壇", "時間異常", "實驗室",
-                "港口船隻", "醫院藥房", "書與學者", "市集人群", "河湖與魚"):
+                "港口船隻", "醫院藥房", "書與學者", "市集人群", "河湖與魚", "通訊"):
         draw(s, era, rng, note)
     else:
         draw(s, era, rng)
@@ -4105,11 +4221,16 @@ def side_column(d, ed, x0, y0, x1, y1, ink, rng):
 
 def hand_page(img, d, ed, W, H, rng):
     """The last one, copied out by hand: ruled lines, the words written in ink, a sketch of what was seen."""
-    blue = (32, 38, 62)
-    for k in range(40):
-        y = H * (0.06 + k * 0.024)
-        d.line([(W * 0.04, y), (W * 0.96, y)], fill=(120, 140, 170, 60), width=2)
-    d.line([(W * 0.1, 0), (W * 0.1, H)], fill=(170, 60, 50, 70), width=2)
+    # (Ruled notebook paper and blue ink belong to the last days; a family record of the ninth century,
+    # also copied by hand, is written in brown-black ink on plain paper, so an old hand page keeps neither
+    # the rules nor the margin line.)
+    modern = float(ed["order"]) >= 1900
+    blue = (32, 38, 62) if modern else (52, 36, 24)
+    if modern:
+        for k in range(40):
+            y = H * (0.06 + k * 0.024)
+            d.line([(W * 0.04, y), (W * 0.96, y)], fill=(120, 140, 170, 60), width=2)
+        d.line([(W * 0.1, 0), (W * 0.1, H)], fill=(170, 60, 50, 70), width=2)
 
     def write(text, x, y, px, bold=False, max_w=None):
         f = kai(px, bold)
