@@ -3325,7 +3325,112 @@ def ty_comms(s, era, rng, note=""):
     (sc_telegraph if era in ("early", "industrial") else sc_web)(s, rng)
 
 
+def _plate_dragon(s, fx, fy, size, fill, spines=False):
+    """A dragon as a naturalist's plate would draw it, flying right: the long waving body, bat wings with
+    their finger bones and scalloped membrane, legs tucked under, a spade at the tail, horns swept back -
+    more drawn than the far-off silhouette the other pages use, because this page is the scholar's own
+    study of the two kinds."""
+    k = s.h / s.w
+    pts = [(fx + (t - 0.5) * size * 2.6 * k, fy + math.sin(t * math.tau * 1.1) * size * 0.2) for t in np.linspace(0, 1, 26)]
+    mx, my = pts[15]
+    bx, by = pts[10]
+
+    def wing(dx, dy, tone):
+        S = (mx + dx * k, my + dy)
+        E = (mx + (0.22 * size + dx) * k, my - 0.5 * size + dy)
+        T = (mx + (-0.05 * size + dx) * k, my - 1.0 * size + dy)
+        F1 = (mx + (-0.32 * size + dx) * k, my - 0.62 * size + dy)
+        F2 = (mx + (-0.5 * size + dx) * k, my - 0.3 * size + dy)
+        B = (bx + dx * k, by + dy)
+        def mid(a, b, pull):
+            return ((a[0] + b[0]) / 2 + pull * size * k, (a[1] + b[1]) / 2 + pull * size)
+        s.poly([S, E, T, mid(T, F1, 0.07), F1, mid(F1, F2, 0.07), F2, mid(F2, B, 0.06), B], tone)
+        for f in (T, F1, F2):
+            s.line([E, f], max(0, fill - 20), max(1.5, size * 14))
+        s.line([S, E], max(0, fill - 20), max(2.0, size * 22))
+
+    wing(0.07 * size, -0.05 * size, min(255, fill + 45))
+    for i in range(len(pts) - 1):
+        taper = 1.0 - abs(i / 25.0 - 0.6) * 1.3
+        s.line([pts[i], pts[i + 1]], fill, max(1.0, size * 70 * max(0.15, taper)))
+    for j in (12, 18):
+        x, y = pts[j]
+        s.line([(x, y), (x + 0.04 * size * k, y + 0.16 * size), (x + 0.09 * size * k, y + 0.18 * size)], fill, max(1.5, size * 16))
+    tx, ty = pts[0]
+    s.poly([(tx, ty), (tx - 0.12 * size * k, ty - 0.08 * size), (tx - 0.16 * size * k, ty + 0.02 * size),
+            (tx - 0.1 * size * k, ty + 0.1 * size)], fill)
+    hx, hy = pts[-1]
+    s.poly([(hx - 0.04 * size * k, hy - size * 0.1), (hx + size * 0.38 * k, hy - size * 0.02), (hx + size * 0.34 * k, hy + size * 0.06),
+            (hx - 0.04 * size * k, hy + size * 0.09)], fill)
+    s.line([(hx + size * 0.04 * k, hy - size * 0.08), (hx - size * 0.18 * k, hy - size * 0.24)], fill, max(1.5, size * 14))
+    s.line([(hx + size * 0.12 * k, hy - size * 0.06), (hx - size * 0.06 * k, hy - size * 0.26)], fill, max(1.5, size * 12))
+    if spines:
+        for i in range(3, 24, 2):
+            (ax, ay), (cx, cy) = pts[i], pts[i + 1]
+            taper = 1.0 - abs(i / 25.0 - 0.6) * 1.3
+            top = size * 0.09 * max(0.15, taper)
+            s.poly([(ax, ay - top * 0.6), ((ax + cx) / 2, (ay + cy) / 2 - top * 1.6), (cx, cy - top * 0.6)], fill)
+    wing(0.0, 0.0, fill)
+
+
+def _two_dragons(s, rng):
+    """A local scholar's plate of the Carpathian sightings in 1837, two panels side by side: on the left the
+    smaller red one, low over a village of lit cottages, its circling path dotted round it; on the right
+    the huge dark old one passing slowly over an old altar on its knoll and the ridge of the abandoned mine;
+    each panel named underneath, because the engraving cannot show the colour (the clue: two kinds, one
+    drawn to the lights and voices, one keeping to the old altars and mines - and neither harming anyone).
+    The red one is drawn circling, not diving at anyone; the black one only flying. Laid out for the
+    newspaper's wide, low frame."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 238)
+    # (left panel: the village at dusk, the windows lit, the small red dragon circling low over the roofs)
+    L0, L1 = 0.02, 0.49
+    s.gradient(0.04, 0.72, 214, 200)
+    s.rect(L0, 0.72, L1, 0.86, 186)
+    for j in range(4):
+        x = 0.05 + j * 0.11
+        base = 0.84 - (j % 2) * 0.03
+        s.rect(x, base - 0.13, x + 0.08, base, 210, 30, 1.5)
+        s.poly([(x - 0.008, base - 0.13), (x + 0.04, base - 0.21), (x + 0.088, base - 0.13)], 140, 30, 1.5)
+        s.glow(x + 0.04, base - 0.07, 0.08, 248)
+        s.rect(x + 0.015, base - 0.1, x + 0.035, base - 0.06, 252, 30, 1)
+        s.rect(x + 0.05, base - 0.1, x + 0.068, base - 0.06, 252, 30, 1)
+    s.person(0.46, 0.86, 0.1, 50, arm=(0.43, 0.76))
+    cx, cy = 0.25, 0.38
+    for i in range(18):
+        a0, a1 = i / 18 * math.tau, (i + 0.5) / 18 * math.tau
+        s.line([(cx + math.cos(a0) * 0.17, cy + math.sin(a0) * 0.13), (cx + math.cos(a1) * 0.17, cy + math.sin(a1) * 0.13)], 60, 2)
+    s.poly([(cx - 0.17 + 0.012, cy - 0.01), (cx - 0.17, cy + 0.03), (cx - 0.17 - 0.012, cy - 0.01)], 60)
+    _plate_dragon(s, cx + 0.02, cy - 0.06, 0.12, 85)
+    # (right panel: the old altar on its knoll, the mine on the ridge, the huge black dragon passing over)
+    R0, R1 = 0.51, 0.98
+    s.rect(R0, 0.04, R1, 0.86, 222)
+    s.poly([(R0, 0.66), (0.58, 0.5), (0.66, 0.56), (0.76, 0.4), (0.86, 0.48), (R1, 0.44), (R1, 0.72), (R0, 0.72)], 168, 90, 1)
+    s.oval(0.86, 0.6, 0.055, 0.06, 30)
+    s.rect(0.86 - 0.055 * k, 0.6, 0.86 + 0.055 * k, 0.66, 30)
+    for dx in (-0.06, 0.06):
+        s.line([(0.86 + dx * k, 0.55), (0.86 + dx * k, 0.66)], 90, 3)
+    s.line([(0.86 - 0.07 * k, 0.55), (0.86 + 0.07 * k, 0.55)], 90, 3)
+    s.poly([(0.89, 0.66), (0.95, 0.64), (0.98, 0.72), (0.88, 0.72)], 140, 70, 1)
+    s.rect(R0, 0.72, R1, 0.86, 178)
+    s.poly([(0.53, 0.86), (0.58, 0.76), (0.68, 0.76), (0.73, 0.86)], 160, 70, 1)
+    s.rect(0.59, 0.69, 0.67, 0.77, 196, 30, 2)
+    s.rect(0.58, 0.67, 0.68, 0.7, 150, 30, 2)
+    _carved_fish(s, 0.63, 0.735, 0.02, 0.012, 230, 30)
+    _plate_dragon(s, 0.73, 0.36, 0.26, 20, spines=True)
+    # (the frames and the two names underneath)
+    s.rect(L0, 0.04, L1, 0.86, None, 30, 3)
+    s.rect(R0, 0.04, R1, 0.86, None, 30, 3)
+    s.rect(0, 0.86, 1, 1, 238)
+    s.d.text(s.P(0.14, 0.87), "其一　赤色", font=kai(s.h * 0.115, True), fill=10)
+    s.d.text(s.P(0.63, 0.87), "其二　深黑", font=kai(s.h * 0.115, True), fill=10)
+
+
 def ty_dragon(s, era, rng, note=""):
+    if "雙幅" in note:
+        # (the two kinds of dragon side by side - the picture is the clue)
+        _two_dragons(s, rng)
+        return
     if "燈塔" in note:
         # (the dragon circling the lights at sea - the picture is the clue)
         _lighthouse_dragon(s, rng)
@@ -3359,7 +3464,76 @@ def ty_dragon(s, era, rng, note=""):
         s.person(0.12 + j * 0.05, 0.92, 0.18, 55, arm=(0.2 + j * 0.05, 0.75) if j == 0 else None)
 
 
+def _sister_chapels(s, rng):
+    """A table in an Andean mountain village in 1773: two pencil sketches, one of each village chapel, each
+    with its faintly glowing stone on a plinth by the door - the two stones cut from the same vein and sent
+    to the two villages - and in front of them the night watchman's open book and the letter that came from
+    the other village, both written up for the same night and both underlined (the clue: the two stones
+    brightened on the same night, days apart by road, and only the letters showed it). No line or beam
+    between the stones - the sketches are apart, the pages are what match. Laid out for the newspaper's
+    wide, low frame, the pages pale so the engraving keeps the writing."""
+    k = s.h / s.w
+    s.rect(0, 0, 1, 1, 196)
+    for j in range(7):
+        y = 0.08 + j * 0.14
+        s.line([(0, y), (1, y + 0.02)], 178, 1.5)
+    # (the two sketches, one chapel each, its stone by the door)
+    for x0, y0, tower, label in ((0.03, 0.03, False, "上村小堂"), (0.34, 0.045, True, "下村小堂")):
+        x1, y1 = x0 + 0.28, y0 + 0.58
+        s.rect(x0, y0, x1, y1, 252, 50, 2)
+        s.poly([(x0 + 0.01, y0 + 0.34), (x0 + 0.08, y0 + 0.16), (x0 + 0.14, y0 + 0.26), (x0 + 0.21, y0 + 0.12),
+                (x1 - 0.01, y0 + 0.3), (x1 - 0.01, y0 + 0.4), (x0 + 0.01, y0 + 0.4)], 222, 120, 1)
+        s.line([(x0 + 0.01, y0 + 0.44), (x1 - 0.01, y0 + 0.44)], 90, 1.5)
+        cx0, cx1 = x0 + 0.04, x0 + 0.15
+        s.rect(cx0, y0 + 0.22, cx1, y0 + 0.44, 232, 30, 2)
+        s.poly([(cx0 - 0.008, y0 + 0.22), ((cx0 + cx1) / 2, y0 + 0.15), (cx1 + 0.008, y0 + 0.22)], 200, 30, 2)
+        if tower:
+            s.rect(cx1 - 0.035, y0 + 0.09, cx1, y0 + 0.22, 232, 30, 2)
+            s.poly([(cx1 - 0.04, y0 + 0.09), (cx1 - 0.0175, y0 + 0.05), (cx1 + 0.005, y0 + 0.09)], 200, 30, 1.5)
+            s.rect(cx1 - 0.026, y0 + 0.12, cx1 - 0.009, y0 + 0.16, 70)
+        else:
+            s.rect((cx0 + cx1) / 2 - 0.018, y0 + 0.1, (cx0 + cx1) / 2 + 0.018, y0 + 0.16, 232, 30, 2)
+            s.rect((cx0 + cx1) / 2 - 0.009, y0 + 0.115, (cx0 + cx1) / 2 + 0.009, y0 + 0.15, 70)
+        s.poly([((cx0 + cx1) / 2 - 0.02, y0 + 0.44), ((cx0 + cx1) / 2 - 0.02, y0 + 0.36),
+                ((cx0 + cx1) / 2, y0 + 0.33), ((cx0 + cx1) / 2 + 0.02, y0 + 0.36), ((cx0 + cx1) / 2 + 0.02, y0 + 0.44)], 60)
+        # (the stone on its plinth by the door, glowing)
+        sx = x0 + 0.21
+        s.rect(sx - 0.03, y0 + 0.38, sx + 0.03, y0 + 0.44, 190, 30, 1.5)
+        s.glow(sx, y0 + 0.3, 0.16, 252)
+        s.disc(sx, y0 + 0.3, 0.07, 250)
+        _glowstone(s, sx, y0 + 0.38, 0.15, rng, tone=200)
+        s.d.text(s.P(x0 + 0.035, y0 + 0.45), label, font=kai(s.h * 0.1, True), fill=10)
+    # (the letter from the other village, the night written in it underlined, the seal at its foot)
+    s.rect(0.66, 0.08, 0.97, 0.94, 252, 40, 2)
+    for j in range(3):
+        y = 0.14 + j * 0.06
+        s.line([(0.69, y), (0.94 - (j % 2) * 0.04, y)], 120, 2)
+    s.d.text(s.P(0.685, 0.31), "十月十四夜", font=kai(s.h * 0.115, True), fill=10)
+    s.line([(0.685, 0.46), (0.95, 0.46)], 10, 4)
+    s.d.text(s.P(0.685, 0.49), "石光亦盛", font=kai(s.h * 0.115, True), fill=10)
+    for j in range(2):
+        y = 0.66 + j * 0.06
+        s.line([(0.69, y), (0.93 - j * 0.05, y)], 120, 2)
+    s.disc(0.9, 0.84, 0.05, 90, 30, 2)
+    # (the watchman's book open in front, the same night written in it and underlined)
+    s.poly([(0.06, 0.69), (0.33, 0.655), (0.6, 0.69), (0.6, 0.995), (0.33, 0.97), (0.06, 0.995)], 252, 40, 2)
+    s.line([(0.33, 0.655), (0.33, 0.97)], 60, 2)
+    for j in range(4):
+        y = 0.75 + j * 0.06
+        s.line([(0.09, y), (0.3, y - 0.01)], 130, 1.5)
+    s.d.text(s.P(0.345, 0.685), "十月十四夜", font=kai(s.h * 0.1, True), fill=10)
+    s.line([(0.345, 0.815), (0.59, 0.815)], 10, 4)
+    s.d.text(s.P(0.345, 0.84), "石光忽盛", font=kai(s.h * 0.1, True), fill=10)
+    # (the quill laid across)
+    s.line([(0.6, 0.98), (0.66, 0.62)], 50, 2.5)
+    s.poly([(0.655, 0.66), (0.675, 0.56), (0.67, 0.68)], 120, 40, 1)
+
+
 def ty_glowstone(s, era, rng, note=""):
+    if "守夜簿" in note:
+        # (the two chapels' stones and the two pages for the same night - the picture is the clue)
+        _sister_chapels(s, rng)
+        return
     if any(w in note for w in ("攝影", "照片")):
         _stone_photos(s, rng)
         return
