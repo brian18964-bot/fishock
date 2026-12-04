@@ -3426,7 +3426,63 @@ def _two_dragons(s, rng):
     s.d.text(s.P(0.63, 0.87), "其二　深黑", font=kai(s.h * 0.115, True), fill=10)
 
 
+def _fish_cart_dragon(s, rng):
+    """A Balkan mountain pass in 1678: the road climbing from the lake through the notch between two ridges,
+    a horse-drawn wagon loaded with water barrels on it, the backs of the glowing fish showing at the barrel
+    mouths, the driver up front and a second man walking alongside looking back; behind them, low over the
+    ridge they have come across, the dragon following (the clue: it is the fish - carried off from their
+    lake - that it follows; once they were tipped into the stream it turned back). Only the cart and the
+    dragon behind it: no dragon at the fish, no one hurt. Laid out for the newspaper's wide, low frame, the
+    fish drawn as pale shapes in pale water so the engraving keeps them."""
+    k = s.h / s.w
+    s.gradient(0, 0.62, 226, 206)
+    # (the two ridges with the pass between, the road climbing up through it)
+    s.poly([(0, 0.6), (0.12, 0.36), (0.22, 0.3), (0.36, 0.42), (0.48, 0.5), (0.6, 0.6), (0.6, 1), (0, 1)], 178, 90, 1)
+    s.poly([(0.6, 0.6), (0.7, 0.42), (0.82, 0.24), (0.92, 0.32), (1, 0.3), (1, 1), (0.6, 1)], 162, 90, 1)
+    s.rect(0, 0.84, 1, 1, 190)
+    s.poly([(0.0, 0.98), (0.2, 0.92), (0.45, 0.86), (0.62, 0.62), (0.66, 0.62), (0.55, 0.86), (0.3, 0.96), (0.06, 1.0)], 206, 90, 1)
+    for j in range(5):
+        x = 0.03 + j * 0.05
+        s.line([(x, 0.9 - j * 0.01), (x + 0.015, 0.84 - j * 0.01)], 90, 1.5)
+    # (the dragon, low over the ridge behind them, following)
+    _plate_dragon(s, 0.2, 0.3, 0.12, 55)
+    # (the wagon and its barrels, the glowing fish at the barrel mouths)
+    wx0, wx1, wy = 0.4, 0.62, 0.72
+    s.rect(wx0, wy - 0.06, wx1, wy, 150, 40, 2)
+    for bx in (0.425, 0.475, 0.525, 0.575):
+        s.rect(bx - 0.02, wy - 0.2, bx + 0.02, wy - 0.06, 196, 40, 1.5)
+        for hy in (wy - 0.17, wy - 0.09):
+            s.line([(bx - 0.02, hy), (bx + 0.02, hy)], 60, 2)
+        s.glow(bx, wy - 0.21, 0.08, 252)
+        s.oval(bx, wy - 0.2, 0.05, 0.016, 246, 40, 1)
+        s.poly([(bx - 0.012, wy - 0.2), (bx, wy - 0.215), (bx + 0.012, wy - 0.2), (bx, wy - 0.193)], 252, 60, 1)
+    for wxc in (0.44, 0.59):
+        s.disc(wxc, wy + 0.03, 0.05, 210, 40, 2.5)
+        for a in range(4):
+            ang = a * math.pi / 4
+            s.line([(wxc - math.cos(ang) * 0.05 * k, wy + 0.03 - math.sin(ang) * 0.05),
+                    (wxc + math.cos(ang) * 0.05 * k, wy + 0.03 + math.sin(ang) * 0.05)], 60, 1.5)
+    # (the shafts and the horse pulling up toward the pass, the driver on the box)
+    s.line([(wx1, wy - 0.03), (0.69, wy - 0.06)], 60, 2.5)
+    hx, hy = 0.745, wy - 0.075
+    s.line([(hx - 0.085 * k, hy - 0.01), (hx - 0.12 * k, hy + 0.07)], 90, 3)
+    for dx in (-0.065, -0.04, 0.045, 0.07):
+        s.line([(hx + dx * k, hy + 0.02), (hx + dx * k + 0.004, hy + 0.12)], 60, 3)
+    s.oval(hx, hy, 0.09, 0.042, 120, 40, 1.5)
+    s.poly([(hx + 0.06 * k, hy - 0.03), (hx + 0.1 * k, hy - 0.12), (hx + 0.145 * k, hy - 0.115), (hx + 0.11 * k, hy + 0.0)], 120, 40, 1.5)
+    s.poly([(hx + 0.1 * k, hy - 0.125), (hx + 0.2 * k, hy - 0.075), (hx + 0.19 * k, hy - 0.05), (hx + 0.125 * k, hy - 0.085)], 120, 40, 1.5)
+    s.poly([(hx + 0.105 * k, hy - 0.12), (hx + 0.11 * k, hy - 0.15), (hx + 0.125 * k, hy - 0.125)], 120, 40, 1)
+    s.line([(hx + 0.07 * k, hy - 0.035), (hx + 0.1 * k, hy - 0.115)], 50, 3)
+    s.person(0.63, wy - 0.06, 0.14, 50)
+    # (the man walking alongside, turned to look back at it)
+    s.person(0.36, 0.86, 0.2, 45, arm=(0.3, 0.6))
+
+
 def ty_dragon(s, era, rng, note=""):
+    if "木桶" in note:
+        # (the dragon following the cart of glowing fish - the picture is the clue)
+        _fish_cart_dragon(s, rng)
+        return
     if "雙幅" in note:
         # (the two kinds of dragon side by side - the picture is the clue)
         _two_dragons(s, rng)
@@ -3630,7 +3686,74 @@ def _lake_records(s, rng):
     s.line([(0.76, 0.64), (0.76, 0.86)], 30, 1.5)
 
 
+def _carp(s, fx, fy, size, fill, spots=False):
+    """A carp from above, swimming left: the long body, the fins, the forked tail; the old one's back
+    patterned with dark patches."""
+    k = s.h / s.w
+    s.poly([(fx + size * 1.4 * k, fy), (fx + size * 2.1 * k, fy - size * 0.45), (fx + size * 2.0 * k, fy),
+            (fx + size * 2.1 * k, fy + size * 0.45)], fill, 40, 1)
+    for sgn in (-1, 1):
+        s.poly([(fx - size * 0.4 * k, fy + sgn * size * 0.25), (fx - size * 0.2 * k, fy + sgn * size * 0.7),
+                (fx + size * 0.1 * k, fy + sgn * size * 0.25)], fill, 40, 1)
+    s.oval(fx, fy, size * 1.5, size * 0.38, fill, 40, 1)
+    if spots:
+        for dx, dy, r in ((-0.6, -0.05, 0.16), (-0.1, 0.06, 0.2), (0.45, -0.04, 0.15), (0.85, 0.05, 0.1)):
+            s.oval(fx + dx * size * k, fy + dy * size, r * size * 1.3, r * size, 95)
+    s.disc(fx - size * 1.25 * k, fy - size * 0.1, size * 0.06, 30)
+
+
+def _old_carp_pond(s, rng):
+    """A temple's stone fish pond on a summer night in 1963: under the eave of the hall and beside the stone
+    lantern, the one old carp in the water glowing steadily along its back, its patches plain, and the
+    young carp put in these last years swimming round it unlit; on the pond's stone edge the keeper's
+    notebook lies open - the same back pattern drawn on both pages in different hands - on two older
+    books from the keepers before (the clue: only the oldest fish holds the light). An ordinary pond and an
+    ordinary fish - no faces, no pictures in the water. Laid out for the newspaper's wide, low frame,
+    the young fish dark on mid-grey water and the old one pale, so the halftone keeps both."""
+    k = s.h / s.w
+    s.gradient(0, 0.32, 130, 108)
+    # (the hall's eave across the top, the stone lantern at the back)
+    s.poly([(0, 0.0), (0.62, 0.0), (0.66, 0.06), (0.58, 0.1), (0.3, 0.12), (0, 0.11)], 35)
+    s.rect(0.06, 0.11, 0.08, 0.3, 50)
+    s.rect(0.5, 0.1, 0.52, 0.3, 50)
+    s.rect(0.66, 0.24, 0.7, 0.32, 120, 40, 1.5)
+    s.poly([(0.64, 0.24), (0.68, 0.17), (0.72, 0.24)], 130, 40, 1.5)
+    s.rect(0.67, 0.2, 0.69, 0.23, 210)
+    # (the stone edge and the water)
+    s.rect(0, 0.3, 1, 1, 168)
+    for j in range(9):
+        x = j * 0.12
+        s.rect(x, 0.3, x + 0.115, 0.36, 176 - (j % 2) * 14, 70, 1)
+    s.poly([(0.03, 0.38), (0.72, 0.38), (0.75, 0.42), (0.75, 0.94), (0.72, 0.97), (0.03, 0.97), (0.01, 0.93), (0.01, 0.42)], 122, 70, 2)
+    for j in range(7):
+        y = 0.46 + j * 0.075
+        x0 = 0.05 + (j % 3) * 0.08
+        s.line([(x0, y), (x0 + 0.12, y - 0.006)], 134, 1.5)
+    # (the young carp, unlit, round it)
+    for fx, fy, sz in ((0.13, 0.48, 0.04), (0.6, 0.5, 0.045), (0.16, 0.84, 0.042), (0.58, 0.86, 0.04), (0.66, 0.68, 0.036)):
+        _carp(s, fx, fy, sz, 62)
+    # (the old carp, its back glowing steadily)
+    s.glow(0.38, 0.66, 0.3, 236)
+    _carp(s, 0.36, 0.66, 0.11, 222, spots=True)
+    # (the keeper's notebook open on the edge, the same back drawn on both pages, the older books beneath)
+    s.rect(0.775, 0.66, 0.995, 0.98, 150, 40, 1.5)
+    s.rect(0.78, 0.62, 0.99, 0.94, 190, 40, 1.5)
+    s.poly([(0.77, 0.5), (0.88, 0.47), (0.99, 0.5), (0.99, 0.9), (0.88, 0.87), (0.77, 0.9)], 242, 40, 2)
+    s.line([(0.88, 0.47), (0.88, 0.87)], 90, 1.5)
+    for cx, tone in ((0.825, 60), (0.935, 90)):
+        s.oval(cx, 0.6, 0.05, 0.022, 242, tone, 2)
+        for dx, r in ((-0.016, 0.009), (0.0, 0.011), (0.016, 0.008)):
+            s.oval(cx + dx, 0.6, r * 1.3, r, tone)
+        for j in range(3):
+            y = 0.7 + j * 0.05
+            s.line([(cx - 0.04, y), (cx + 0.04 - j * 0.01, y)], 120, 2)
+
+
 def ty_lake(s, era, rng, note=""):
+    if "老鯉" in note:
+        # (the one old carp glowing among the young ones - the picture is the clue)
+        _old_carp_pond(s, rng)
+        return
     if "照片" in note or "水位" in note:
         # (one shore photographed over the years beside the water-level sheets - the picture is the clue)
         _lake_records(s, rng)
@@ -4527,7 +4650,10 @@ def hand_page(img, d, ed, W, H, rng):
             cx += wch * (0.96 + rng.random() * 0.08)
         return y + px * 1.5
 
-    y = write(ed["paper"] + ("（" + ed["issue"] + "）" if ed.get("issue") else "　" + ed["date"]), W * 0.13, H * 0.035, H * 0.03)
+    # (The heading wraps like the rest: a night-shift book or a council's minutes names itself and its date
+    # at length - 「東岸借時療養院夜班簿　十二月三十一日，夜班交班紀要」 - and ran off the right edge.)
+    y = write(ed["paper"] + ("（" + ed["issue"] + "）" if ed.get("issue") else "　" + ed["date"]), W * 0.13, H * 0.035, H * 0.03,
+              False, W * 0.82)
     y = write(ed["headline"], W * 0.13, y + H * 0.01, H * 0.06, True, W * 0.8)
     y = write(ed["sub"], W * 0.13, y, H * 0.022, False, W * 0.8)
     if pictured(ed):
