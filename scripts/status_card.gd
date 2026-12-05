@@ -276,7 +276,7 @@ func _show_tip(key: String, at: Rect2) -> void:
 static func conditions(p: Player) -> Array:
 	var out := []
 	if p.held:
-		out.append(["被大鬼抓住了", WARN])
+		out.append(["被龍抓住了", WARN])
 	if p.fear_timer > 0.0:
 		out.append(["害怕中：%s（%d 秒）" % [p.fear_text, ceili(p.fear_timer)], WARN])
 	if p.water_ghost_timer > 0.0:

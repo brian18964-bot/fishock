@@ -1819,7 +1819,7 @@ func throw_lure() -> void:
 	dropped.setup(fish)
 	dropped.fly_to(to)
 	perform("throw", 0.8)
-	GameState.push_message("丟出誘餌 %s（大鬼會被引過去）" % fish.get("name", "魚"))
+	GameState.push_message("丟出誘餌 %s（龍會被引過去）" % fish.get("name", "魚"))
 	if Profile.settings.get("auto_lure", false):
 		# Settings: the cheapest fish carried is the next lure.
 		var best := -1
@@ -1906,7 +1906,7 @@ func throw_fish(index: int) -> void:
 		return
 	var toss := global_position + aim_dir.normalized() * FISH_TOSS
 	_put_fish_down(fish, global_position if Ripple.water_at(get_tree(), toss + FEET) != null else toss)
-	GameState.push_message("丟出了一條 %s，跑得更快了（大鬼會被魚引開）" % fish.get("name", "魚"))
+	GameState.push_message("丟出了一條 %s，跑得更快了（龍會被魚引開）" % fish.get("name", "魚"))
 
 
 func _put_fish_down(fish: Dictionary, at: Vector2) -> void:

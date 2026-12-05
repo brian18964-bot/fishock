@@ -465,7 +465,7 @@ func _try_flash(reach: float = FLASH_RANGE, stun: float = FLASH_STUN_DURATION, c
 			Campaign.stat("beast_scare")
 
 	if hit_big:
-		GameState.push_message("強光把大鬼定住了！趁現在快跑")
+		GameState.push_message("強光把龍定住了！趁現在快跑")
 	elif hit_any:
 		GameState.push_message("強光把鬼定住了！")
 	elif scared_any:

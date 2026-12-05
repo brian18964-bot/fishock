@@ -41,7 +41,7 @@ const CROC_CHANCE := 0.05
 const ICONS := "res://assets/ui/abilities/%s.png"
 ## Each kind's: its name, what it does, the colour its show goes off in.
 const KINDS := {
-	"cat": {"name": "夜貓子", "desc": "夜晚降臨（龍鬼出沒）後，移動速度提高 15%。", "color": Color(0.78, 0.62, 1.0)},
+	"cat": {"name": "夜貓子", "desc": "夜晚降臨（龍出來狩獵）後，移動速度提高 15%。", "color": Color(0.78, 0.62, 1.0)},
 	"owl": {"name": "夜視", "desc": "身上沒有任何光源（煤燈、手電筒熄滅，也沒有發光蘑菇）時，整個畫面亮度提高 20%。",
 		"color": Color(1.0, 0.78, 0.35)},
 	"dog": {"name": "敏感嗅覺", "desc": "走路時每走一段路，有 10% 機率嗅到附近的東西：頭上冒出驚嘆號，道具出現在附近（活餌或發光蘑菇），要不要撿自己決定。",

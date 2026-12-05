@@ -228,7 +228,7 @@ func stun(duration: float) -> void:
 		if claiming:
 			return
 		# The strong light in its face: it lets go.
-		_let_go("強光照得大鬼鬆開了手！趁現在逃！")
+		_let_go("強光照得龍鬆開了爪子！趁現在逃！")
 	stun_timer = maxf(stun_timer, duration)
 
 
@@ -236,7 +236,7 @@ func stun(duration: float) -> void:
 func escape_with_heart() -> bool:
 	if mode != Mode.GRAB or claiming or not GameState.use_heart():
 		return false
-	_let_go("心臟猛地一跳，震開了大鬼的手！")
+	_let_go("心臟猛地一跳，震開了龍的爪子！")
 	return true
 
 
@@ -334,10 +334,10 @@ func hear(at: Vector2) -> void:
 	if GameState.run_over or mode in [Mode.CHASE, Mode.EAT, Mode.GRAB]:
 		return
 	if mode == Mode.ASLEEP:
-		GameState.push_message("槍聲在夜裡迴盪...大鬼被吵醒了")
+		GameState.push_message("槍聲在夜裡迴盪...龍被吵醒了")
 	else:
-		GameState.push_message("槍聲驚動了大鬼，牠往這邊來了！")
-	GameState.report("槍聲引來了大鬼")
+		GameState.push_message("槍聲驚動了龍，牠往這邊來了！")
+	GameState.report("槍聲引來了龍")
 	_target = at
 	_timer = LOOK_TIME * 2.0
 	_set_mode(Mode.SUSPICIOUS)
@@ -413,7 +413,7 @@ func _physics_process(delta: float) -> void:
 			if GameState.run_started and (GameState.is_night or GameState.dragon_out or (wake >= 0 and GameState.light_stage() >= wake)):
 				_appear()
 				if not GameState.is_night and not GameState.dragon_out:
-					GameState.push_message("遠處傳來鐵鍊拖地的聲音...大鬼出現了")
+					GameState.push_message("遠處傳來一聲龍吼...龍出現了")
 		Mode.WANDER, Mode.REST:
 			if mode == Mode.REST:
 				_timer -= delta
@@ -473,7 +473,7 @@ func _physics_process(delta: float) -> void:
 				_fish = fish
 				_timer = EAT_TIME
 				_set_mode(Mode.EAT)
-				GameState.push_message("大鬼丟下你撲向那條魚！快跑！")
+				GameState.push_message("龍丟下你撲向那條魚！快跑！")
 			elif _timer <= 0.0:
 				claiming = true
 				_claim = CLAIM_TIME
@@ -516,7 +516,7 @@ func _chase(delta: float) -> void:
 		_move_toward(_target, LOOK_SPEED * haste(), delta)
 	_try_catch()
 	if mode == Mode.CHASE and _lost >= LOSE_TIME:
-		GameState.push_message("大鬼失去了你的蹤影")
+		GameState.push_message("龍失去了你的蹤影")
 		_start_search(_target)
 
 
@@ -524,7 +524,7 @@ func _start_chase() -> void:
 	_target = _player.global_position
 	_lost = 0.0
 	_set_mode(Mode.CHASE)
-	GameState.push_message("大鬼被燈光吸引，衝過來了！把燈移開或熄掉就能甩掉牠")
+	GameState.push_message("龍被燈光吸引，衝過來了！把燈移開或熄掉就能甩掉牠")
 
 
 func _start_hunt() -> void:
@@ -556,7 +556,7 @@ func _watch() -> void:
 		_target = _player.global_position
 		_timer = LOOK_TIME
 		_set_mode(Mode.SUSPICIOUS)
-		GameState.push_message("大鬼注意到附近有動靜...")
+		GameState.push_message("龍注意到附近有動靜...")
 		if walking:
 			_maybe_say("see")
 
@@ -626,7 +626,7 @@ func _try_catch() -> void:
 		_player.seize(global_position)
 		_timer = GRAB_TIME
 		_set_mode(Mode.GRAB)
-		GameState.push_message("大鬼抓住你了！快掙脫——心臟、強光、或丟魚給牠！")
+		GameState.push_message("龍抓住你了！快掙脫——心臟、強光、或丟魚給牠！")
 
 
 ## The nearest dropped fish it can smell, or null.
@@ -649,7 +649,7 @@ func _check_fish() -> bool:
 	_fish = best
 	_timer = EAT_TIME
 	_set_mode(Mode.EAT)
-	GameState.push_message("大鬼被丟下的魚吸引過去，大口啃了起來...")
+	GameState.push_message("龍被丟下的魚吸引過去，大口啃了起來...")
 	return true
 
 
@@ -817,9 +817,9 @@ func _set_mode(m: Mode) -> void:
 	elif m == Mode.EAT and mode != Mode.EAT:
 		Campaign.stat("big_ghost_lured")
 	if m == Mode.CHASE and mode != Mode.CHASE:
-		GameState.report("大鬼盯上你了！")
+		GameState.report("龍盯上你了！")
 	elif m in [Mode.WANDER, Mode.REST] and mode in [Mode.CHASE, Mode.SEARCH]:
-		GameState.report("甩掉大鬼了", "good")
+		GameState.report("甩掉龍了", "good")
 	mode = m
 	_lost = 0.0
 	# (stood holding someone, eating, asleep: it sets off again from a stand)

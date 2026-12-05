@@ -147,7 +147,7 @@ const WEAPONS := {
 	"machete": {"name": "開山刀", "cost": 160, "size": Vector2i(3, 1), "chop": 1, "defend": true,
 		"desc": "副手：可以砍樹（找到的比手斧少）；拿在手上時野獸撲上來會擋開，揮刀可趕走野獸"},
 	"glock": {"name": "手槍", "cost": 380, "size": Vector2i(2, 1), "gun": true,
-		"desc": "副手：點右搖桿開槍嚇跑野獸，拿在手上時野獸追來也會自動開槍（每次 1 發子彈，子彈要放背包）；槍聲會引來大鬼"},
+		"desc": "副手：點右搖桿開槍嚇跑野獸，拿在手上時野獸追來也會自動開槍（每次 1 發子彈，子彈要放背包）；槍聲會引來龍"},
 }
 const WEAPON_ORDER := ["knife", "hatchet", "machete", "glock"]
 const AMMO_COST := 6
@@ -268,7 +268,7 @@ const USABLES := {
 	"eye_altar": {"name": "祭壇之眼", "cost": 20, "stack": 5, "keep": false,
 		"desc": "使用後 20 秒，金色的眼睛會盯著祭壇的方向、告訴你有多遠"},
 	"eye_ghost": {"name": "見鬼之眼", "cost": 35, "stack": 5, "keep": false,
-		"desc": "使用後 20 秒，看得見大鬼在哪個方向（會跟著牠移動）"},
+		"desc": "使用後 20 秒，看得見龍在哪個方向（會跟著牠移動）"},
 	"binoculars": {"name": "望遠鏡", "cost": 90, "stack": 1, "keep": true,
 		"desc": "望向遠方找出最近的水域（指引 20 秒）；不會用掉，用過要等 60 秒"},
 	# User request: the glow mushroom - not sold, only picked under the

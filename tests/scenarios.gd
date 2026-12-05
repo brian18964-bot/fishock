@@ -179,6 +179,7 @@ const TESTS := [
 	"test_lamps_lit_within",
 	"test_japanese_walls_with_purpose",
 	"test_books_and_newspapers",
+	"test_dragon_is_called_dragon",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -15211,6 +15212,38 @@ func test_village_sway() -> void:
 	check(not greens.is_empty(), "the fields' greens sway")
 	check(view._grass != null and view._grass.material.shader.code.contains("foliage_wind"), "the grass bends to the same wind")
 	check(view.wind > 0.0, "a wind blowing (%.2f)" % view.wind)
+
+
+func test_dragon_is_called_dragon() -> void:
+	# User request (12/5): the dragon is just "the dragon" - no more 「大鬼」 or 「龍鬼」 anywhere the player
+	# reads it (messages, the level texts, the tutorial, the achievements, the help page).
+	var bad := []
+	var quoted := RegEx.new()
+	quoted.compile("\"(?:[^\"\\\\]|\\\\.)*\"")
+	for dir in ["res://scripts/", "res://scenes/"]:
+		for f in DirAccess.get_files_at(dir):
+			if not (f.ends_with(".gd") or f.ends_with(".tscn")):
+				continue
+			var lines := FileAccess.get_file_as_string(dir + f).split("\n")
+			for i in lines.size():
+				if lines[i].strip_edges().begins_with("#"):
+					continue
+				for m in quoted.search_all(lines[i]):
+					if m.get_string().contains("大鬼") or m.get_string().contains("龍鬼"):
+						bad.append("%s:%d" % [f, i + 1])
+	check(bad.is_empty(), "no 大鬼 or 龍鬼 left in the game's words (%s)" % str(bad))
+	# Caught: the dragon's doing, and one wakes back by the fire.
+	var said := [""]
+	var heard := func(_ok, msg): said[0] = str(msg)
+	gs.run_ended.connect(heard)
+	gs.caught()
+	gs.run_ended.disconnect(heard)
+	check(said[0].begins_with("被龍抓住了") and said[0].contains("營火邊"), "caught: %s" % said[0])
+	# (the tutorial's word for how to know it: its roar, the sound it makes now - not the old chain)
+	var first: Array = Campaign.TUTORIALS["big_ghost"][0]
+	check(str(first[0]).contains("龍吼") and not str(first[0]).contains("鐵鍊"), "the dragon's lesson: %s" % first[0])
+	check(Campaign.LEVELS.any(func(l): return str(l.get("intro", "")).contains("醒過來的龍")),
+		"1-5: 「還有醒過來的龍」")
 
 
 func test_field_maples() -> void:

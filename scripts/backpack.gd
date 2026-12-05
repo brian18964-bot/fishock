@@ -471,7 +471,7 @@ func _show_selected(player: Player, items: Array, placed: Array) -> void:
 					_selected = {}
 					_rebuild()))
 		"heart":
-			_detail.text = "心臟：被大鬼抓住時，按「用心臟掙脫」（或 H）震開牠的手"
+			_detail.text = "心臟：被龍抓住時，按「用心臟掙脫」（或 H）震開牠的手"
 		"bait":
 			_detail.text = "餌料 x%d（全部 %d）：浮標用" % [item.count, player.bait_count]
 			if player.fishing_mode != Player.FishingMode.BOBBER:

@@ -874,11 +874,13 @@ func caught() -> void:
 	if run_over:
 		return
 	last_cause = "caught"
+	# User request (12/5): it is the dragon that catches you - called the dragon everywhere the player reads
+	# it, no longer the big ghost or the dragon-ghost (the little ghosts and water ghosts stay ghosts).
 	if Campaign.rules.safe:
-		end_run(false, "被大鬼抓走了……眼前一黑。\n醒來時已經躺在營火邊。")
+		end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊。")
 		return
 	Profile.add_spirit(-CAUGHT_SPIRIT)
-	end_run(false, "被大鬼抓走了……眼前一黑。\n醒來時已經躺在營火邊，精神 -%d" % int(CAUGHT_SPIRIT))
+	end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊，精神 -%d" % int(CAUGHT_SPIRIT))
 
 
 func use_heart() -> bool:
