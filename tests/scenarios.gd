@@ -180,6 +180,7 @@ const TESTS := [
 	"test_japanese_walls_with_purpose",
 	"test_books_and_newspapers",
 	"test_dragon_is_called_dragon",
+	"test_stories_fit_the_world",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -15244,6 +15245,16 @@ func test_dragon_is_called_dragon() -> void:
 	check(str(first[0]).contains("龍吼") and not str(first[0]).contains("鐵鍊"), "the dragon's lesson: %s" % first[0])
 	check(Campaign.LEVELS.any(func(l): return str(l.get("intro", "")).contains("醒過來的龍")),
 		"1-5: 「還有醒過來的龍」")
+
+
+func test_stories_fit_the_world() -> void:
+	# User request (12/6, the main story outline): the animals woke long after the humans were gone, so no
+	# character's story may have it working for a person - the sheepdog's old shepherd is gone from its story.
+	for id: String in Abilities.STORIES:
+		var story := str(Abilities.STORIES[id])
+		check(not story.contains("牧人") and not story.contains("主人") and not story.contains("人類"),
+			"%s: nobody it served (%s)" % [id, story.substr(0, 24)])
+	check(str(Abilities.STORIES["dog3"]).begins_with("牧羊犬曾在山坡上照看羊群"), "the sheepdog kept sheep on a hillside")
 
 
 func test_field_maples() -> void:
