@@ -877,10 +877,25 @@ func caught() -> void:
 	# User request (12/5): it is the dragon that catches you - called the dragon everywhere the player reads
 	# it, no longer the big ghost or the dragon-ghost (the little ghosts and water ghosts stay ghosts).
 	if Campaign.rules.safe:
-		end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊。")
+		end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊。" + _kept_news_words())
 		return
 	Profile.add_spirit(-CAUGHT_SPIRIT)
-	end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊，精神 -%d" % int(CAUGHT_SPIRIT))
+	end_run(false, "被龍抓住了……眼前一黑。\n醒來時已經躺在營火邊，精神 -%d" % int(CAUGHT_SPIRIT) + _kept_news_words())
+
+
+## User request (12/6: "維持，但是要合理解釋為什麼魚貨會消失，文物不會"): records found this run are kept, the fish
+## gone - the dragon puts back only what holds the place's time (the fish's to its water; the traveller to the
+## camp they set out from - docs/WORLD.md), and words hold none. Said as it is; the first time, Willow's one line
+## that doesn't give it away (the why is the reader's in chapter 9: 10A-23, 9B-23).
+func _kept_news_words() -> String:
+	if Campaign.value("news_found") <= 0.0:
+		return ""
+	var words := "\n帶著的魚不見了，找到的紀錄還在身上。"
+	if not Profile.news.get("kept_told", false):
+		Profile.news["kept_told"] = true
+		Profile._save()
+		words += "\n柳說過：「魚是那片水的，紀錄不是。」"
+	return words
 
 
 func use_heart() -> bool:

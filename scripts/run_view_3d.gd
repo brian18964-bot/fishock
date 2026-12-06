@@ -5699,63 +5699,186 @@ func _in_view(p: Vector3) -> bool:
 var _drops := {}
 
 
-## User request (12/6): the written records lying on the map (NewsFind) - each its own page on the folded paper,
-## or the tablet, stone or slips it was written on (Newspapers.model), this long its longest way (m), lying any
-## way round, a faint warm glint under it like a thing put down - found by looking, not led to.
-const NEWS_SIZE := 0.42
-const NEWS_SLAB_SIZE := 0.32
-var _news := {}
+## User request (12/6: "我打算製作一種植物 文物樹 ... 石碑會被文物藤纏住"): our stand-ins until the user's own models
+## come - the 文物樹 an old bare tree (RELIC_KIND, as wide at its foot as its solid trunk) with pale papers caught
+## in its roots and its hollow, a faint glint at its foot; searched, the papers gone. A stone under 文物藤: the
+## record's own stone (Newspapers.model) - a 石碑 stood half sunk, a 泥板 lying - plain mossy stone under a tangle
+## of dark vines and leaves; cut, the vines gone and its carved page seen; a tablet picked up, gone.
+const RELIC_KIND := "dead_a"
+const RELIC_SCALE := 0.84
+## (the model at RELIC_SCALE, m: its trunk's foot off its origin; the trunk's middle and girth a man's height up,
+## from that foot - measured off its vertices)
+const RELIC_FOOT := Vector3(0.4, 0.0, 0.07)
+const RELIC_HOLLOW := Vector3(-0.05, 1.0, 0.05)
+const RELIC_GIRTH := 0.28
+const RELIC_GLINT := Color(1.0, 0.86, 0.6, 0.2)
+const STELE_HIGH := 0.9
+const TABLET_LONG := 0.4
+const VINE_GREEN := Color(0.16, 0.24, 0.1)
+var _relics := {}
 
 
-func _sync_news() -> void:
-	for n in _news.keys():
-		if not is_instance_valid(n) or not (n as Node).is_in_group("news_finds"):
-			(_news[n] as Node3D).queue_free()
-			_news.erase(n)
-	for n in get_tree().get_nodes_in_group("news_finds"):
-		if not _news.has(n):
-			_news[n] = _news_find(n)
+func _sync_relics() -> void:
+	for n in _relics.keys():
+		if not is_instance_valid(n):
+			(_relics[n].node as Node3D).queue_free()
+			_relics.erase(n)
+	for n in get_tree().get_nodes_in_group("relic_trees") + get_tree().get_nodes_in_group("vine_stones"):
+		if not _relics.has(n):
+			_relics[n] = _relic_tree(n) if n is RelicTree else _vine_stone(n)
+		var r: Dictionary = _relics[n]
+		if n is RelicTree:
+			(r.papers as Node3D).visible = not (n as RelicTree).searched
+		else:
+			var v := n as VineStone
+			(r.vines as Node3D).visible = not v.cut
+			if v.cut and not r.get("open", false):
+				r.open = true
+				for mi: MeshInstance3D in r.meshes:
+					mi.material_override = null
+				_burst((r.node as Node3D).global_position + Vector3(0, 0.4, 0), Color(0.3, 0.45, 0.15), 14, 1.2)
+			(r.node as Node3D).visible = not (v.taken and not v.stele)
 
 
-func _news_find(n: Node2D) -> Node3D:
-	var id: String = str(n.get("news_id"))
+func _relic_tree(n: RelicTree) -> Dictionary:
 	var holder := Node3D.new()
-	holder.name = "News_" + id
+	holder.name = "RelicTree"
 	add_child(holder)
 	holder.position = to3(n.global_position, land_y(n.global_position))
 	holder.rotation.y = _rng.randf() * TAU
-	var model := Newspapers.model(id)
-	holder.add_child(model)
-	var box := AABB()
-	var first := true
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var b: AABB = (model.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	var want := NEWS_SLAB_SIZE if str(model.get_meta("shape", "paper")) == "slab" else NEWS_SIZE
-	var k := want / maxf(maxf(box.size.x, box.size.z), 0.001)
-	# (a slab's thickness, as Newspapers.model set it, kept under the scale)
-	model.scale = model.scale * k
-	model.position = Vector3(-box.get_center().x * model.scale.x, -box.position.y * model.scale.y + 0.005,
-		-box.get_center().z * model.scale.z)
+	var mi := MeshInstance3D.new()
+	mi.mesh = CampModel.tree_mesh(RELIC_KIND)
+	mi.scale = Vector3.ONE * RELIC_SCALE
+	# (the model's trunk stands off its own origin: brought over the 2D trunk)
+	mi.position = -RELIC_FOOT
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	holder.add_child(mi)
+	var papers := Node3D.new()
+	papers.name = "Papers"
+	holder.add_child(papers)
+	var paper_mat := StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.88, 0.82, 0.66)
+	paper_mat.roughness = 0.95
+	paper_mat.emission_enabled = true
+	paper_mat.emission = Color(0.88, 0.82, 0.66)
+	paper_mat.emission_energy_multiplier = 0.18
+	paper_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var foot := RelicTree.TRUNK / PX
+	# (caught among the roots, all round, just past the trunk's foot)
+	for k in 5:
+		var leaf := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(0.28, 0.005, 0.2) * _rng.randf_range(0.8, 1.15)
+		leaf.mesh = q
+		leaf.material_override = paper_mat
+		var a := TAU * k / 5.0 + _rng.randf_range(-0.3, 0.3)
+		leaf.position = Vector3(cos(a), 0, sin(a)) * foot * _rng.randf_range(1.15, 1.5) + Vector3(0, 0.06, 0)
+		leaf.rotation = Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf() * TAU, _rng.randf_range(-0.35, 0.35))
+		papers.add_child(leaf)
+	# (two in the hollow, flat to the trunk a man's height up: its middle there, its girth)
+	for k in 2:
+		var leaf := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(0.2, 0.15, 0.005)
+		leaf.mesh = q
+		leaf.material_override = paper_mat
+		var a := 0.4 + k * 0.5
+		var out := Vector3(sin(a), 0, cos(a))
+		leaf.position = RELIC_HOLLOW + out * (RELIC_GIRTH + 0.01) + Vector3(0, k * 0.17, 0)
+		leaf.rotation = Vector3(0.08, a, 0.15 - k * 0.3)
+		papers.add_child(leaf)
 	var glow := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 0.9
-	q.orientation = PlaneMesh.FACE_Y
-	glow.mesh = q
+	var gq := QuadMesh.new()
+	gq.size = Vector2.ONE * foot * 4.0
+	gq.orientation = PlaneMesh.FACE_Y
+	glow.mesh = gq
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	gm.albedo_texture = UiKit.glow()
-	gm.albedo_color = Color(1.0, 0.85, 0.55, 0.28)
+	gm.albedo_color = RELIC_GLINT
 	glow.material_override = gm
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glow.position.y = 0.015
-	holder.add_child(glow)
-	return holder
+	glow.position.y = 0.02
+	papers.add_child(glow)
+	return {"node": holder, "papers": papers}
+
+
+func _vine_stone(n: VineStone) -> Dictionary:
+	var holder := Node3D.new()
+	holder.name = "VineStone"
+	add_child(holder)
+	holder.position = to3(n.global_position, land_y(n.global_position))
+	holder.rotation.y = _rng.randf_range(-0.5, 0.5)
+	var model := Newspapers.model(n.news_id)
+	holder.add_child(model)
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in meshes:
+		var b: AABB = (model.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var k := (STELE_HIGH if n.stele else TABLET_LONG) / maxf(box.size.z, 0.001)
+	model.scale = model.scale * k
+	var centre := Vector3(-box.get_center().x * model.scale.x, -box.position.y * model.scale.y, -box.get_center().z * model.scale.z)
+	var mossy := StandardMaterial3D.new()
+	mossy.albedo_color = Color(0.36, 0.38, 0.32)
+	mossy.roughness = 1.0
+	for m: MeshInstance3D in meshes:
+		m.material_override = mossy
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var vines := Node3D.new()
+	vines.name = "Vines"
+	var vine_mat := StandardMaterial3D.new()
+	vine_mat.albedo_color = VINE_GREEN
+	vine_mat.roughness = 0.9
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = VINE_GREEN.lightened(0.4)
+	leaf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if n.stele:
+		# (stood up, its face to the south, sunk a little, leaning)
+		var stand := Node3D.new()
+		holder.add_child(stand)
+		model.reparent(stand, false)
+		model.position = centre
+		stand.rotation = Vector3(-PI * 0.5 + 0.12, 0, _rng.randf_range(-0.08, 0.08))
+		stand.position = Vector3(0, -0.12, 0)
+	else:
+		model.position = centre + Vector3(0, -0.01, 0)
+		model.rotation.x = 0.06
+	holder.add_child(vines)
+	var high := STELE_HIGH - 0.12 if n.stele else 0.06
+	var wide := box.size.x * k
+	for j in 9:
+		var strand := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.016
+		c.bottom_radius = 0.02
+		c.height = (high * 1.25 if n.stele else TABLET_LONG * 1.2)
+		c.radial_segments = 5
+		strand.mesh = c
+		strand.material_override = vine_mat
+		if n.stele:
+			strand.position = Vector3(_rng.randf_range(-wide * 0.45, wide * 0.45), high * 0.5, 0.06 * (1 if j % 2 == 0 else -1))
+			strand.rotation = Vector3(0.0, 0.0, _rng.randf_range(-0.7, 0.7))
+		else:
+			strand.position = Vector3(_rng.randf_range(-wide * 0.45, wide * 0.45), 0.05, 0.0)
+			strand.rotation = Vector3(PI * 0.5, _rng.randf_range(-0.8, 0.8), 0.0)
+		vines.add_child(strand)
+	for j in 22:
+		var leaf := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.12, 0.08)
+		leaf.mesh = q
+		leaf.material_override = leaf_mat
+		var y := _rng.randf_range(0.0, high) if n.stele else 0.07
+		leaf.position = Vector3(_rng.randf_range(-wide * 0.55, wide * 0.55), y,
+			(0.09 if j % 2 == 0 else -0.09) if n.stele else _rng.randf_range(-TABLET_LONG * 0.5, TABLET_LONG * 0.5))
+		leaf.rotation = Vector3(_rng.randf() * TAU, _rng.randf() * TAU, 0.0)
+		vines.add_child(leaf)
+	return {"node": holder, "vines": vines, "meshes": meshes}
 
 
 ## Things put down (DroppedItem - from the bag, or sniffed out by the dog):
@@ -9264,7 +9387,7 @@ func _process(delta: float) -> void:
 		_sync_light(l, _lights[l])
 	_sync_dropped_fish(delta)
 	_sync_dropped_items()
-	_sync_news()
+	_sync_relics()
 	_sync_runes()
 	_sync_mushrooms()
 	_sync_frost()

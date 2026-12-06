@@ -1,7 +1,8 @@
 """Which branch each written record is lying in (user request, 12/5: "我打算依照事件的輕重去分散在各地圖，不侷限在
 人類系列，自然地圖雖然沒有人類的遺跡，但是仍然是會有人類經過，每張地圖的分支可以設定在不同的國家，這樣可以把事件的發生
-報紙遺落"; and 12/6, "開始執行": the 40 core records near the main way in the branches the story outline gives them,
-the other 363 shared out by where they happened).
+報紙遺落"; and 12/6, "開始執行": the 40 core records in the branches the story outline gives them, the other 363
+shared out by where they happened). In the game a branch's core records are handed over when a run there gets out
+(Campaign.give_core_news); the others are found on its map, in the 文物樹 and under the 文物藤 (Campaign.relics_for_run).
 
 Writes assets/data/news_drops.json, read by scripts/newspapers.gd:
   {"branches": {"2-2": {"core": [ids], "more": [ids]}, ...}, "core_read": {id: [chapters it's understood in]}}

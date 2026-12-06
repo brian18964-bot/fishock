@@ -1873,28 +1873,80 @@ func _nearest_dropped_item() -> DroppedItem:
 	return best
 
 
-## The written record (NewsFind) within reach, the nearest; null if none.
-func _nearest_news() -> NewsFind:
-	var best: NewsFind = null
-	var best_d := NewsFind.PICK_RANGE
-	for n in get_tree().get_nodes_in_group("news_finds"):
-		var d := global_position.distance_to(n.global_position)
-		if d < best_d:
-			best = n
+## User request (12/6: "石碑會被文物藤纏住，必須用刀具劈開"): what cuts the 文物藤 - the blades, in the off hand.
+const BLADES := ["knife", "hatchet", "machete"]
+
+
+func blade_in_hand() -> bool:
+	return Profile.offhand() in BLADES and offhand_in_hand()
+
+
+## The 文物樹 within reach not yet searched this run, the nearest; null if none.
+func reachable_relic_tree() -> RelicTree:
+	var best: RelicTree = null
+	var best_d := RelicTree.REACH
+	for n in get_tree().get_nodes_in_group("relic_trees"):
+		var t := n as RelicTree
+		var d := global_position.distance_to(t.global_position)
+		if not t.searched and d < best_d:
+			best = t
 			best_d = d
 	return best
 
 
-## User request (12/6): a record picked up is the camp's at once - not in the bag, so kept whatever becomes of
-## the run; read there, in the 剪報冊 (ClippingBook), not out here.
-func pick_up_news(n: NewsFind) -> void:
-	if n == null:
+## The stone under 文物藤 within reach with something still to do (cut open, or taken down), the nearest.
+func reachable_vine_stone() -> VineStone:
+	var best: VineStone = null
+	var best_d := VineStone.REACH
+	for n in get_tree().get_nodes_in_group("vine_stones"):
+		var v := n as VineStone
+		var d := global_position.distance_to(v.global_position)
+		if not v.taken and d < best_d:
+			best = v
+			best_d = d
+	return best
+
+
+## The 文物樹 searched: its roots and hollow - a record, or only leaves.
+func search_relic_tree(t: RelicTree) -> void:
+	if t == null or t.searched:
 		return
-	var id := n.pick_up()
-	Profile.find_news(id)
+	var id := t.search()
 	perform("pick", PICK_TIME)
+	if id == "":
+		GameState.push_message("樹根和樹洞裡只有落葉。")
+		return
+	_keep_news(id, "在文物樹的樹洞裡找到一份舊紀錄")
+
+
+## The 文物藤 cut off the stone with the blade in hand (a swing): its words seen.
+func cut_vines(v: VineStone) -> void:
+	if v == null or v.cut or not blade_in_hand():
+		return
+	swing("slash")
+	v.cut_open()
+	Campaign.stat("vines_cut")
+	Sfx.play_at("swipe_hit", global_position, -8.0)
+	GameState.push_message("劈開了文物藤，底下是一塊%s。" % ("石碑" if v.stele else "泥板"))
+
+
+## The stone's words taken down, the tablet picked up.
+func take_vine_record(v: VineStone) -> void:
+	if v == null or not v.cut or v.taken:
+		return
+	var stele := v.stele
+	var id := v.take()
+	perform("pick", PICK_TIME)
+	_keep_news(id, "把石碑上的字拓了下來" if stele else "撿起一塊泥板")
+
+
+## User request (12/6): a record found is the camp's at once - not in the bag, so kept whatever becomes of the run
+## (the dragon takes back the fish, not the words: GameState.caught); read there, in the 剪報冊, not out here.
+func _keep_news(id: String, how: String) -> void:
+	Profile.find_news(id)
+	Campaign.stat("news_found")
 	Sfx.play("ui_open", -8.0)
-	GameState.push_message("撿到一份舊紀錄：〈%s〉\n回營地後可以在剪報冊裡讀。" % str(Newspapers.find(id).get("headline", "")))
+	GameState.push_message("%s：〈%s〉\n回營地後可以在剪報冊裡讀。" % [how, str(Newspapers.find(id).get("headline", ""))])
 
 
 func _pick_up_item(item: DroppedItem) -> void:
@@ -2542,9 +2594,17 @@ func interaction() -> Dictionary:
 		return _offer(get_parent().get_node("Altar"), "祭壇", "獻祭", false, -34.0)
 	if in_escape_zone and GameState.day_phase == GameState.DayPhase.ESCAPE:
 		return _offer(get_parent().get_node("EscapePoint"), "渡石", "逃離", false, -30.0)
-	var news := _nearest_news()
-	if news != null:
-		return _offer(news, news.title(), "撿起", false, -22.0)
+	# (user request, 12/6: the 文物樹 searched; the 文物藤 cut off a stone with a blade - before, seen but not opened)
+	var relic := reachable_relic_tree()
+	if relic != null and Campaign.taught("news"):
+		return _offer(relic, relic.title(), "採集", false, -62.0)
+	var vine := reachable_vine_stone()
+	if vine != null and Campaign.taught("vine"):
+		if not vine.cut:
+			var cut_offer := _offer(vine, vine.title(), "劈開" if blade_in_hand() else "需要刀具", false, -36.0)
+			cut_offer["locked"] = not blade_in_hand()
+			return cut_offer
+		return _offer(vine, vine.title(), "拓印" if vine.stele else "撿起", false, -36.0)
 	var item := _nearest_dropped_item()
 	if item != null:
 		return _offer(item, item.title(), "撿起", false, -22.0)
@@ -2651,16 +2711,30 @@ func _handle_interaction(delta: float) -> void:
 					bag.open_mode("sacrifice")
 		"撿起":
 			if use_pressed:
-				if _nearest_news() != null:
-					pick_up_news(_nearest_news())
+				var tablet := reachable_vine_stone()
+				if tablet != null and tablet.cut and not tablet.stele:
+					take_vine_record(tablet)
 				else:
 					_pick_up_item(_nearest_dropped_item())
+		"劈開":
+			if use_pressed:
+				cut_vines(reachable_vine_stone())
+		"需要刀具":
+			if use_pressed:
+				GameState.push_message("要把獵刀、手斧或開山刀拿在副手，才劈得開文物藤（商店有賣）")
+		"拓印":
+			if use_pressed:
+				take_vine_record(reachable_vine_stone())
 		"翻開":
 			if use_pressed:
 				_turn_rock()
 		"採集":
 			if use_pressed:
-				_pick_mushroom(reachable_mushroom())
+				var relic := reachable_relic_tree()
+				if relic != null and Campaign.taught("news"):
+					search_relic_tree(relic)
+				else:
+					_pick_mushroom(reachable_mushroom())
 		"挖掘":
 			if use_pressed:
 				dig(frost_flower_here())

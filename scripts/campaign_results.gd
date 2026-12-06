@@ -112,6 +112,17 @@ func _ready() -> void:
 		var done_l := UiKit.label(words, 15, INK, true, 0)
 		done_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(done_l)
+	# (user request, 12/6: "核心可以透過任務或是獻祭完成逃脫後給" - out by the stone, Willow hands over the branch's
+	# core records)
+	var given: Array = res.get("news_given", [])
+	if not given.is_empty():
+		var heads := given.map(func(i): return "〈%s〉" % str(Newspapers.find(str(i)).get("headline", "")))
+		var given_l := UiKit.label("柳交給你%s舊紀錄：%s（回營地在剪報冊讀）" % ["一份" if given.size() == 1 else "%d 份" % given.size(), "、".join(heads)], 14, Color(0.3, 0.22, 0.08), true, 0)
+		given_l.name = "NewsGiven"
+		given_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		given_l.custom_minimum_size.x = 500
+		given_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(given_l)
 	# (user request, 12/6: the chapter through, how many of the records its story is understood by are home -
 	# the camp points to them; nothing waits on them)
 	if res.has("news_core"):

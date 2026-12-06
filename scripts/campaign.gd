@@ -609,10 +609,11 @@ const TUTORIALS := {
 ## seen, not used. The level each is taught in: bait - catching critters, turning rocks (the bait
 ## tutorial); fight - the arrow and the flick in a fight (反甩, its 刺！; FishFight.prompts); mushroom -
 ## picking the glow mushrooms; oxy - picking 魚氧樹; frost - digging under a frost flower. Before
-## its level, a level has it not; the free run (after the story's first map) has them all. news - the
-## written records lying on the maps (NewsFind): none before 2-2, the first branch with any (Newspapers.in_branch).
+## its level, a level has it not; the free run (after the story's first map) has them all. news - searching
+## the 文物樹 for the records in it (RelicTree); vine - cutting the 文物藤 off a stone with a blade (VineStone):
+## none before 2-2, the first branch with records (Newspapers.in_branch).
 const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "1-4", "oxy": "1-5",
-	"frost": "3-1", "news": "2-2"}
+	"frost": "3-1", "news": "2-2", "vine": "2-2"}
 ## What Willow says of each, the first time it comes up in its lesson's level (aside()): a fight's
 ## first arrow; one of the things near enough (ASIDE_NEAR px) to see.
 const ASIDES := {
@@ -624,12 +625,13 @@ const ASIDES := {
 	"hunters": "狼靠太近就會盯上你，被撲倒時身上的魚會掉在地上。用強光照牠會嚇跑；營地商店的獵刀、開山刀拿在副手上，能擋開撲擊、揮刀把牠趕走。",
 	# (user request: what the altar gives once the quota's met, and the evil in it, told)
 	"offerings": "額度滿了！還能繼續獻祭：每多獻一些，供品池就多一份更好的魚骨，逃離時祭壇從裡面挑一塊給你。但供品裡可能藏著邪惡的東西，湊滿三個就全部泡湯，見好就收。",
-	# (user request, 12/6: the records picked up and read back at the camp - who wrote them isn't said yet: the
-	# story names people only in chapter 7)
-	"news": "地上那份是很久以前留下的紀錄。走過去{act}「撿起」，帶回營地，可以在剪報冊裡慢慢讀。",
+	# (user request, 12/6: the 文物樹 and the 文物藤, the records in them read back at the camp - who wrote them
+	# isn't said yet: the story names people only in chapter 7)
+	"news": "那棵老樹的根和樹洞裡夾著很久以前留下的東西。走過去{act}「採集」，有時能找到紀錄，帶回營地在剪報冊裡讀。",
+	"vine": "那塊石頭被藤纏住了。副手拿著獵刀、手斧或開山刀，走過去{act}「劈開」，就看得到上面刻的字。",
 }
 const ASIDE_GROUP := {"mushroom": "glow_mushrooms", "oxy": "oxy_tree", "frost": "frost_flowers", "hunters": "hunters",
-	"news": "news_finds"}
+	"news": "relic_trees", "vine": "vine_stones"}
 const ASIDE_NEAR := 150.0
 ## (a beast is spoken of from further off: seen coming)
 const ASIDE_NEAR_BEAST := 320.0
@@ -647,10 +649,14 @@ const FREE_EVENTS := {
 	"rare": {"weight": 0.25, "name": "暗潮之夜", "rare": 2.0, "say": "今晚暗潮湧動：稀有的魚上鉤的機會加倍！"},
 	"big": {"weight": 0.25, "name": "巨物之夜", "size": 1.25, "say": "今晚水裡的魚都特別大！"},
 }
-## User request (12/6, the records on the maps): besides its core records (all of those not yet found - the
-## story's), a run lays down this many of its branch's others not yet found, picked at random. (Set by us,
-## the user's to change.)
-const NEWS_EXTRA := 2
+## User request (12/6: "我打算製作一種植物 文物樹，找到他並採集才有機會獲得報紙文物；石碑會被文物藤纏住，必須用刀具劈開
+## 才能看見石碑"): a run on a branch with records still to find in it grows RELIC_TREES 文物樹 (if any of its
+## paper, slips and the like are left) - each, searched, holding one with RELIC_CHANCE - and VINE_STONES stones
+## under 文物藤 (if any of its carved ones, 石碑 and 泥板, are left), each holding one. (Set by us, the user's to
+## change.) Its core records aren't in either: they're handed over when the run gets out (give_core_news).
+const RELIC_TREES := 2
+const RELIC_CHANCE := 0.6
+const VINE_STONES := 1
 
 
 ## The branch whose records lie on this map: the level's, or a free run's branch ("" - a map made at random -
@@ -659,28 +665,46 @@ func news_branch() -> String:
 	return level_id if is_level() else free_branch
 
 
-## The records this run lays down: [[id, core?], ...] - none before the lesson (LESSONS "news"); the others
-## picked with `dice` (its own: the game's dice left as they'd have been).
-func news_for_run(dice: RandomNumberGenerator = null) -> Array:
+## This run's 文物樹 and 文物藤: {"trees": [the record each holds, "" none], "vines": [the record under each]} -
+## none before their lessons (LESSONS "news", "vine"), nor on a map made at random; picked with `dice` (their
+## own: the game's dice left as they'd have been).
+func relics_for_run(dice: RandomNumberGenerator = null) -> Dictionary:
+	var out := {"trees": [], "vines": []}
+	var branch := news_branch()
+	if branch == "":
+		return out
+	if dice == null:
+		dice = RandomNumberGenerator.new()
+	var left: Array = (Newspapers.in_branch(branch).more as Array).filter(func(i): return not Profile.news_found(str(i)))
+	for i in range(left.size() - 1, 0, -1):
+		var j := dice.randi_range(0, i)
+		var keep = left[i]
+		left[i] = left[j]
+		left[j] = keep
+	var papers := left.filter(func(i): return not Newspapers.under_vines(str(i)))
+	var carved := left.filter(func(i): return Newspapers.under_vines(str(i)))
+	if taught("news") and not papers.is_empty():
+		for k in RELIC_TREES:
+			out.trees.append(str(papers.pop_front()) if not papers.is_empty() and dice.randf() < RELIC_CHANCE else "")
+	if taught("vine"):
+		for k in mini(VINE_STONES, carved.size()):
+			out.vines.append(str(carved[k]))
+	return out
+
+
+## User request (12/6: "核心可以透過任務或是獻祭完成逃脫後給"): a run out by the stone - the offering made, the way home
+## open - and Willow hands over the branch's core records not yet found (from 2-2, the lesson's level, on). Another
+## way of handing one over (an errand's) can call Profile.find_news as this does.
+func give_core_news() -> Array:
 	var branch := news_branch()
 	if branch == "" or not taught("news"):
 		return []
-	var lying := Newspapers.in_branch(branch)
-	var out := []
-	for id in lying.core:
+	var given := []
+	for id in Newspapers.in_branch(branch).core:
 		if not Profile.news_found(str(id)):
-			out.append([str(id), true])
-	var more: Array = (lying.more as Array).filter(func(i): return not Profile.news_found(str(i)))
-	if dice == null:
-		dice = RandomNumberGenerator.new()
-	for i in range(more.size() - 1, 0, -1):
-		var j := dice.randi_range(0, i)
-		var keep = more[i]
-		more[i] = more[j]
-		more[j] = keep
-	for i in mini(NEWS_EXTRA, more.size()):
-		out.append([str(more[i]), false])
-	return out
+			Profile.find_news(str(id))
+			given.append(str(id))
+	return given
 
 
 ## This free run's branch (a level's id; "" a map made at random) and its night (FREE_EVENTS: kind,
@@ -1358,6 +1382,8 @@ func finish(success: bool) -> Dictionary:
 	var stars := stars_earned(success)
 	result = {"success": success, "level": level_id, "stars": stars, "new_stars": [], "gold": 0,
 		"items": {}, "achievements": [], "characters": [], "first_clear": false, "chapter_done": false, "curse_gold": 0}
+	# (out by the stone: the branch's core records handed over - before the chapter's are counted)
+	result.news_given = give_core_news() if success else []
 	if is_level() and success:
 		_score_level(stars)
 	elif success and not curses.is_empty():

@@ -182,7 +182,8 @@ const TESTS := [
 	"test_dragon_is_called_dragon",
 	"test_stories_fit_the_world",
 	"test_news_where_they_lie",
-	"test_news_found_on_the_map",
+	"test_relics_on_the_map",
+	"test_kept_news_said_on_catch",
 	"test_clipping_book",
 	"test_news_chapter_reminder",
 	"test_field_maples",
@@ -15292,76 +15293,150 @@ func test_news_where_they_lie() -> void:
 		"chapter 9's: read in it though found before, oldest first (%s)" % str(Newspapers.core_of_chapter(9)))
 
 
-func test_news_found_on_the_map() -> void:
-	# User request (12/6): a branch's records lie on its map - the core near the way from the camp corner to the
-	# altar and on to the stone - picked up with 撿起, the camp's for good (the run lost or not), not laid again.
+func test_relics_on_the_map() -> void:
+	# User request (12/6: "我打算製作一種植物 文物樹，找到他並採集才有機會獲得報紙文物；石碑會被文物藤纏住，必須用刀具劈開才能
+	# 看見石碑"; "核心可以透過任務或是獻祭完成逃脫後給"; "維持，但是要合理解釋為什麼魚貨會消失，文物不會"): a branch's paper
+	# records in its 文物樹, its carved ones under 文物藤 cut open with a blade, its core ones handed over out by the stone;
+	# the records found kept when the dragon takes the fish.
 	var saved := Profile.snapshot()
 	Profile.news = {"found": [], "read": [], "remind": []}
+	Profile.unequip("offhand")
 	await play_level("1-5")
 	await frames(3)
-	check(get_tree().get_nodes_in_group("news_finds").is_empty(), "1-5: none (before the lesson, 2-2)")
+	check(get_tree().get_nodes_in_group("relic_trees").is_empty() and get_tree().get_nodes_in_group("vine_stones").is_empty(),
+		"1-5: no 文物樹, no 文物藤 (before their lessons, 2-2)")
 	await play_level("2-2")
 	await frames(4)
-	var finds := get_tree().get_nodes_in_group("news_finds")
-	var ids := finds.map(func(n): return str(n.news_id))
-	check(ids.has("7B-09") and ids.has("10A-23") and finds.size() == 2 + Campaign.NEWS_EXTRA,
-		"2-2: its two core records and %d more (%s)" % [Campaign.NEWS_EXTRA, str(ids)])
+	var trees := get_tree().get_nodes_in_group("relic_trees")
+	var vines := get_tree().get_nodes_in_group("vine_stones")
+	check(trees.size() == Campaign.RELIC_TREES and vines.size() == Campaign.VINE_STONES,
+		"2-2: %d 文物樹 and %d under 文物藤 (%d, %d)" % [Campaign.RELIC_TREES, Campaign.VINE_STONES, trees.size(), vines.size()])
+	var core: Array = Newspapers.in_branch("2-2").core
+	for t in trees:
+		check(str(t.news_id) == "" or (not Newspapers.under_vines(str(t.news_id)) and not str(t.news_id) in core),
+			"a 文物樹 holds a paper record of 2-2's, or nothing (%s)" % str(t.news_id))
+	for v in vines:
+		check(Newspapers.under_vines(str(v.news_id)) and Newspapers.branch_of(str(v.news_id)) == "2-2" and not str(v.news_id) in core,
+			"under the 文物藤: a carved record of 2-2's (%s, %s)" % [str(v.news_id), str(Newspapers.find(str(v.news_id)).medium)])
 	var gen: MapGenerator = main.get_node("MapGenerator")
-	var camp_at: Vector2 = main.get_node("FuelStation").global_position
-	var altar: Vector2 = main.get_node("Altar").global_position
-	var stone: Vector2 = main.get_node("EscapePoint").global_position
-	for n: NewsFind in finds:
+	for n: Node2D in trees + vines:
 		var at := n.global_position
-		check(not gen._in_any_water(at) and gen._shore_distance(at) >= 40.0 and Solids.is_free(get_tree(), at, MapGenerator.NEWS_STAND),
-			"%s: on open dry ground one can stand on (%s)" % [n.news_id, str(at)])
-		check(at.x > 0.0 and at.y > 0.0 and at.x < Player.WORLD_WIDTH and at.y < Player.WORLD_HEIGHT, "%s: on the map" % n.news_id)
-		if n.core:
-			var off := minf(Geometry2D.get_closest_point_to_segment(at, camp_at, altar).distance_to(at),
-				Geometry2D.get_closest_point_to_segment(at, altar, stone).distance_to(at))
-			check(off >= MapGenerator.NEWS_OFF_WAY.x - 1.0 and off <= MapGenerator.NEWS_OFF_WAY.y + 1.0,
-				"%s: a little off the way the run walks (%d px)" % [n.news_id, int(off)])
+		check(not gen._in_any_water(at) and gen._shore_distance(at) >= 40.0 and at.x > 0.0 and at.y > 0.0
+			and at.x < Player.WORLD_WIDTH and at.y < Player.WORLD_HEIGHT, "%s: on dry land, on the map (%s)" % [n.name, str(at)])
+		var others := Solids.all(get_tree()).filter(func(b): return (b[0] as Vector2).distance_to(at) > 1.0)
+		var base: float = n.solids()[0][1].x
+		check(Solids.clear(get_tree(), at, base + MapGenerator.RELIC_STAND, others).distance_to(at) < 0.5,
+			"%s: room all round to walk up to it" % n.name)
 	await frames(2)
 	var view: RunView3D = RunView3D.active
-	check(view != null and view._news.size() == finds.size(), "each one in the 3D world (%d)" % (view._news.size() if view != null else -1))
-	var core: NewsFind = finds[ids.find("7B-09")]
-	var shown: Node3D = view._news.get(core)
-	var mesh := shown.find_children("*", "MeshInstance3D", true, false) if shown != null else []
-	check(not mesh.is_empty() and (mesh[0] as MeshInstance3D).get_surface_override_material(0).albedo_texture == load(Newspapers.page_path("7B-09")),
-		"7B-09 lying there with its own page on it")
+	check(view != null and view._relics.size() == trees.size() + vines.size(), "each one in the 3D world")
+	# The tree searched: a record, or leaves.
+	var tree: RelicTree = trees[0]
+	var paper := ""
+	for id in Newspapers.in_branch("2-2").more:
+		if not Newspapers.under_vines(str(id)):
+			paper = str(id)
+	tree.news_id = paper
+	await put(tree.global_position + Vector2(RelicTree.TRUNK + 16.0, 0))
+	var offer := player().interaction()
+	check(offer.get("verb", "") == "採集" and offer.get("name", "") == "文物樹", "by the 文物樹: 採集 (%s)" % str(offer))
 	var said := [""]
 	var heard := func(t): said[0] = str(t)
 	gs.message_posted.connect(heard)
-	await put(core.global_position + Vector2(12, 0))
-	var offer := player().interaction()
-	check(offer.get("verb", "") == "撿起" and offer.get("name", "") == "舊紀錄", "standing by it: 撿起 舊紀錄 (%s)" % str(offer))
 	await tap(KEY_E)
 	await frames(3)
-	gs.message_posted.disconnect(heard)
-	check(Profile.news_found("7B-09") and get_tree().get_nodes_in_group("news_finds").all(func(n): return str(n.news_id) != "7B-09"),
-		"picked up: the camp's now, gone from the ground")
-	check(said[0].contains("遠魚近魚各有其數") and said[0].contains("剪報冊") and not said[0].contains("人類"),
-		"said what it is and where it's read (%s)" % said[0])
-	check(Profile.news_unread() == 1 and not Profile.news_read("7B-09"), "not read yet")
+	check(Profile.news_found(paper) and tree.searched and said[0].contains(str(Newspapers.find(paper).headline))
+		and said[0].contains("剪報冊"), "searched: a record, the camp's (%s)" % said[0])
+	check(not (view._relics[tree].papers as Node3D).visible, "its papers gone")
+	check(player().reachable_relic_tree() == null, "searched once a run")
+	var empty: RelicTree = trees[1] if trees.size() > 1 else null
+	if empty != null:
+		empty.news_id = ""
+		await put(empty.global_position + Vector2(RelicTree.TRUNK + 16.0, 0))
+		await tap(KEY_E)
+		await frames(3)
+		check(said[0].contains("落葉") and empty.searched, "another: only leaves (%s)" % said[0])
+	# The stone under the vines: seen, not opened without a blade; cut open with one; its words taken down.
+	var vine: VineStone = vines[0]
+	await put(vine.global_position + Vector2(vine.base() + 16.0, 0))
+	offer = player().interaction()
+	check(offer.get("verb", "") == "需要刀具" and offer.get("locked", false) and offer.get("name", "") == "文物藤",
+		"no blade: 需要刀具, greyed (%s)" % str(offer))
+	Profile.add_stored("knife", 1)
+	Profile.equip("knife")
+	await frames(2)
+	offer = player().interaction()
+	check(offer.get("verb", "") == "劈開" and not offer.get("locked", false), "a knife in the off hand: 劈開 (%s)" % str(offer))
+	await tap(KEY_E)
+	await frames(3)
+	check(vine.cut and not (view._relics[vine].vines as Node3D).visible, "cut open: the vines gone")
+	var mesh: Array = view._relics[vine].meshes
+	check(not mesh.is_empty() and (mesh[0] as MeshInstance3D).material_override == null
+		and (mesh[0] as MeshInstance3D).get_surface_override_material(0).albedo_texture == load(Newspapers.page_path(vine.news_id)),
+		"its own carved page seen")
+	offer = player().interaction()
+	var verb := "拓印" if vine.stele else "撿起"
+	check(offer.get("verb", "") == verb and offer.get("name", "") == ("石碑" if vine.stele else "泥板"), "then %s (%s)" % [verb, str(offer)])
+	await tap(KEY_E)
+	await frames(3)
+	check(Profile.news_found(vine.news_id) and vine.taken, "%s: the camp's (%s)" % [verb, said[0]])
+	# Caught: the fish gone, the records kept - and why, the first time, without giving it away.
+	Profile.news.erase("kept_told")
 	gs.caught()
 	await frames(3)
-	check(Profile.news_found("7B-09"), "kept, the run lost")
-	await play_level("2-2")
-	await frames(4)
-	ids = get_tree().get_nodes_in_group("news_finds").map(func(n): return str(n.news_id))
-	check(not ids.has("7B-09") and ids.has("10A-23"), "next time: the one found isn't laid again (%s)" % str(ids))
-	# (a free run on the branch lays them too; one on a map made at random none)
+	gs.message_posted.disconnect(heard)
+	check(Profile.news_found(paper) and Profile.news_found(vine.news_id), "kept, the run lost")
+	check(Profile.news.get("kept_told", false), "Willow's line said once")
+	# Out by the stone: the branch's core records handed over.
+	camp().begin_level("2-2")
+	var res: Dictionary = Campaign.finish(true)
+	check(res.get("news_given", []) == core and core.all(func(i): return Profile.news_found(str(i))),
+		"out by the stone: Willow hands over 2-2's core records (%s)" % str(res.get("news_given")))
+	res = Campaign.finish(true)
+	check((res.get("news_given", []) as Array).is_empty(), "not twice")
+	camp().begin_level("1-5")
+	check(camp().give_core_news().is_empty(), "none before 2-2")
+	# (a free run on the branch: its trees and vines too; a map made at random none)
+	Profile.news = {"found": [], "read": [], "remind": []}
 	camp().clear()
 	camp().free_branch = "2-2"
-	check(camp().news_for_run().size() == 1 + Campaign.NEWS_EXTRA, "a free run on 2-2: its records (%s)" % str(camp().news_for_run()))
+	var free: Dictionary = camp().relics_for_run()
+	check(free.trees.size() == Campaign.RELIC_TREES and free.vines.size() == Campaign.VINE_STONES, "a free run on 2-2: %s" % str(free))
 	camp().free_branch = ""
-	check(camp().news_for_run().is_empty(), "a map made at random: none")
+	free = camp().relics_for_run()
+	check(free.trees.is_empty() and free.vines.is_empty(), "a map made at random: none")
+	Profile.unequip("offhand")
+	Profile.load_data(saved)
+	Profile._save()
+
+
+func test_kept_news_said_on_catch() -> void:
+	# User request (12/6: "要合理解釋為什麼魚貨會消失，文物不會"): caught with records found this run, the end says the fish
+	# are gone and the records kept; the first time, Willow's line ("魚是那片水的，紀錄不是。") - never more than that.
+	var saved := Profile.snapshot()
+	Profile.news.erase("kept_told")
+	var said := [""]
+	var heard := func(_ok, msg): said[0] = str(msg)
+	gs.run_ended.connect(heard)
+	gs.caught()
+	check(not said[0].contains("紀錄"), "no records found: nothing said of them (%s)" % said[0])
+	await _fresh_game()
+	camp().stat("news_found")
+	gs.caught()
+	check(said[0].begins_with("被龍抓住了") and said[0].contains("帶著的魚不見了，找到的紀錄還在身上")
+		and said[0].contains("魚是那片水的，紀錄不是") and not said[0].contains("時息"), "records found: %s" % said[0])
+	await _fresh_game()
+	camp().stat("news_found")
+	gs.caught()
+	check(said[0].contains("找到的紀錄還在身上") and not said[0].contains("魚是那片水的"), "Willow's line once only: %s" % said[0])
+	gs.run_ended.disconnect(heard)
 	Profile.load_data(saved)
 	Profile._save()
 
 
 func test_clipping_book() -> void:
-	# User request (12/6): the records brought home - on the drum by the fire, and in the 剪報冊 (the camp's menu, or
-	# the papers tapped): oldest first under their stretches of years, 未讀 till opened whole, 主線 on the 40.
+	# User request (12/6): the records brought home, in the 剪報冊 (the camp's menu - no papers on the drum since the
+	# 文物樹: "改成第一點後不會有油桶上的紙疊"): oldest first under their stretches of years, 未讀 till opened whole, 主線 on the 40.
 	var saved := Profile.snapshot()
 	Profile.load_data({"gold": 100, "spirit": 90.0})
 	TitleScreen.sound_unlocked = true
@@ -15369,7 +15444,6 @@ func test_clipping_book() -> void:
 	get_tree().root.add_child(camp)
 	await seconds(1.0)
 	var stage: CampStage = camp._stage
-	check(not stage.hotspots.has("clippings") and stage._papers_node.get_child_count() == 0, "none found: nothing on the drum")
 	check(camp.find_child("Quick_clippings", true, false) != null, "剪報冊 in the camp's menu")
 	camp.quick("clippings")
 	await frames(3)
@@ -15380,16 +15454,11 @@ func test_clipping_book() -> void:
 	for id in ["12C-20d", "7B-09", "9C-14"]:
 		Profile.find_news(id)
 	await frames(3)
-	check(stage.hotspots.has("clippings") and stage._papers_node.get_child_count() == 1,
-		"three found: a paper on the drum, to tap (%d)" % stage._papers_node.get_child_count())
-	camp._ask("clippings")
-	# (a walk of some 4 m from where it stands, then a hand to the stack)
-	for _k in 20:
-		await seconds(0.5)
-		if camp._page != null:
-			break
+	check(not stage.hotspots.has("clippings") and stage.find_child("Papers", true, false) == null, "no papers on the drum")
+	camp.quick("clippings")
+	await frames(3)
 	book = camp._page
-	check(book is ClippingBook, "the papers tapped: the traveller goes over, the 剪報冊 opens")
+	check(book is ClippingBook, "the 剪報冊 again, the three in it")
 	if not book is ClippingBook:
 		camp.queue_free()
 		Profile.load_data(saved)
@@ -15436,8 +15505,9 @@ func test_news_chapter_reminder() -> void:
 	Profile.news = {"found": ["7B-09"], "read": [], "remind": []}
 	camp().begin_level("7-5")
 	var res: Dictionary = Campaign.finish(true)
-	check(res.get("chapter_done", false) and res.get("news_core", []) == [1, 4] and 7 in Profile.news.remind,
-		"chapter 7 through: 1 of its 4 core records home, the camp to point to them (%s)" % str(res.get("news_core")))
+	check(res.get("chapter_done", false) and res.get("news_given", []) == ["7A-20"] and res.get("news_core", []) == [2, 4]
+		and 7 in Profile.news.remind, "chapter 7 through: 7-5's core record handed over, 2 of its 4 home, the camp to point to them (%s)"
+		% str(res.get("news_core")))
 	camp().begin_level("7-5")
 	res = Campaign.finish(true)
 	check(not res.has("news_core"), "not again on the next clear")
@@ -15449,14 +15519,14 @@ func test_news_chapter_reminder() -> void:
 	var note: Control = screen.find_child("NewsReminder", true, false)
 	var said := note.find_children("*", "Label", true, false).map(func(l): return (l as Label).text) if note != null else []
 	var text := "\n".join(said)
-	check(note != null and text.contains("已收進 1 / 4 份") and text.contains("〈遠魚近魚各有其數〉（未讀）")
-		and text.contains("還沒撿到：在 7-5 ") and not text.contains("人類"), "the camp points to them: %s" % text)
+	check(note != null and text.contains("已收進 2 / 4 份") and text.contains("〈遠魚近魚各有其數〉（未讀）")
+		and text.contains("還沒撿到：在 7-3 ") and not text.contains("人類"), "the camp points to them: %s" % text)
 	check(Profile.news.remind.is_empty(), "said once")
 	var go: Button = note.find_child("OpenClippings", true, false) if note != null else null
 	if go != null:
 		go.pressed.emit()
 	await frames(3)
-	check(screen._page is ClippingBook and screen._page._selected == "7B-09", "打開剪報冊: open on chapter 7's")
+	check(screen._page is ClippingBook and screen._page._selected == "7A-20", "打開剪報冊: open on chapter 7's, the oldest first")
 	screen.queue_free()
 	await frames(2)
 	# (none to point to: chapter 2's core are read in later chapters)
