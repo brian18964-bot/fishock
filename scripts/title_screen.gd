@@ -37,6 +37,8 @@ const ENTRIES := [
 	["bag", "背包", ""],
 	["fish_tank", "魚缸", ""],
 	["shop", "商店", "res://assets/sprites/icons/lamp.png"],
+	# (user request, 12/6: the records found on the maps, read back here)
+	["clippings", "剪報冊", ""],
 ]
 
 var _stage: CampStage
@@ -139,6 +141,40 @@ func _ready() -> void:
 	var joined := Campaign.check_characters()
 	if not joined.is_empty():
 		_joined_news(joined)
+	# (a chapter through since: its core records pointed to)
+	var chapters := Profile.take_news_reminders()
+	if not chapters.is_empty():
+		_news_reminder(chapters)
+
+
+## User request (12/6, "整章通過後提醒你讀這章的核心紀錄，不會卡關"): a chapter through for the first time, the
+## records its story is understood by (Newspapers.core_of_chapter) - the ones found, to read in the 剪報冊; the
+## others only where they still lie (nothing's handed over, nothing waits on them).
+func _news_reminder(chapters: Array) -> Control:
+	var ch := int(chapters.max())
+	var core := Newspapers.core_of_chapter(ch)
+	var got := core.filter(func(i): return Profile.news_found(str(i)))
+	var lines := ["第 %d 章「%s」走完了。這一章的事，下面這些紀錄能說得更清楚（已收進 %d / %d 份）：" % [ch,
+		str(Campaign.chapter(ch).get("name", "")), got.size(), core.size()]]
+	for id in core:
+		var e := Newspapers.find(str(id))
+		if Profile.news_found(str(id)):
+			lines.append("・〈%s〉%s" % [str(e.headline), "" if Profile.news_read(str(id)) else "（未讀）"])
+		else:
+			var b := Newspapers.branch_of(str(id))
+			lines.append("・還沒撿到：在 %s %s" % [b, str(Campaign.level(b).get("name", ""))])
+	var note := MenuStyle.notice(self, "剪報冊", lines)
+	note.name = "NewsReminder"
+	if not got.is_empty():
+		var go := UiKit.button("打開剪報冊", 16, "red")
+		go.name = "OpenClippings"
+		go.custom_minimum_size = Vector2(160, 42)
+		go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		go.pressed.connect(func():
+			note.queue_free()
+			open_page("clippings", "chapter_%d" % ch))
+		note.get_child(0).get_child(0).add_child(go)
+	return note
 
 
 ## User request: Mr. Croc by the water talked to, as a game's quest giver is - his window (CrocTalk:
@@ -312,9 +348,10 @@ func _build() -> void:
 		list.name = "CampList"
 		list.position = Vector2(672, 64)
 		list.custom_minimum_size = Vector2(274, 0)
-		col.add_theme_constant_override("separation", 6)
+		col.add_theme_constant_override("separation", 4)
 		for e in ENTRIES:
 			var b := _entry(e[0], e[1], e[2])
+			b.custom_minimum_size.y = 60
 			col.add_child(b)
 		_home.add_child(list)
 	# The name of the camp's thing under the finger.
@@ -457,6 +494,8 @@ func _refresh() -> void:
 	_set_sub("bag", "裝備、道具、使用")
 	_set_sub("fish_tank", "%d / %d 條魚" % [Profile.tank.size(), Profile.TANK_SIZE])
 	_set_sub("shop", "釣具、魚餌、升級")
+	_set_sub("clippings", ("%d 份，未讀 %d" % [(Profile.news.found as Array).size(), Profile.news_unread()])
+		if Profile.news_unread() > 0 else "%d 份紀錄" % (Profile.news.found as Array).size())
 
 
 func _set_sub(page: String, text: String) -> void:
@@ -976,6 +1015,15 @@ class EntryIcon extends Control:
 				return
 			"bag":
 				ItemBoard.draw_item(self, r, "salt", 1, null)
+				return
+			"clippings":
+				# (the first record found, its page in the slot - or an empty slot)
+				UiKit.draw_slot(self, r, "")
+				var found := ClippingBook.found()
+				if not found.is_empty():
+					if _tex == null:
+						_tex = load(Newspapers.page_path(str(found[0])))
+					_pic(r, _tex)
 				return
 			"fish_tank":
 				var fish: Dictionary = Profile.tank[0] if not Profile.tank.is_empty() else {"id": "carp", "name": "鯉魚"}

@@ -112,6 +112,15 @@ func _ready() -> void:
 		var done_l := UiKit.label(words, 15, INK, true, 0)
 		done_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(done_l)
+	# (user request, 12/6: the chapter through, how many of the records its story is understood by are home -
+	# the camp points to them; nothing waits on them)
+	if res.has("news_core"):
+		var nc: Array = res.news_core
+		var news_l := UiKit.label("這一章的主線紀錄：已收進 %d / %d 份（回營地在剪報冊讀）" % [int(nc[0]), int(nc[1])], 14,
+			Color(0.3, 0.22, 0.08), false, 0)
+		news_l.name = "NewsCore"
+		news_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(news_l)
 	# (user report: the window ran off the screen's foot - the bone's line said twice, the escape's
 	# words over again: on a win, only what the summary shows; a loss still says what happened)
 	col.add_child(summary(success, true))

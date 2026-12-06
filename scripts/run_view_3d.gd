@@ -5699,6 +5699,65 @@ func _in_view(p: Vector3) -> bool:
 var _drops := {}
 
 
+## User request (12/6): the written records lying on the map (NewsFind) - each its own page on the folded paper,
+## or the tablet, stone or slips it was written on (Newspapers.model), this long its longest way (m), lying any
+## way round, a faint warm glint under it like a thing put down - found by looking, not led to.
+const NEWS_SIZE := 0.42
+const NEWS_SLAB_SIZE := 0.32
+var _news := {}
+
+
+func _sync_news() -> void:
+	for n in _news.keys():
+		if not is_instance_valid(n) or not (n as Node).is_in_group("news_finds"):
+			(_news[n] as Node3D).queue_free()
+			_news.erase(n)
+	for n in get_tree().get_nodes_in_group("news_finds"):
+		if not _news.has(n):
+			_news[n] = _news_find(n)
+
+
+func _news_find(n: Node2D) -> Node3D:
+	var id: String = str(n.get("news_id"))
+	var holder := Node3D.new()
+	holder.name = "News_" + id
+	add_child(holder)
+	holder.position = to3(n.global_position, land_y(n.global_position))
+	holder.rotation.y = _rng.randf() * TAU
+	var model := Newspapers.model(id)
+	holder.add_child(model)
+	var box := AABB()
+	var first := true
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var b: AABB = (model.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var want := NEWS_SLAB_SIZE if str(model.get_meta("shape", "paper")) == "slab" else NEWS_SIZE
+	var k := want / maxf(maxf(box.size.x, box.size.z), 0.001)
+	# (a slab's thickness, as Newspapers.model set it, kept under the scale)
+	model.scale = model.scale * k
+	model.position = Vector3(-box.get_center().x * model.scale.x, -box.position.y * model.scale.y + 0.005,
+		-box.get_center().z * model.scale.z)
+	var glow := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.9
+	q.orientation = PlaneMesh.FACE_Y
+	glow.mesh = q
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gm.albedo_texture = UiKit.glow()
+	gm.albedo_color = Color(1.0, 0.85, 0.55, 0.28)
+	glow.material_override = gm
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position.y = 0.015
+	holder.add_child(glow)
+	return holder
+
+
 ## Things put down (DroppedItem - from the bag, or sniffed out by the dog):
 ## each its own model (Items.model_path), lying on the ground this long
 ## (m, its longest way; DROP_ROD for a rod), a faint warm glow under it so
@@ -9205,6 +9264,7 @@ func _process(delta: float) -> void:
 		_sync_light(l, _lights[l])
 	_sync_dropped_fish(delta)
 	_sync_dropped_items()
+	_sync_news()
 	_sync_runes()
 	_sync_mushrooms()
 	_sync_frost()

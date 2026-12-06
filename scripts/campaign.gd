@@ -609,9 +609,10 @@ const TUTORIALS := {
 ## seen, not used. The level each is taught in: bait - catching critters, turning rocks (the bait
 ## tutorial); fight - the arrow and the flick in a fight (反甩, its 刺！; FishFight.prompts); mushroom -
 ## picking the glow mushrooms; oxy - picking 魚氧樹; frost - digging under a frost flower. Before
-## its level, a level has it not; the free run (after the story's first map) has them all.
+## its level, a level has it not; the free run (after the story's first map) has them all. news - the
+## written records lying on the maps (NewsFind): none before 2-2, the first branch with any (Newspapers.in_branch).
 const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "1-4", "oxy": "1-5",
-	"frost": "3-1"}
+	"frost": "3-1", "news": "2-2"}
 ## What Willow says of each, the first time it comes up in its lesson's level (aside()): a fight's
 ## first arrow; one of the things near enough (ASIDE_NEAR px) to see.
 const ASIDES := {
@@ -623,8 +624,12 @@ const ASIDES := {
 	"hunters": "狼靠太近就會盯上你，被撲倒時身上的魚會掉在地上。用強光照牠會嚇跑；營地商店的獵刀、開山刀拿在副手上，能擋開撲擊、揮刀把牠趕走。",
 	# (user request: what the altar gives once the quota's met, and the evil in it, told)
 	"offerings": "額度滿了！還能繼續獻祭：每多獻一些，供品池就多一份更好的魚骨，逃離時祭壇從裡面挑一塊給你。但供品裡可能藏著邪惡的東西，湊滿三個就全部泡湯，見好就收。",
+	# (user request, 12/6: the records picked up and read back at the camp - who wrote them isn't said yet: the
+	# story names people only in chapter 7)
+	"news": "地上那份是很久以前留下的紀錄。走過去{act}「撿起」，帶回營地，可以在剪報冊裡慢慢讀。",
 }
-const ASIDE_GROUP := {"mushroom": "glow_mushrooms", "oxy": "oxy_tree", "frost": "frost_flowers", "hunters": "hunters"}
+const ASIDE_GROUP := {"mushroom": "glow_mushrooms", "oxy": "oxy_tree", "frost": "frost_flowers", "hunters": "hunters",
+	"news": "news_finds"}
 const ASIDE_NEAR := 150.0
 ## (a beast is spoken of from further off: seen coming)
 const ASIDE_NEAR_BEAST := 320.0
@@ -642,6 +647,42 @@ const FREE_EVENTS := {
 	"rare": {"weight": 0.25, "name": "暗潮之夜", "rare": 2.0, "say": "今晚暗潮湧動：稀有的魚上鉤的機會加倍！"},
 	"big": {"weight": 0.25, "name": "巨物之夜", "size": 1.25, "say": "今晚水裡的魚都特別大！"},
 }
+## User request (12/6, the records on the maps): besides its core records (all of those not yet found - the
+## story's), a run lays down this many of its branch's others not yet found, picked at random. (Set by us,
+## the user's to change.)
+const NEWS_EXTRA := 2
+
+
+## The branch whose records lie on this map: the level's, or a free run's branch ("" - a map made at random -
+## none).
+func news_branch() -> String:
+	return level_id if is_level() else free_branch
+
+
+## The records this run lays down: [[id, core?], ...] - none before the lesson (LESSONS "news"); the others
+## picked with `dice` (its own: the game's dice left as they'd have been).
+func news_for_run(dice: RandomNumberGenerator = null) -> Array:
+	var branch := news_branch()
+	if branch == "" or not taught("news"):
+		return []
+	var lying := Newspapers.in_branch(branch)
+	var out := []
+	for id in lying.core:
+		if not Profile.news_found(str(id)):
+			out.append([str(id), true])
+	var more: Array = (lying.more as Array).filter(func(i): return not Profile.news_found(str(i)))
+	if dice == null:
+		dice = RandomNumberGenerator.new()
+	for i in range(more.size() - 1, 0, -1):
+		var j := dice.randi_range(0, i)
+		var keep = more[i]
+		more[i] = more[j]
+		more[j] = keep
+	for i in mini(NEWS_EXTRA, more.size()):
+		out.append([str(more[i]), false])
+	return out
+
+
 ## This free run's branch (a level's id; "" a map made at random) and its night (FREE_EVENTS: kind,
 ## name, what's said, the storm's fish; {} none).
 var free_branch := ""
@@ -1374,6 +1415,12 @@ func _score_level(stars: Array) -> void:
 	result.items = items
 	var last: Dictionary = levels_of(ch).back()
 	result.chapter_done = first and last.id == level_id
+	# User request (12/6): a chapter through for the first time, the camp points to the records its story is
+	# understood by - how many found of them; none's withheld for it, nothing's handed over.
+	var core := Newspapers.core_of_chapter(ch)
+	if result.chapter_done and not core.is_empty():
+		Profile.remind_news(ch)
+		result.news_core = [core.filter(func(i): return Profile.news_found(str(i))).size(), core.size()]
 
 
 ## The run's counts added into the lifetime records.

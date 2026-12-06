@@ -667,6 +667,11 @@ func act_on(kind: String, part := 0, done := Callable()) -> bool:
 		"journey":
 			plan = _get_up() + _go("stone") + [{"do": "play", "clip": "Interact", "at": 0.4, "fn": opens}]
 			activity = "stone"
+		"clippings":
+			# (user request, 12/6: the records brought home, on the drum by the fire - over to them, a hand to
+			# the stack, the 剪報冊 open)
+			plan = _get_up() + _go("papers") + [{"do": "play", "clip": "Interact", "at": 0.4, "fn": opens}]
+			activity = "papers"
 		_:
 			plan = [{"do": "call", "fn": opens}]
 	_plan = plan

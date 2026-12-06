@@ -1873,6 +1873,30 @@ func _nearest_dropped_item() -> DroppedItem:
 	return best
 
 
+## The written record (NewsFind) within reach, the nearest; null if none.
+func _nearest_news() -> NewsFind:
+	var best: NewsFind = null
+	var best_d := NewsFind.PICK_RANGE
+	for n in get_tree().get_nodes_in_group("news_finds"):
+		var d := global_position.distance_to(n.global_position)
+		if d < best_d:
+			best = n
+			best_d = d
+	return best
+
+
+## User request (12/6): a record picked up is the camp's at once - not in the bag, so kept whatever becomes of
+## the run; read there, in the 剪報冊 (ClippingBook), not out here.
+func pick_up_news(n: NewsFind) -> void:
+	if n == null:
+		return
+	var id := n.pick_up()
+	Profile.find_news(id)
+	perform("pick", PICK_TIME)
+	Sfx.play("ui_open", -8.0)
+	GameState.push_message("撿到一份舊紀錄：〈%s〉\n回營地後可以在剪報冊裡讀。" % str(Newspapers.find(id).get("headline", "")))
+
+
 func _pick_up_item(item: DroppedItem) -> void:
 	if item == null:
 		return
@@ -2518,6 +2542,9 @@ func interaction() -> Dictionary:
 		return _offer(get_parent().get_node("Altar"), "祭壇", "獻祭", false, -34.0)
 	if in_escape_zone and GameState.day_phase == GameState.DayPhase.ESCAPE:
 		return _offer(get_parent().get_node("EscapePoint"), "渡石", "逃離", false, -30.0)
+	var news := _nearest_news()
+	if news != null:
+		return _offer(news, news.title(), "撿起", false, -22.0)
 	var item := _nearest_dropped_item()
 	if item != null:
 		return _offer(item, item.title(), "撿起", false, -22.0)
@@ -2624,7 +2651,10 @@ func _handle_interaction(delta: float) -> void:
 					bag.open_mode("sacrifice")
 		"撿起":
 			if use_pressed:
-				_pick_up_item(_nearest_dropped_item())
+				if _nearest_news() != null:
+					pick_up_news(_nearest_news())
+				else:
+					_pick_up_item(_nearest_dropped_item())
 		"翻開":
 			if use_pressed:
 				_turn_rock()

@@ -329,6 +329,57 @@ var campaign: Dictionary = {"levels": {}, "chapter_bonus": [], "curse_clears": 0
 var records: Dictionary = {}
 ## Achievements earned (Campaign.ACHIEVEMENTS ids): when.
 var achievements: Dictionary = {}
+## User request (12/6, "開始執行": the written records found on the maps and read in the camp's 剪報冊 -
+## docs/MAIN_STORY_OUTLINE.md): "found" the records picked up (Newspapers ids, as found), "read" the
+## ones opened in the book, "remind" the chapters through whose core records the camp has still to point
+## to (Campaign._score_level; ClippingBook.remind).
+var news := {"found": [], "read": [], "remind": []}
+
+
+## Whether the record `id` has been picked up.
+func news_found(id: String) -> bool:
+	return id in news.found
+
+
+## The record `id` picked up on a map (kept, whatever becomes of the run - it's in the hand, not the bag).
+func find_news(id: String) -> void:
+	if id == "" or news_found(id):
+		return
+	(news.found as Array).append(id)
+	_changed()
+
+
+func news_read(id: String) -> bool:
+	return id in news.read
+
+
+## The record `id` opened in the 剪報冊.
+func read_news(id: String) -> void:
+	if not news_found(id) or news_read(id):
+		return
+	(news.read as Array).append(id)
+	_changed()
+
+
+## How many found records are still to be read.
+func news_unread() -> int:
+	return (news.found as Array).filter(func(i): return not i in news.read).size()
+
+
+## Chapter `ch` is through: the camp points to its core records (once).
+func remind_news(ch: int) -> void:
+	if not ch in news.remind:
+		(news.remind as Array).append(ch)
+		_changed()
+
+
+## The chapters still to be pointed to, emptied.
+func take_news_reminders() -> Array:
+	var out: Array = (news.remind as Array).duplicate()
+	if not out.is_empty():
+		news.remind = []
+		_changed()
+	return out
 
 
 func level_stars(id: String) -> Array:
@@ -2475,6 +2526,7 @@ func snapshot() -> Dictionary:
 		"campaign": campaign,
 		"records": records,
 		"achievements": achievements,
+		"news": news,
 	}.duplicate(true)
 
 
@@ -2557,6 +2609,8 @@ func load_data(data: Dictionary) -> void:
 	campaign["branches"] = 1
 	records = data.get("records", {})
 	achievements = data.get("achievements", {})
+	news = {"found": [], "read": [], "remind": []}
+	news.merge((data.get("news", {}) as Dictionary).duplicate(true), true)
 	# (user request - the human world's chapters put in the order of their times: a profile saved
 	# before has its stars, bonuses and achievements for chapters 7-12 under their old numbers - moved
 	# to the new ones, once)

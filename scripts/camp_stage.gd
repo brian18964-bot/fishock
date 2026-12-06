@@ -38,6 +38,8 @@ const STATIONS := {
 	# (user request: the fire tapped, in close on it as on the rest - the
 	# characters' page over it)
 	"character": [FIRE_AT + Vector3(0.9, 1.35, 2.5), FIRE_AT + Vector3(-0.1, 0.35, 0), 40.0],
+	# (user request, 12/6: the 剪報冊 - in on the papers on the drum by the fire)
+	"clippings": [DRUM_2_AT + Vector3(0.8, 1.55, 2.3), DRUM_2_AT + Vector3(0, 0.95, 0), 40.0],
 }
 const CHARACTER_AT := MID + (Vector3(-0.2, 0.0, 0.85) - MID) * FLAT
 const FIRE_AT := MID + (Vector3(0.75, 0.0, -0.35) - MID) * FLAT
@@ -220,6 +222,7 @@ func _ready() -> void:
 	_crate()
 	_tent()
 	_drums()
+	_papers()
 	_stone()
 	_stall()
 	_dock()
@@ -244,6 +247,8 @@ func _on_profile_changed() -> void:
 		_dress_tent()
 	if Profile.rod_tier != _rod_shown:
 		_dress_rod()
+	if _papers_for() != _papers_shown:
+		_dress_papers()
 
 
 # ---------------------------------------------------------------- camera
@@ -390,6 +395,7 @@ func _places() -> void:
 	_spot("crate", CRATE_AT + crate_side * 0.94 * CRATE_SCALE, CRATE_AT)
 	_spot("pack", BACKPACK_AT + Vector3(0.15, 0, 0.62), BACKPACK_AT)
 	_spot("trough", TROUGH_AT + Vector3(-1.05, 0, 0.1), TROUGH_AT)
+	_spot("papers", DRUM_2_AT + Vector3(0.05, 0, 0.62), DRUM_2_AT)
 	for name in ["crate", "pack", "trough"]:
 		_laid_out[name] = spots[name].at
 	# (a bigger one's belly and head went into the drum any nearer)
@@ -1345,6 +1351,62 @@ func _dress_rod() -> void:
 
 ## The oil drums: one standing, the lamp on it, unlit; one lying cut in
 ## half, water in it (the fish tank).
+## User request (12/6, "撿到後：收進營地的剪報冊"): the records brought home, a stack of them on the drum by the fire
+## (the one without the lamp) - the latest found on top, one more paper for every PAPERS_EACH found (PAPERS_MOST at
+## most); tapped, the 剪報冊 (ClippingBook). Nothing there till the first is found.
+const PAPERS_EACH := 8
+const PAPERS_MOST := 6
+const PAPER_SIZE := 0.36
+var _papers_node: Node3D
+var _papers_shown := -1
+
+
+func _papers() -> void:
+	_papers_node = Node3D.new()
+	_papers_node.name = "Papers"
+	_papers_node.position = DRUM_2_AT + Vector3(0.0, 0.92 * DRUM_SCALE, 0.0)
+	add_child(_papers_node)
+	_dress_papers()
+
+
+## How many papers the stack shows (0: none found).
+static func _papers_for() -> int:
+	var n := (Profile.news.found as Array).size()
+	return 0 if n == 0 else mini(PAPERS_MOST, 1 + (n - 1) / PAPERS_EACH)
+
+
+func _dress_papers() -> void:
+	_papers_shown = _papers_for()
+	for c in _papers_node.get_children():
+		c.queue_free()
+	hotspots.erase("clippings")
+	var found: Array = Profile.news.found
+	if _papers_shown == 0:
+		return
+	# (their own dice: the camp's layout after them stays as it was)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 23
+	var y := 0.0
+	for k in _papers_shown:
+		var id := str(found[maxi(0, found.size() - _papers_shown + k)])
+		var model := Newspapers.model(id)
+		_papers_node.add_child(model)
+		var box := AABB()
+		var first := true
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			var b: AABB = (model.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		var kk := PAPER_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
+		model.scale = model.scale * kk
+		model.rotation.y = dice.randf_range(-0.5, 0.5) + (0.3 if k % 2 == 1 else 0.0)
+		model.position = Vector3(-box.get_center().x * model.scale.x, y - box.position.y * model.scale.y,
+			-box.get_center().z * model.scale.z).rotated(Vector3.UP, model.rotation.y)
+		y += box.size.y * model.scale.y + 0.004
+	_hotspot("clippings", _papers_node, "剪報冊", _papers_node.position + Vector3(0, 0.05, 0), 0.4, 0.012)
+
+
 func _drums() -> void:
 	_put("drum", DRUM_AT, 0.4).scale = Vector3.ONE * DRUM_SCALE
 	_put("drum", DRUM_2_AT, 2.3).scale = Vector3.ONE * DRUM_SCALE

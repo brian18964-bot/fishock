@@ -181,6 +181,10 @@ const TESTS := [
 	"test_books_and_newspapers",
 	"test_dragon_is_called_dragon",
 	"test_stories_fit_the_world",
+	"test_news_where_they_lie",
+	"test_news_found_on_the_map",
+	"test_clipping_book",
+	"test_news_chapter_reminder",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -15255,6 +15259,210 @@ func test_stories_fit_the_world() -> void:
 		check(not story.contains("牧人") and not story.contains("主人") and not story.contains("人類"),
 			"%s: nobody it served (%s)" % [id, story.substr(0, 24)])
 	check(str(Abilities.STORIES["dog3"]).begins_with("牧羊犬曾在山坡上照看羊群"), "the sheepdog kept sheep on a hillside")
+
+
+func test_news_where_they_lie() -> void:
+	# User request (12/5-12/6, "開始執行"): every written record lies in one branch (tools/assign_news_drops.py) -
+	# the 40 core ones where the story outline puts them, none in chapter 1 or 2-1 (the story names nobody yet).
+	var where := {}
+	var count := 0
+	for b: String in Newspapers.drops().branches:
+		var d: Dictionary = Newspapers.drops().branches[b]
+		check(Campaign.level_index(b) >= Campaign.level_index("2-2"), "%s: a branch from 2-2 on" % b)
+		for id in d.core + d.more:
+			check(not where.has(id), "%s: in one branch only" % id)
+			where[id] = b
+			count += 1
+		for id in d.core:
+			check(Newspapers.is_core(str(id)), "%s: core, in %s's core" % [id, b])
+	check(count == Newspapers.all().size() and where.size() == count, "every record somewhere (%d of %d)" % [count, Newspapers.all().size()])
+	check((Newspapers.drops().core_read as Dictionary).size() == 40, "40 core records")
+	var outline := {"11C-23": "3-2", "7B-09": "2-2", "10A-23": "2-2", "8B-20": "12-3", "12A-20": "12-3", "12C-20d": "12-3",
+		"n1769": "9-1", "n2071": "12-1", "n_last": "12-5", "12C-22": "11-4"}
+	for id: String in outline:
+		check(Newspapers.branch_of(id) == outline[id], "%s lies in %s (%s)" % [id, outline[id], Newspapers.branch_of(id)])
+	# (by where it happened: Anatolia's, the Baltic's, Plymouth's, Alaska's, the south bank's)
+	for pair in [["8B-21", "2-2"], ["9C-16", "2-3"], ["11A-22", "3-2"], ["12C-05", "12-3"], ["9A-13", "9"]]:
+		var got := Newspapers.branch_of(pair[0])
+		check(got == pair[1] or (pair[1].length() == 1 and got.begins_with(pair[1] + "-")), "%s lies in %s (%s)" % [pair[0], pair[1], got])
+	for ch in range(1, 13):
+		var core := Newspapers.core_of_chapter(ch)
+		check(core.is_empty() == (ch in [1, 2, 3, 5]), "chapter %d: its core records (%s)" % [ch, str(core)])
+	check(Newspapers.core_of_chapter(9) == ["9A-22", "9B-03", "9B-23", "9C-20", "n1769", "10A-23"],
+		"chapter 9's: read in it though found before, oldest first (%s)" % str(Newspapers.core_of_chapter(9)))
+
+
+func test_news_found_on_the_map() -> void:
+	# User request (12/6): a branch's records lie on its map - the core near the way from the camp corner to the
+	# altar and on to the stone - picked up with 撿起, the camp's for good (the run lost or not), not laid again.
+	var saved := Profile.snapshot()
+	Profile.news = {"found": [], "read": [], "remind": []}
+	await play_level("1-5")
+	await frames(3)
+	check(get_tree().get_nodes_in_group("news_finds").is_empty(), "1-5: none (before the lesson, 2-2)")
+	await play_level("2-2")
+	await frames(4)
+	var finds := get_tree().get_nodes_in_group("news_finds")
+	var ids := finds.map(func(n): return str(n.news_id))
+	check(ids.has("7B-09") and ids.has("10A-23") and finds.size() == 2 + Campaign.NEWS_EXTRA,
+		"2-2: its two core records and %d more (%s)" % [Campaign.NEWS_EXTRA, str(ids)])
+	var gen: MapGenerator = main.get_node("MapGenerator")
+	var camp_at: Vector2 = main.get_node("FuelStation").global_position
+	var altar: Vector2 = main.get_node("Altar").global_position
+	var stone: Vector2 = main.get_node("EscapePoint").global_position
+	for n: NewsFind in finds:
+		var at := n.global_position
+		check(not gen._in_any_water(at) and gen._shore_distance(at) >= 40.0 and Solids.is_free(get_tree(), at, MapGenerator.NEWS_STAND),
+			"%s: on open dry ground one can stand on (%s)" % [n.news_id, str(at)])
+		check(at.x > 0.0 and at.y > 0.0 and at.x < Player.WORLD_WIDTH and at.y < Player.WORLD_HEIGHT, "%s: on the map" % n.news_id)
+		if n.core:
+			var off := minf(Geometry2D.get_closest_point_to_segment(at, camp_at, altar).distance_to(at),
+				Geometry2D.get_closest_point_to_segment(at, altar, stone).distance_to(at))
+			check(off >= MapGenerator.NEWS_OFF_WAY.x - 1.0 and off <= MapGenerator.NEWS_OFF_WAY.y + 1.0,
+				"%s: a little off the way the run walks (%d px)" % [n.news_id, int(off)])
+	await frames(2)
+	var view: RunView3D = RunView3D.active
+	check(view != null and view._news.size() == finds.size(), "each one in the 3D world (%d)" % (view._news.size() if view != null else -1))
+	var core: NewsFind = finds[ids.find("7B-09")]
+	var shown: Node3D = view._news.get(core)
+	var mesh := shown.find_children("*", "MeshInstance3D", true, false) if shown != null else []
+	check(not mesh.is_empty() and (mesh[0] as MeshInstance3D).get_surface_override_material(0).albedo_texture == load(Newspapers.page_path("7B-09")),
+		"7B-09 lying there with its own page on it")
+	var said := [""]
+	var heard := func(t): said[0] = str(t)
+	gs.message_posted.connect(heard)
+	await put(core.global_position + Vector2(12, 0))
+	var offer := player().interaction()
+	check(offer.get("verb", "") == "撿起" and offer.get("name", "") == "舊紀錄", "standing by it: 撿起 舊紀錄 (%s)" % str(offer))
+	await tap(KEY_E)
+	await frames(3)
+	gs.message_posted.disconnect(heard)
+	check(Profile.news_found("7B-09") and get_tree().get_nodes_in_group("news_finds").all(func(n): return str(n.news_id) != "7B-09"),
+		"picked up: the camp's now, gone from the ground")
+	check(said[0].contains("遠魚近魚各有其數") and said[0].contains("剪報冊") and not said[0].contains("人類"),
+		"said what it is and where it's read (%s)" % said[0])
+	check(Profile.news_unread() == 1 and not Profile.news_read("7B-09"), "not read yet")
+	gs.caught()
+	await frames(3)
+	check(Profile.news_found("7B-09"), "kept, the run lost")
+	await play_level("2-2")
+	await frames(4)
+	ids = get_tree().get_nodes_in_group("news_finds").map(func(n): return str(n.news_id))
+	check(not ids.has("7B-09") and ids.has("10A-23"), "next time: the one found isn't laid again (%s)" % str(ids))
+	# (a free run on the branch lays them too; one on a map made at random none)
+	camp().clear()
+	camp().free_branch = "2-2"
+	check(camp().news_for_run().size() == 1 + Campaign.NEWS_EXTRA, "a free run on 2-2: its records (%s)" % str(camp().news_for_run()))
+	camp().free_branch = ""
+	check(camp().news_for_run().is_empty(), "a map made at random: none")
+	Profile.load_data(saved)
+	Profile._save()
+
+
+func test_clipping_book() -> void:
+	# User request (12/6): the records brought home - on the drum by the fire, and in the 剪報冊 (the camp's menu, or
+	# the papers tapped): oldest first under their stretches of years, 未讀 till opened whole, 主線 on the 40.
+	var saved := Profile.snapshot()
+	Profile.load_data({"gold": 100, "spirit": 90.0})
+	TitleScreen.sound_unlocked = true
+	var camp = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(camp)
+	await seconds(1.0)
+	var stage: CampStage = camp._stage
+	check(not stage.hotspots.has("clippings") and stage._papers_node.get_child_count() == 0, "none found: nothing on the drum")
+	check(camp.find_child("Quick_clippings", true, false) != null, "剪報冊 in the camp's menu")
+	camp.quick("clippings")
+	await frames(3)
+	var book = camp._page
+	check(book is ClippingBook and book.find_child("Empty", true, false) != null, "the menu: the 剪報冊, empty yet")
+	camp.close_page()
+	await frames(3)
+	for id in ["12C-20d", "7B-09", "9C-14"]:
+		Profile.find_news(id)
+	await frames(3)
+	check(stage.hotspots.has("clippings") and stage._papers_node.get_child_count() == 1,
+		"three found: a paper on the drum, to tap (%d)" % stage._papers_node.get_child_count())
+	camp._ask("clippings")
+	# (a walk of some 4 m from where it stands, then a hand to the stack)
+	for _k in 20:
+		await seconds(0.5)
+		if camp._page != null:
+			break
+	book = camp._page
+	check(book is ClippingBook, "the papers tapped: the traveller goes over, the 剪報冊 opens")
+	if not book is ClippingBook:
+		camp.queue_free()
+		Profile.load_data(saved)
+		return
+	var list: VBoxContainer = book._list
+	var rows := list.get_children().filter(func(c): return str(c.name).begins_with("Row_")).map(func(c): return str(c.name).substr(4))
+	var eras := list.get_children().filter(func(c): return str(c.name).begins_with("Era_")).map(func(c): return str(c.name))
+	check(rows == ["7B-09", "9C-14", "12C-20d"] and eras == ["Era_7", "Era_9", "Era_12"],
+		"oldest first, under their stretches of years (%s %s)" % [str(rows), str(eras)])
+	var marks := func(id: String) -> Array:
+		return (book._rows[id] as Node).find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	check(marks.call("7B-09").has("主線") and not marks.call("9C-14").has("主線") and marks.call("9C-14").has("未讀"),
+		"主線 on the story's, 未讀 on the unread (%s)" % str(marks.call("9C-14")))
+	check(book._selected == "7B-09" and book._pic.texture == load(Newspapers.page_path("7B-09")), "the first unread shown beside the list")
+	check(book._count.text.contains("3") and book._count.text.contains("未讀 3"), "how many: %s" % book._count.text)
+	book.select("9C-14")
+	book.read_page("9C-14")
+	await frames(3)
+	var page: TextureRect = book.viewer.find_child("WholePage", true, false) if book.viewer != null else null
+	check(page != null and Profile.news_read("9C-14") and Profile.news_unread() == 2, "opened whole: read")
+	check(page != null and is_equal_approx(page.custom_minimum_size.y, 520.0) and page.texture == load(Newspapers.page_path("9C-14")),
+		"fitted on the screen, its own page")
+	book.zoom(true)
+	check(page != null and is_equal_approx(page.custom_minimum_size.x, 900.0), "tapped: as wide as the screen, to drag up and down")
+	check(not marks.call("9C-14").has("未讀") or (book._rows["9C-14"] as Node).find_child("Unread", true, false).is_queued_for_deletion(),
+		"未讀 gone from its line")
+	book.close_page()
+	await frames(2)
+	check(book.viewer == null, "closed again")
+	camp.close_page()
+	await frames(3)
+	camp.queue_free()
+	await frames(2)
+	Profile.load_data(saved)
+	Profile._save()
+
+
+func test_news_chapter_reminder() -> void:
+	# User request (12/6, "整章通過後提醒你讀這章的核心紀錄，不會卡關"): a chapter through for the first time - the
+	# results say how many of its core records are home, the camp points to them once (the found ones to read,
+	# the others where they lie), and opens the 剪報冊 on them; nothing waits on them.
+	var saved := Profile.snapshot()
+	reset_progress()
+	Profile.news = {"found": ["7B-09"], "read": [], "remind": []}
+	camp().begin_level("7-5")
+	var res: Dictionary = Campaign.finish(true)
+	check(res.get("chapter_done", false) and res.get("news_core", []) == [1, 4] and 7 in Profile.news.remind,
+		"chapter 7 through: 1 of its 4 core records home, the camp to point to them (%s)" % str(res.get("news_core")))
+	camp().begin_level("7-5")
+	res = Campaign.finish(true)
+	check(not res.has("news_core"), "not again on the next clear")
+	Profile.news.remind = [7]
+	TitleScreen.sound_unlocked = true
+	var screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	var note: Control = screen.find_child("NewsReminder", true, false)
+	var said := note.find_children("*", "Label", true, false).map(func(l): return (l as Label).text) if note != null else []
+	var text := "\n".join(said)
+	check(note != null and text.contains("已收進 1 / 4 份") and text.contains("〈遠魚近魚各有其數〉（未讀）")
+		and text.contains("還沒撿到：在 7-5 ") and not text.contains("人類"), "the camp points to them: %s" % text)
+	check(Profile.news.remind.is_empty(), "said once")
+	var go: Button = note.find_child("OpenClippings", true, false) if note != null else null
+	if go != null:
+		go.pressed.emit()
+	await frames(3)
+	check(screen._page is ClippingBook and screen._page._selected == "7B-09", "打開剪報冊: open on chapter 7's")
+	screen.queue_free()
+	await frames(2)
+	# (none to point to: chapter 2's core are read in later chapters)
+	check(Newspapers.core_of_chapter(2).is_empty(), "chapter 2: none of its own")
+	Profile.load_data(saved)
+	Profile._save()
 
 
 func test_field_maples() -> void:

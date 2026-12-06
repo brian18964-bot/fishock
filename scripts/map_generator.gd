@@ -649,6 +649,8 @@ func _ready() -> void:
 	_scatter_mushrooms.call_deferred()
 	_scatter_oxy_trees.call_deferred()
 	_scatter_frost_flowers.call_deferred()
+	# (after those: clear of every solid then in the world, and of the finds)
+	_place_news.call_deferred()
 	_scatter_ground_cover()
 	_scatter_critters()
 
@@ -1525,6 +1527,90 @@ func _scatter_frost_flowers() -> void:
 			get_parent().add_child(flower)
 			made += 1
 			break
+
+
+## User request (12/6, "開始執行" - docs/MAIN_STORY_OUTLINE.md): the written records lying in this branch
+## (Campaign.news_for_run - not yet found; none in a map made at random). The story's core ones near the way
+## a run walks anyway - the camp corner to the altar, the altar to the stone - a little off it (NEWS_OFF_WAY),
+## not on it, and nothing lit to lead there (the user's: the player explores); the others anywhere on the land.
+## Each on open, dry ground the player can stand on (clear of every solid, the shore, the walkways, the fields)
+## and back from the bank as the altar is (theme "fixed_inland": on the sea cliff, down off its rise).
+const NEWS_OFF_WAY := Vector2(45.0, 130.0)
+## (px: a record's room - clear of other things' bases by this - and a mover's, against the solids)
+const NEWS_ROOM := 16.0
+const NEWS_STAND := 22.0
+
+
+func _place_news() -> void:
+	var parent := get_parent()
+	var camp := parent.get_node_or_null("FuelStation") as Node2D
+	var altar := parent.get_node_or_null("Altar") as Node2D
+	var stone := parent.get_node_or_null("EscapePoint") as Node2D
+	var start := camp.global_position if camp != null else SPAWN_POS
+	# (their own dice, from this map's own layout - a new spot each map; the game's dice, after the map's made,
+	# left as they were - the fish, the weather, the tests' runs)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([Campaign.news_branch(), altar.global_position if altar != null else Vector2.ZERO,
+		stone.global_position if stone != null else Vector2.ZERO])
+	var lying: Array = Campaign.news_for_run(dice)
+	if lying.is_empty():
+		return
+	var ways := []
+	if altar != null:
+		ways.append([start, altar.global_position])
+		if stone != null:
+			ways.append([altar.global_position, stone.global_position])
+	# (the solids as they stand now - the trees' and rocks' bodies are in by this deferred call)
+	var bases := []
+	for n in get_tree().get_nodes_in_group("solids"):
+		if n.has_method("solids"):
+			bases.append_array(n.solids())
+	var finds := []
+	for g in ["glow_mushrooms", "frost_flowers"]:
+		for n in get_tree().get_nodes_in_group(g):
+			finds.append((n as Node2D).global_position)
+	for entry in lying:
+		var id: String = entry[0]
+		var core: bool = entry[1]
+		var at := Vector2(-1, -1)
+		for _try in 80:
+			var pos: Vector2
+			if core and not ways.is_empty():
+				var way: Array = ways[dice.randi() % ways.size()]
+				var a: Vector2 = way[0]
+				var b: Vector2 = way[1]
+				var along := a.lerp(b, dice.randf_range(0.2, 0.8))
+				var side := (b - a).normalized().orthogonal() * (1.0 if dice.randf() < 0.5 else -1.0)
+				pos = along + side * dice.randf_range(NEWS_OFF_WAY.x, NEWS_OFF_WAY.y)
+			else:
+				pos = Vector2(dice.randf_range(PROP_MARGIN, Player.WORLD_WIDTH - PROP_MARGIN),
+					dice.randf_range(PROP_MARGIN, Player.WORLD_HEIGHT - PROP_MARGIN))
+				if pos.distance_to(start) < PROP_AVOID_SPAWN_RADIUS:
+					continue
+			if _news_spot_ok(pos, bases, finds):
+				at = pos
+				break
+		if at.x < 0.0:
+			continue
+		var n := NewsFind.make(id)
+		n.position = at
+		parent.add_child(n)
+		_taken.append([at, NEWS_ROOM, 0.0])
+		finds.append(at)
+
+
+## Whether a record can lie at `pos` (see _place_news).
+func _news_spot_ok(pos: Vector2, bases: Array, finds: Array) -> bool:
+	if not _inside_map(pos, 60.0) or _in_any_water(pos):
+		return false
+	if _shore_distance(pos) < maxf(40.0, float(theme.get("fixed_inland", 50.0))):
+		return false
+	if _near_walkway(pos, 30.0) or _near_entrance(pos, ENTRANCE_CLEARANCE) or _in_ruin(pos, NEWS_ROOM + 20.0) \
+			or not _fits(pos, NEWS_ROOM, 0.0):
+		return false
+	if Solids.clear(get_tree(), pos, NEWS_STAND, bases).distance_to(pos) > 0.5:
+		return false
+	return finds.all(func(f): return (f as Vector2).distance_to(pos) > 60.0)
 
 
 ## Whether `at` is off every solid thing's base but `tree`'s (a mushroom's

@@ -9,9 +9,14 @@ extends RefCounted
 ## stretch of years (docs/NEWS_PROMPT.md, docs/NEWS_LEDGER.md), the records from the first clay tablets on. Each edition's front page is a
 ## picture of its own (assets/ui/news/<id>.jpg) and the paper they're printed on one model
 ## (assets/models/news/newspaper.glb), made by tools/make_newspaper_assets.py from the folded newspaper the
-## user gave. Where they're found and how they're read is still the user's to decide.
+## user gave. Where they're found (user request, 12/5-12/6: "依照事件的輕重去分散在各地圖 ... 每張地圖的分支可以設定在
+## 不同的國家，這樣可以把事件的發生報紙遺落"; then "開始執行"): each lies in one branch (assets/data/news_drops.json,
+## made by tools/assign_news_drops.py) - the 40 core ones near the way between the camp corner, the altar and the
+## ferry stone (MapGenerator._place_news), the rest anywhere on its land - picked up there (NewsFind,
+## Player.interaction) and read back at the camp, in the 剪報冊 (ClippingBook).
 
 const DATA := "res://assets/data/newspapers.json"
+const DROPS := "res://assets/data/news_drops.json"
 const MODEL := "res://assets/models/news/newspaper.glb"
 ## User request ("依照人類有文明紀錄開始依照年份 ..."): the records from before newspapers lie on what their
 ## age wrote on - a clay tablet, a stone, a bundle of bamboo slips - one slab, as thick as each (of the slab
@@ -25,6 +30,7 @@ const PIC_TYPES := ["城市街景", "建築落成", "廢墟", "農田收成", "�
 	"儀式祭典", "石碑祭壇", "礦坑", "實驗室", "工廠", "機器發明", "交通工具", "天象", "自然災害", "醫院藥房", "書與學者", "地圖",
 	"龍的遠影", "發光礦石", "時間異常", "動物", "河湖與魚", "夜景燈火", "通訊", "太空", "空無一人"]
 static var _all: Array = []
+static var _drops: Dictionary = {}
 
 
 ## Every edition, oldest first: {id, chapter (the human world's stretch of years, 7A..12C), order (the year;
@@ -46,6 +52,43 @@ static func find(id: String) -> Dictionary:
 		if str(e.id) == id:
 			return e
 	return {}
+
+
+## Where they lie: {"branches": {level id: {"core": [ids], "more": [ids]}}, "core_read": {id: [chapters]}}.
+static func drops() -> Dictionary:
+	if _drops.is_empty():
+		var got = JSON.parse_string(FileAccess.get_file_as_string(DROPS)) if FileAccess.file_exists(DROPS) else null
+		_drops = got if got is Dictionary else {"branches": {}, "core_read": {}}
+	return _drops
+
+
+## The records lying in branch `level` (a level's id): {"core": [ids], "more": [ids]} - none in a map
+## made at random, nor in chapter 1 and 2-1 (the story tells nothing of people there yet).
+static func in_branch(level: String) -> Dictionary:
+	return (drops().branches as Dictionary).get(level, {"core": [], "more": []})
+
+
+## The branch record `id` lies in ("" none).
+static func branch_of(id: String) -> String:
+	for b: String in drops().branches:
+		var d: Dictionary = drops().branches[b]
+		if id in d.core or id in d.more:
+			return b
+	return ""
+
+
+## Whether `id` is one of the 40 a player reads to follow the story (docs/MAIN_STORY_OUTLINE.md section 11).
+static func is_core(id: String) -> bool:
+	return (drops().core_read as Dictionary).has(id)
+
+
+## The core records chapter `ch`'s story is understood by (found anywhere before it, or in it), oldest first.
+static func core_of_chapter(ch: int) -> Array:
+	var out := []
+	for e: Dictionary in all():
+		if ch in ((drops().core_read as Dictionary).get(str(e.id), []) as Array).map(func(c): return int(c)):
+			out.append(str(e.id))
+	return out
 
 
 static func page_path(id: String) -> String:
