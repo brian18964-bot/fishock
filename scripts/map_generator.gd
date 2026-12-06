@@ -1572,12 +1572,14 @@ func _place_relics() -> void:
 		var base: float = RelicTree.TRUNK if thing is RelicTree else (thing as VineStone).base()
 		var reach: float = RELIC_CROWN if thing is RelicTree else 0.0
 		var at := Vector2(-1, -1)
-		for _try in 120:
+		# (a crowded map - the Japanese village's paddies and precincts - may have no room for a whole crown clear
+		# of the others': then one whose crown only meets another tree's, never the bank or a building)
+		for _try in 360:
 			var pos := Vector2(dice.randf_range(PROP_MARGIN, Player.WORLD_WIDTH - PROP_MARGIN),
 				dice.randf_range(PROP_MARGIN, Player.WORLD_HEIGHT - PROP_MARGIN))
 			if pos.distance_to(start) < PROP_AVOID_SPAWN_RADIUS:
 				continue
-			if _relic_spot_ok(pos, base, reach, bases, finds):
+			if _relic_spot_ok(pos, base, reach if _try < 240 else 0.0, bases, finds, reach):
 				at = pos
 				break
 		if at.x < 0.0:
@@ -1590,13 +1592,16 @@ func _place_relics() -> void:
 		finds.append(at)
 
 
-## Whether a 文物樹 (base, crown reach px) or a stone can stand at `pos` (see _place_relics).
-func _relic_spot_ok(pos: Vector2, base: float, reach: float, bases: Array, finds: Array) -> bool:
+## Whether a 文物樹 (base, `reach` its crown's room among the others' px, `crown` its crown's own) or a stone can
+## stand at `pos` (see _place_relics).
+func _relic_spot_ok(pos: Vector2, base: float, reach: float, bases: Array, finds: Array, crown := 0.0) -> bool:
 	if not _inside_map(pos, 70.0) or _in_any_water(pos):
 		return false
-	if _shore_distance(pos) < maxf(base + 40.0, float(theme.get("fixed_inland", 50.0))):
+	# (a tree's crown clear of the bank, where the rod swings - as the map's own trees keep it: BANK_CLEAR - and of
+	# the buildings)
+	if _shore_distance(pos) < maxf(maxf(base + 40.0, float(theme.get("fixed_inland", 50.0))), crown + BANK_CLEAR if crown > 0.0 else 0.0):
 		return false
-	if _near_walkway(pos, base + 30.0) or _near_entrance(pos, ENTRANCE_CLEARANCE) or _in_ruin(pos, base + 30.0) \
+	if _near_walkway(pos, base + 30.0) or _near_entrance(pos, ENTRANCE_CLEARANCE) or _in_ruin(pos, maxf(base + 30.0, crown * 0.75)) \
 			or not _fits(pos, base, reach):
 		return false
 	if Solids.clear(get_tree(), pos, base + RELIC_STAND, bases).distance_to(pos) > 0.5:

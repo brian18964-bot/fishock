@@ -69,8 +69,15 @@ static func audit(p: Player, main: Node) -> Dictionary:
 			places.append([n, node.global_position])
 	for st in p.get_tree().get_nodes_in_group("fuel_stations"):
 		places.append(["FuelStation", (st as Node2D).global_position])
+	# (user request, 12/6: the 文物樹 and the stones under 文物藤 - each got to within its own reach)
+	for n in p.get_tree().get_nodes_in_group("relic_trees"):
+		places.append(["文物樹", (n as Node2D).global_position, RelicTree.REACH])
+	for n in p.get_tree().get_nodes_in_group("vine_stones"):
+		places.append(["文物藤", (n as Node2D).global_position, VineStone.REACH])
 	var river := 0
 	var river_reached := false
+	var sea := 0
+	var sea_reached := false
 	for z in p.get_tree().get_nodes_in_group("water_zones_common"):
 		var best := Vector2.INF
 		for k in 24:
@@ -78,6 +85,12 @@ static func audit(p: Player, main: Node) -> Dictionary:
 			if _reached(comp, cols, rows, main_id, sp, REACH * 0.6):
 				best = sp
 				break
+		if (z as WaterZone).sea:
+			# (the sea - many round stretches laid along the coast, some off the map's corner or under the cliff,
+			# fished from its top: its shore got to at any of them)
+			sea += 1
+			sea_reached = sea_reached or best != Vector2.INF
+			continue
 		if (z as WaterZone).river:
 			# (a river - MapGenerator's, one water in many stretches, running on off the map: its shore
 			# got to at any of them)
@@ -86,6 +99,8 @@ static func audit(p: Player, main: Node) -> Dictionary:
 			continue
 		if best == Vector2.INF:
 			out.unreached.append(["shore of the water at %s" % str((z as Node2D).global_position.round())])
+	if sea > 0 and not sea_reached:
+		out.unreached.append(["the sea's shore"])
 	if river > 0:
 		if not river_reached:
 			out.unreached.append(["the river's shore"])
@@ -95,7 +110,7 @@ static func audit(p: Player, main: Node) -> Dictionary:
 				for e: Vector2 in (w as Dock).bridge_ends:
 					places.append(["a bridge's end", e])
 	for pl in places:
-		if not _reached(comp, cols, rows, main_id, pl[1], REACH):
+		if not _reached(comp, cols, rows, main_id, pl[1], float(pl[2]) if pl.size() > 2 else REACH):
 			out.unreached.append(["%s at %s" % [pl[0], str((pl[1] as Vector2).round())]])
 	# The places next to something, pushed from.
 	var edge_cells := []

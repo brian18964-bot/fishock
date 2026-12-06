@@ -392,6 +392,19 @@ func fish(name := "鯉魚", tier := "near") -> Dictionary:
 	return {"name": name, "value": 4.0, "tier": tier, "size": Inventory.size_for_catch(tier, false), "run_id": GameState.run_id}
 
 
+## Found by the long verification (12/6): a test's fish gets its life - and its affixes - when it's carried
+## (FishLife.ensure), and 瘦弱 takes up to 40% off its worth, so a fish meant to make the quota now and then fell
+## short (the sequential clear's 1-3 once, 9-1, 4-5, 9-3). This one has its life now, fresh and with none: worth
+## what it says, whatever the dice. Set its value after.
+func plain(f: Dictionary) -> Dictionary:
+	FishLife.ensure(f)
+	f["life_traits"] = []
+	f["trait_tiers"] = {}
+	f["trait_vals"] = {}
+	f["vit"] = 1.0
+	return f
+
+
 # --- tests -------------------------------------------------------------------
 
 func test_map_generation() -> void:
@@ -11933,7 +11946,7 @@ func test_story_lessons() -> void:
 			check(hud != null and hud._aside.contains("發光蘑菇"), "1-2: Willow says what it is (%s)" % (hud._aside if hud else "-"))
 	# 1-4: the quota met, Willow on the offerings to come.
 	await play_level("1-4")
-	var f := fish()
+	var f := plain(fish())
 	f["value"] = float(camp().rules.quota) + 1.0
 	gs.add_carried_fish(f)
 	gs.sacrifice_at(0)
@@ -12079,7 +12092,7 @@ func test_tutorials_completable() -> void:
 	check(by["3-3"].stat == "animal_hit" and by["4-3"].stat == "animal_hit" and by["2-3"].stat == "water_ghost_hit"
 		and by["1-5"].stat == "offer_after_quota" and by["3-4"].stat == "quota_storm", "each star asks what it says")
 	await play_level("1-5")
-	var f := fish()
+	var f := plain(fish())
 	f["value"] = float(camp().rules.quota) + 1.0
 	gs.add_carried_fish(f)
 	gs.add_carried_fish(fish())
@@ -15327,9 +15340,18 @@ func test_relics_on_the_map() -> void:
 		var base: float = n.solids()[0][1].x
 		check(Solids.clear(get_tree(), at, base + MapGenerator.RELIC_STAND, others).distance_to(at) < 0.5,
 			"%s: room all round to walk up to it" % n.name)
+	# (verification, 12/6: a tree's crown was over the bank where the rod swings - kept off it now, as the map's own
+	# trees are)
+	for t: RelicTree in trees:
+		check(gen._shore_distance(t.global_position) >= MapGenerator.RELIC_CROWN + MapGenerator.BANK_CLEAR,
+			"a 文物樹's crown clear of the bank (%d px from the water)" % int(gen._shore_distance(t.global_position)))
 	await frames(2)
 	var view: RunView3D = RunView3D.active
 	check(view != null and view._relics.size() == trees.size() + vines.size(), "each one in the 3D world")
+	# (verification: the stand-in tree dressed as every tree - faded near the camera, swaying, snowed on)
+	var trunk: MeshInstance3D = (view._relics[trees[0]].node as Node3D).get_child(0) if view != null and not trees.is_empty() else null
+	check(trunk != null and trunk.mesh.surface_get_material(0) is ShaderMaterial
+		and view._fade_shaders.has(trunk.mesh.surface_get_material(0)), "the 文物樹 fades near the camera like the other trees")
 	# The tree searched: a record, or leaves.
 	var tree: RelicTree = trees[0]
 	var paper := ""

@@ -5747,7 +5747,9 @@ func _relic_tree(n: RelicTree) -> Dictionary:
 	holder.position = to3(n.global_position, land_y(n.global_position))
 	holder.rotation.y = _rng.randf() * TAU
 	var mi := MeshInstance3D.new()
-	mi.mesh = CampModel.tree_mesh(RELIC_KIND)
+	# (dressed as every tree is: swaying in the wind, faded near the camera so the traveller behind it is seen,
+	# snow on it in the snow)
+	mi.mesh = _faded(CampModel.tree_mesh(RELIC_KIND))
 	mi.scale = Vector3.ONE * RELIC_SCALE
 	# (the model's trunk stands off its own origin: brought over the 2D trunk)
 	mi.position = -RELIC_FOOT
