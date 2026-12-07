@@ -6,7 +6,8 @@ extends RefCounted
 ## round the traveller as the city's are); here the rest: the ground's paint for the tracks and the
 ## fields (tracks_grid, fields_grid - RunView3D's ground), what stands about (props: the user's farm
 ## set, made ours by tools/make_farm_assets.py - lanterns, wells, logs, wagons, fruit trees - and
-## round hay bales of our own), the fences (ours) and the crops in their rows (pumpkins, greens).
+## round hay bales of our own), the fences (ours) and the crops in their rows (pumpkins, greens; rice and grain
+## of our own by the season - _tuft_mesh).
 
 const PX := 27.108
 ## (a field's ground blends into the meadow over this much, m)
@@ -24,6 +25,21 @@ const PUMPKIN_STEP := Vector2(1.4, 2.3)
 const PUMPKIN_SIZE := Vector2(0.9, 1.3)
 const GREENS_STEP := Vector2(0.85, 1.15)
 const GREENS_SIZE := Vector2(0.8, 1.1)
+## User request (12/7 - the human world's summer and autumn): rice in its paddy and grain still standing,
+## clumps of our own blades (_tuft_mesh) - every row, so far apart along it (m), how big against the clump;
+## the clump's height (m) and its blades; their colour by the season - the rice young and pale in spring,
+## green in summer, ripe gold in autumn; the grain green, then gold. All mine for now.
+const RICE_STEP := Vector2(0.36, 0.46)
+const RICE_SIZE := Vector2(0.85, 1.1)
+const GRAIN_STEP := Vector2(0.3, 0.4)
+const GRAIN_SIZE := Vector2(0.85, 1.15)
+const TUFT := {"rice": {"high": 0.62, "blades": 9, "lean": 0.34, "wide": Vector2(0.03, 0.045)},
+	"grain": {"high": 0.82, "blades": 8, "lean": 0.18, "wide": Vector2(0.028, 0.04)}}
+const TUFT_COLOUR := {
+	"rice": {"spring": Color(0.5, 0.7, 0.3), "summer": Color(0.27, 0.5, 0.16), "autumn": Color(0.78, 0.63, 0.27)},
+	"grain": {"summer": Color(0.4, 0.55, 0.19), "autumn": Color(0.82, 0.67, 0.33)}}
+## (spring's rice a little under summer's)
+const TUFT_SPRING := 0.65
 ## (the fences: a post this often, m; its height; the rails' heights; the wood's colour)
 const FENCE_POST := 2.2
 const FENCE_HIGH := 1.15
@@ -744,14 +760,22 @@ static func crops(holder: Node3D, list: Array, land_y: Callable, thin := false) 
 	var made := 0
 	for f in list:
 		var field := f as FarmField
-		if field.crop != "pumpkin" and field.crop != "greens":
-			continue
+		var plants := []
+		match field.crop:
+			"pumpkin":
+				plants = [["farm_pumpkin", PUMPKIN_STEP, PUMPKIN_SIZE, 2], ["farm_greens", GREENS_STEP, GREENS_SIZE, 1]]
+			"greens":
+				plants = [["farm_greens", GREENS_STEP, GREENS_SIZE, 1]]
+			"rice":
+				plants = [["rice", RICE_STEP, RICE_SIZE, 1]]
+			"grain":
+				plants = [["grain", GRAIN_STEP, GRAIN_SIZE, 1]]
+			_:
+				continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = field.seed_value
 		var a := field.rect.position / PX
 		var b := field.rect.end / PX
-		var plants := [["farm_pumpkin", PUMPKIN_STEP, PUMPKIN_SIZE, 2]] if field.crop == "pumpkin" else []
-		plants.append(["farm_greens", GREENS_STEP, GREENS_SIZE, 1])
 		for plant in plants:
 			var spots := []
 			var every: int = plant[3]
@@ -760,7 +784,7 @@ static func crops(holder: Node3D, list: Array, land_y: Callable, thin := false) 
 			while (row0 + k + 0.5) * ROW < b.y - 0.4:
 				var z := (row0 + k + 0.5) * ROW
 				# (the pumpkins on every second row, the greens between them in a pumpkin field)
-				var mine := (k % every == 0) if plant[0] == "farm_pumpkin" or field.crop == "greens" else (k % 2 == 1)
+				var mine := (k % every == 0) if plant[0] != "farm_greens" or field.crop == "greens" else (k % 2 == 1)
 				if mine:
 					var step: Vector2 = plant[1]
 					var x := a.x + 0.4 + rng.randf() * step.x
@@ -772,7 +796,7 @@ static func crops(holder: Node3D, list: Array, land_y: Callable, thin := false) 
 				spots = spots.filter(func(_p): return rng.randf() < 0.55)
 			if spots.is_empty():
 				continue
-			var mesh := _crop_mesh(plant[0])
+			var mesh := _tuft_mesh(plant[0], MapGenerator.current_season) if TUFT.has(plant[0]) else _crop_mesh(plant[0])
 			if mesh == null:
 				continue
 			var mm := MultiMesh.new()
@@ -792,6 +816,61 @@ static func crops(holder: Node3D, list: Array, land_y: Callable, thin := false) 
 			holder.add_child(mmi)
 			made += 1
 	return made
+
+
+## A clump of rice or grain (TUFT) in `season`'s colour (TUFT_COLOUR): its blades thin triangles from the
+## ground fanned round and leaning out, a little darker at the foot, both sides drawn, bending in the wind
+## as the greens do. Our own shape - no model of the user's for it.
+static func _tuft_mesh(kind: String, season: String) -> Mesh:
+	var spec: Dictionary = TUFT[kind]
+	var colours: Dictionary = TUFT_COLOUR[kind]
+	var colour: Color = colours.get(season, colours.summer)
+	var high: float = float(spec.high) * (TUFT_SPRING if season == "spring" else 1.0)
+	var n: int = spec.blades
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind + season)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var yaw := (float(i) + rng.randf_range(-0.3, 0.3)) / float(n) * TAU
+		var out := Vector3(cos(yaw), 0.0, sin(yaw))
+		var side := Vector3(-out.z, 0.0, out.x)
+		var h := high * rng.randf_range(0.75, 1.0)
+		var foot := out * 0.03
+		var span: Vector2 = spec.wide
+		var wide := rng.randf_range(span.x, span.y)
+		var tip := foot + out * float(spec.lean) * h * rng.randf_range(0.6, 1.2) + Vector3(0.0, h, 0.0)
+		# (lit mostly as the ground under it is - a blade's own side-on face would leave the field dark
+		# under the moon: its normal tipped up, as grass's)
+		var normal := (side.cross(tip - foot).normalized() * 0.35 + Vector3.UP).normalized()
+		st.set_normal(normal)
+		st.set_color(colour.darkened(0.22))
+		st.add_vertex(foot - side * wide)
+		st.set_color(colour.darkened(0.22))
+		st.add_vertex(foot + side * wide)
+		st.set_color(colour.lightened(0.15))
+		st.add_vertex(tip)
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_texture = _white()
+	mat.roughness = 0.9
+	var sway := Foliage.material(mat, high, Foliage.PLANT)
+	sway.set_shader_parameter("use_vcol", true)
+	mesh.surface_set_material(0, sway)
+	return mesh
+
+
+static var _white_tex: ImageTexture
+
+
+static func _white() -> ImageTexture:
+	if _white_tex == null:
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_white_tex = ImageTexture.create_from_image(img)
+	return _white_tex
 
 
 ## A crop's mesh (its model's), its own palette and colour.

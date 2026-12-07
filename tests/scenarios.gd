@@ -186,6 +186,7 @@ const TESTS := [
 	"test_kept_news_said_on_catch",
 	"test_clipping_book",
 	"test_news_chapter_reminder",
+	"test_human_seasons_and_random_camp",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -296,6 +297,8 @@ func _fresh_game(rng_seed := 7) -> void:
 	Campaign.dev_all_open = _dev_open
 	# The plain free run unless a test plays a level (and no free night of its own rolled for it).
 	Campaign.free_events = false
+	# (the camp anywhere, as in the game - a test that pins it to the middle puts it back)
+	MapGenerator.random_camp = true
 	camp().clear()
 	gs.reset_run()
 	# A run an earlier test ended isn't one to come home from.
@@ -5837,21 +5840,28 @@ func test_free_ruin_maps() -> void:
 ## blossom never by autumn's red maples ("風格地圖的樹種不要混用...用樹的種類來豐富季節"); the cars drawn whole
 ## in the lamp's light ("車子被燈光照射的呈現沒有做好").
 func test_village_trees_fields_and_cars() -> void:
+	# (in every season of theirs too - user request, 12/7: MapGenerator.SEASONS)
 	for theme in ["countryside", "japan", "england", "china", "adobe"]:
-		var crops: Dictionary = MapGenerator.THEMES[theme].farm.crops
-		check(crops.has("greens") == (theme in ["countryside", "china"]), "%s: vegetable plots %s (%s)" % [theme,
-			"among its fields" if theme in ["countryside", "china"] else "none", str(crops.keys())])
+		var all_crops: Array = [MapGenerator.THEMES[theme].farm.crops]
+		for season in (MapGenerator.SEASONS.get(theme, {}) as Dictionary):
+			all_crops.append((MapGenerator.SEASONS[theme][season] as Dictionary).get("farm", {}).get("crops", {}))
+		var greens := all_crops.filter(func(c): return (c as Dictionary).has("greens")).size()
+		check((greens == all_crops.size()) if theme in ["countryside", "china"] else greens == 0, "%s: vegetable plots %s (%s)" % [theme,
+			"among its fields" if theme in ["countryside", "china"] else "none", str(all_crops)])
 	var spring := MapTree.kinds_for("japan", "spring")
 	var autumn := MapTree.kinds_for("japan", "autumn")
 	check(spring.has("cherry_a") and not spring.has("maple_a") and autumn.has("maple_a") and not autumn.has("cherry_a")
-		and not MapTree.kinds_for("countryside").has("fmaple_a"), "each season its own trees - never cherry blossom by red maples")
+		and not MapTree.kinds_for("countryside", "autumn").has("fmaple_a"), "each season its own trees - never cherry blossom by red maples")
 	Campaign.dev_all_open = true
-	# A branch's season: the shrine pond in spring.
+	# The shrine pond in whichever season it fell in (user request, 12/7 - picked each time): its trees all of
+	# that one, never cherry blossom by red maples.
 	seed(3)
 	await play_level("10-1")
 	var kinds := get_tree().get_nodes_in_group("trees").map(func(t): return str(t.kind))
-	check(MapGenerator.current_season == "spring" and kinds.has("cherry_a") and not kinds.has("maple_a"),
-		"10-1 in spring: cherry blossom, no red maples (%s)" % str(kinds))
+	var in_season := MapTree.kinds_for("japan", MapGenerator.current_season)
+	check(MapGenerator.current_season in ["spring", "summer", "autumn"] and kinds.all(func(k): return k in in_season)
+		and not (kinds.has("cherry_a") and kinds.has("maple_a")),
+		"10-1 in %s: its trees all of it (%s)" % [MapGenerator.current_season, str(kinds)])
 	# The bamboo path: nothing else growing in its groves.
 	seed(3)
 	await play_level("10-2")
@@ -6225,6 +6235,8 @@ func test_fishing_hold() -> void:
 	await frames(6)
 	p.charge_time = p.MAX_CHARGE_TIME * 0.5
 	p._launch_cast()
+	# (no bite - and no bait nibbled off, a cast's own dice since the camp went anywhere - while it's looked at)
+	p.wait_timer = 1000.0
 	await seconds(1.4)
 	check(p.state == Player.State.WAITING, "the float's out (%d)" % p.state)
 	var look := HoldCheck.new(rv.rig, 2)
@@ -6419,7 +6431,6 @@ func test_shore_slide_and_unstuck() -> void:
 	var p := player()
 	var home := p.position
 	var zone: WaterZone = null
-	var spot := Vector2.ZERO
 	var normal := Vector2.ZERO
 	var tries := []
 	for z in get_tree().get_nodes_in_group("water_zones_common"):
@@ -6444,32 +6455,37 @@ func test_shore_slide_and_unstuck() -> void:
 	# Up to the water's edge - the first of these the walk meets squarely (not one where the shore
 	# turns a corner just there: the generated shores are ragged in places, a notch with water to
 	# both sides of it standing them still, as it should) - then pushed mostly into it, a little along it.
+	# (the next one met squarely if the slide's stopped short at this one - a reed or a stone along the bank, a
+	# bend just past it: which shores a map has changes with it, the camp anywhere since 12/7)
 	var stick: TouchJoystick = p._move_joystick
-	var edge_at := Vector2.ZERO
+	var slid := 0.0
+	var met := 0
+	var dry := true
 	for t in tries:
 		p.position = t[1]
 		stick.output = -t[2]
 		stick.is_pressed = true
 		await seconds(0.6)
 		var went: Vector2 = p.position - t[1]
-		if went.length() > 4.0 and went.normalized().dot(-t[2]) > 0.95:
-			zone = t[0]
-			spot = t[1]
-			normal = t[2]
-			edge_at = p.position
+		if went.length() <= 4.0 or went.normalized().dot(-t[2]) <= 0.95:
+			continue
+		zone = t[0]
+		normal = t[2]
+		met += 1
+		var edge_at := p.position
+		stick.output = (-normal * 0.85 + normal.orthogonal() * 0.5).normalized()
+		await seconds(0.8)
+		slid = p.position.distance_to(edge_at)
+		dry = dry and not p._too_deep(p.position)
+		if slid > 25.0 or met >= 4:
 			break
-	check(zone != null, "a stretch of shore running aslant to try")
-	if zone == null:
-		stick.output = Vector2.ZERO
-		stick.is_pressed = false
-		return
-	stick.output = (-normal * 0.85 + normal.orthogonal() * 0.5).normalized()
-	await seconds(0.8)
-	var slid := p.position.distance_to(edge_at)
 	stick.output = Vector2.ZERO
 	stick.is_pressed = false
-	check(not p._too_deep(p.position), "kept out of the water")
-	check(slid > 25.0, "pushed mostly into the water where the shore runs aslant: it slides along it (%.0f px)" % slid)
+	check(zone != null, "a stretch of shore running aslant to try")
+	if zone == null:
+		return
+	check(dry, "kept out of the water")
+	check(slid > 25.0, "pushed mostly into the water where the shore runs aslant: it slides along it (%.0f px, %d tried)" % [slid, met])
 	# Inside something solid: set down on open ground near it.
 	var rock: Node2D = null
 	for o in get_tree().get_nodes_in_group("solids"):
@@ -14116,8 +14132,10 @@ func test_countryside_map() -> void:
 	var tex := func(slot: String) -> String:
 		var t: Texture2D = view._ground_mat.get_shader_parameter(slot + "_tex")
 		return t.resource_path if t != null else ""
-	check(tex.call("grass").contains("stubble") and tex.call("forest").contains("grass") and tex.call("stone").contains("furrow")
-		and tex.call("path").contains("dirt"), "the ground: stubble, the meadow, the ploughed earth, the tracks' dirt")
+	# (user request, 12/7: in its season - the open ground green in summer, harvested in autumn)
+	var open_ground := "grass_albedo" if MapGenerator.current_season == "summer" else "stubble"
+	check(tex.call("grass").contains(open_ground) and tex.call("forest").contains("grass") and tex.call("stone").contains("furrow")
+		and tex.call("path").contains("dirt"), "the ground in %s: %s, the meadow, the ploughed earth, the tracks' dirt" % [MapGenerator.current_season, open_ground])
 	var rows := fields.filter(func(f): return (f as FarmField).crop in ["pumpkin", "greens"])
 	check(rows.is_empty() or view.find_children("Crops*", "MultiMeshInstance3D", true, false).size() >= rows.size(), "the crops in their rows")
 	await frames(5)
@@ -14223,10 +14241,11 @@ func test_japan_and_england_maps() -> void:
 			check(props.any(func(q): return (q as StreetProp).kind == "stupa") and props.any(func(q): return (q as StreetProp).model in ["jp_toro_moss", "jp_kasuga"]),
 				"the mossy stone lanterns and the stone towers")
 			var kinds := get_tree().get_nodes_in_group("trees").map(func(t): return str(t.kind))
-			# (user report "風格地圖的樹種不要混用": its trees in its branch's season - the misty torii's autumn red
-			# maples, not spring's cherry blossom beside them)
-			check(MapGenerator.current_season == "autumn" and kinds.has("maple_a") and not kinds.has("cherry_a"),
-				"%s in autumn: its red maples, no cherry blossom" % v.level)
+			# (user report "風格地圖的樹種不要混用": its trees in its season - user request, 12/7: whichever it fell
+			# in this time - never spring's cherry blossom beside autumn's red maples)
+			var in_season := MapTree.kinds_for("japan", MapGenerator.current_season)
+			check(kinds.all(func(k): return k in in_season) and not (kinds.has("cherry_a") and kinds.has("maple_a")),
+				"%s in %s: its trees all of it" % [v.level, MapGenerator.current_season])
 		elif v.theme == "england":
 			check(ruins.any(func(r): return (r as Ruin).model == "eng_chapel"), "the chapel, the village's landmark")
 		elif v.theme == "adobe":
@@ -14713,18 +14732,25 @@ func test_buildings_aged() -> void:
 			check(to is Vector3 and (to as Vector3).x > (to as Vector3).z + 0.15, "the mud brick faded toward sand, not grey (%s)" % str(to))
 	# The walls and fences: the adobe village's mud walls, the English stone walls beside the hedges.
 	for v in [{"level": "7-2", "theme": "adobe", "seed": 4}, {"level": "9-3", "theme": "england", "seed": 7}]:
-		seed(v.seed)
-		await play_level(v.level)
+		# (the English village's with a hedge among its walls - each walled field picks one or the other, and
+		# with the camp anywhere since 12/7 one seed's map may have walls only: the next seed's, then)
 		var view: RunView3D = null
-		for _i in 900:
-			view = RunView3D.active
-			if view != null and view.built:
-				break
-			await frames(1)
-		var drawn := view.find_children("Fences", "MeshInstance3D", true, false) if view != null else []
 		var styles := {}
-		for f in get_tree().get_nodes_in_group("fences"):
-			styles[(f as Fence).style] = true
+		for k in 6:
+			seed(int(v.seed) + k)
+			await play_level(v.level)
+			view = null
+			for _i in 900:
+				view = RunView3D.active
+				if view != null and view.built:
+					break
+				await frames(1)
+			styles = {}
+			for f in get_tree().get_nodes_in_group("fences"):
+				styles[(f as Fence).style] = true
+			if v.theme != "england" or styles.has("hedge"):
+				break
+		var drawn := view.find_children("Fences", "MeshInstance3D", true, false) if view != null else []
 		var walls_mat: ShaderMaterial = null
 		var green: Material = null
 		if drawn.size() == 1:
@@ -14816,17 +14842,25 @@ func test_lamps_lit_within() -> void:
 	# On the maps: the countryside's posts, the Chinese red posts, the city's street lamps.
 	for v in [{"level": "11-1", "seed": 4, "model": "farm_lantern"}, {"level": "8-1", "seed": 4, "model": "cn_red_lantern"},
 			{"level": "12-1", "seed": 4, "model": ""}]:
-		seed(v.seed)
-		await play_level(v.level)
+		# (a map with its lamps to look at: the camp anywhere since 12/7, one seed's map may have no track out
+		# to the edge for its lanterns - the next seed's, then)
 		var view: RunView3D = null
-		for _i in 900:
-			view = RunView3D.active
-			if view != null and view.built:
+		var props: Array = []
+		for k in 6:
+			seed(int(v.seed) + k)
+			await play_level(v.level)
+			view = null
+			for _i in 900:
+				view = RunView3D.active
+				if view != null and view.built:
+					break
+				await frames(1)
+			props = get_tree().get_nodes_in_group("street_props")
+			var mine := props.filter(func(q): return (q as StreetProp).model == v.model) if v.model != "" else props.filter(func(q): return (q as StreetProp).lit)
+			if not mine.is_empty():
 				break
-			await frames(1)
 		var flickers := view.find_children("LampFlicker", "", true, false)
 		var lights := view.find_children("LampLight", "OmniLight3D", true, false)
-		var props := get_tree().get_nodes_in_group("street_props")
 		var lit := props.filter(func(q): return (q as StreetProp).lit)
 		if v.model == "":
 			check(lights.size() >= 1 and flickers.size() == lights.size(), "%s: every lit lamp dims on its own (%d)" % [v.level, flickers.size()])
@@ -14939,16 +14973,19 @@ func test_japanese_walls_with_purpose() -> void:
 		check(fences.all(func(f): return (f as Fence).style in ["tamagaki", "bamboo", "hedge"]) and houses.size() >= 1
 			and fenced.size() * 2 >= houses.size() and along_field.is_empty(),
 			"%s: %d of its %d houses' yards fenced, bamboo or hedge; no fence round a field" % [v.level, fenced.size(), houses.size()])
-		# (c) the rice fields
+		# (c) the rice fields - after the harvest (stubble, its rice on racks) or (user request, 12/7 - the
+		# seasons) with the rice still growing (no racks yet); a scarecrow in either
 		var stubble := fields.filter(func(f): return (f as FarmField).crop == "stubble")
-		var in_field := func(q: StreetProp) -> bool:
-			return stubble.any(func(f): return (f as FarmField).rect.has_point(q.global_position))
+		var paddies := fields.filter(func(f): return (f as FarmField).crop in ["stubble", "rice"])
+		var in_field := func(q: StreetProp, among: Array) -> bool:
+			return among.any(func(f): return (f as FarmField).rect.has_point(q.global_position))
 		var racks := props.filter(func(q): return (q as StreetProp).kind == "hazakake")
 		var crows := props.filter(func(q): return (q as StreetProp).kind == "scarecrow")
-		check(stubble.all(func(f): return (f as FarmField).ridged) and racks.all(func(q): return in_field.call(q))
-			and crows.all(func(q): return in_field.call(q)) and (stubble.is_empty() or (racks.size() >= 1
-			and view.find_children("Ridges", "MeshInstance3D", true, false).size() == 1 and view.find_children("Rack", "MeshInstance3D", true, false).size() == racks.size())),
-			"%s: %d rice fields ridged, %d racks and %d scarecrows standing in them" % [v.level, stubble.size(), racks.size(), crows.size()])
+		check(paddies.all(func(f): return (f as FarmField).ridged) and racks.all(func(q): return in_field.call(q, stubble))
+			and crows.all(func(q): return in_field.call(q, paddies)) and (stubble.is_empty() or racks.size() >= 1)
+			and (paddies.is_empty() or view.find_children("Ridges", "MeshInstance3D", true, false).size() == 1)
+			and view.find_children("Rack", "MeshInstance3D", true, false).size() == racks.size(),
+			"%s: %d rice fields ridged (%d harvested), %d racks and %d scarecrows standing in them" % [v.level, paddies.size(), stubble.size(), racks.size(), crows.size()])
 		if v.audit:
 			# (everything walled in can be walked into: no pocket of ground cut off in the precinct or a yard)
 			var got: Dictionary = preload("res://tests/map_audit.gd").audit(player(), main)
@@ -15135,7 +15172,9 @@ func test_wet_footprints() -> void:
 	var lighter := true
 	for k in range(1, depths.size()):
 		lighter = lighter and float(depths[k]) <= float(depths[k - 1]) + 0.001
-	check(wet.size() >= 6 and lighter and float(depths[0]) > 0.85 and float(depths[-1]) < float(depths[0]) - 0.3,
+	# (the first print's wetness by how many steps it took to leave the water at the shore found - the camp
+	# anywhere since 12/7, a different shore: about 0.8 to 0.9)
+	check(wet.size() >= 6 and lighter and float(depths[0]) > 0.75 and float(depths[-1]) < float(depths[0]) - 0.3,
 		"back out on the ground: wet prints, each lighter than the last (%s)" % str(depths.map(func(v): return snappedf(v, 0.01))))
 	var walked := t.dry_walk
 	var made := t.wet_made
@@ -15581,7 +15620,8 @@ func test_field_maples() -> void:
 		check(ok and cut and low_drawn > 2.3, "%s: bark and cut-out leaves, lowest leaf %.2f m at its smallest" % [k, low_drawn])
 	# (user report "風格地圖的樹種不要混用": in season - the countryside at harvest time and the English
 	# village in autumn the turning ones, the English village in summer the green one)
-	check(MapTree.kinds_for("countryside").has("rmaple_a") and not MapTree.kinds_for("countryside").has("fmaple_a")
+	check(MapTree.kinds_for("countryside", "autumn").has("rmaple_a") and not MapTree.kinds_for("countryside", "autumn").has("fmaple_a")
+		and MapTree.kinds_for("countryside", "summer").has("fmaple_a") and not MapTree.kinds_for("countryside", "summer").has("rmaple_a")
 		and MapTree.kinds_for("england", "summer").has("fmaple_a") and not MapTree.kinds_for("england", "summer").has("rmaple_a")
 		and MapTree.kinds_for("england", "autumn").has("rmaple_b") and not MapTree.kinds_for("england", "autumn").has("fmaple_a"),
 		"the countryside and the English village grow them, each in its season")
@@ -15743,3 +15783,102 @@ func test_city_map() -> void:
 		kinds[(q as StreetProp).kind] = true
 	check(made_models >= 1 and fitted, "the low buildings on whole blocks (%d over three maps), each its footprint, scaled within %s" % [made_models, str(Ruin.MODEL_SCALE)])
 	check(kinds.has("car") and kinds.has("drum") and kinds.has("crate"), "cars, oil drums and crates in the streets %s" % str(kinds.keys()))
+
+
+## User requests (12/7): "天然風景是用氣候區分，但是人類風景是用佈景區分，所以在後面六種人類地圖可以加入秋夏之分，
+## 讓每次載進去變化性高一些" - the human world's six in summer or autumn (the Japanese village's spring too), picked
+## each time a map's made, its trees, its ground and its fields' crops with it; and "營地也不一定要在中間，可以隨機
+## 設置" - the camp (and the start) anywhere but by the map's edges, by the sea on the land.
+func test_human_seasons_and_random_camp() -> void:
+	# Every one of the six has a summer and an autumn of its own trees; the wild maps one look the year round.
+	for theme in ["adobe", "china", "england", "japan", "countryside", "city"]:
+		var seasons := MapTree.seasons_of(theme)
+		check(seasons.has("summer") and seasons.has("autumn") and MapTree.kinds_for(theme, "summer") != MapTree.kinds_for(theme, "autumn")
+			or theme in ["china", "adobe"] and MapTree.open_for(theme, "summer") != MapTree.open_for(theme, "autumn"),
+			"%s: summer and autumn, its trees not the same (%s)" % [theme, str(seasons)])
+	for theme in ["forest_pine", "autumn", "snow_pine", "desert", "coast", "coast_cliff"]:
+		check(MapTree.seasons_of(theme).is_empty(), "%s: one look the year round" % theme)
+	check(not Campaign.LEVELS.any(func(l): return (l.rules as Dictionary).has("season")), "no branch fixed to a season")
+	# The same branch entered over and over: its season not always the same, its trees, ground and crops of it.
+	Campaign.dev_all_open = true
+	var seen := {}
+	var camps := []
+	for k in 6:
+		seed(70 + k)
+		await play_level("9-3")
+		await frames(2)
+		var season := MapGenerator.current_season
+		seen[season] = true
+		var gen: MapGenerator = main.get_node("MapGenerator")
+		var kinds := get_tree().get_nodes_in_group("trees").map(func(t): return str(t.kind))
+		check(kinds.all(func(t): return t in MapTree.kinds_for("england", season)), "9-3 #%d in %s: its trees of it" % [k, season])
+		var crops := get_tree().get_nodes_in_group("farm_fields").map(func(f): return str(f.crop))
+		var allowed: Dictionary = MapGenerator.SEASONS.england[season].farm.crops
+		check(crops.all(func(c): return allowed.has(c)) and (gen.theme.farm.extras as Array).has("eng_tower"),
+			"9-3 #%d: its fields' crops of %s %s, the branch's own tower kept" % [k, season, str(crops)])
+		check(MapGenerator.floor3d_now().grass == ("grass" if season == "summer" else "stubble"), "9-3 #%d: its ground of %s" % [k, season])
+		# The camp: somewhere new, the start and the fire there, off the edges, on dry land.
+		var at := MapGenerator.SPAWN_POS
+		camps.append(at)
+		var st: Node2D = main.get_node("FuelStation")
+		check(st.global_position == at and player().global_position.distance_to(at) < 60.0, "9-3 #%d: the camp and the start at %s" % [k, str(at)])
+		check(at.x >= MapGenerator.CAMP_EDGE - 1.0 and at.y >= MapGenerator.CAMP_EDGE - 1.0 and at.x <= Player.WORLD_WIDTH - MapGenerator.CAMP_EDGE + 1.0
+			and at.y <= Player.WORLD_HEIGHT - MapGenerator.CAMP_EDGE + 1.0 and not gen._in_any_water(at), "9-3 #%d: the camp off the edges, not in the water" % k)
+		check(main.get_node("Altar").global_position.distance_to(at) > 300.0 and main.get_node("EscapePoint").global_position.distance_to(at) > 300.0,
+			"9-3 #%d: the altar and the stones away from the camp" % k)
+	check(seen.has("summer") and seen.has("autumn"), "9-3 entered six times: summer and autumn both (%s)" % str(seen.keys()))
+	var middle := Vector2(roundf(Player.WORLD_WIDTH * 0.5), roundf(Player.WORLD_HEIGHT * 0.5185))
+	var spread := 0.0
+	for c: Vector2 in camps:
+		spread = maxf(spread, c.distance_to(camps[0]))
+	check(spread > 600.0 and camps.filter(func(c): return c == middle).size() < camps.size(), "the camp not in the same place each time (spread %d px)" % int(spread))
+	# (found by the long verification, 12/7: a small map's river with no bridge over it where it ran slantwise,
+	# its far bank cut off - a river map always bridged, its far bank's places got to)
+	for k in 6:
+		seed(18 + k)
+		await play_level("10-1")
+		await frames(4)
+		var gen3: MapGenerator = main.get_node("MapGenerator")
+		var bridges := get_tree().get_nodes_in_group("walkways").filter(func(w): return w is Dock and not (w as Dock).bridge_ends.is_empty())
+		var cut: Array = (preload("res://tests/map_audit.gd").audit(player(), main).unreached as Array) if not gen3.river_zones.is_empty() else []
+		check(gen3.river_zones.is_empty() or (not bridges.is_empty() and cut.is_empty()),
+			"10-1 #%d: its river bridged (%d), nothing past it cut off %s" % [k, bridges.size(), str(cut)])
+	# A summer paddy: rice growing - ridged, a scarecrow maybe, no racks; drawn in 3D, green.
+	seed(81)
+	camp().begin_level("10-2")
+	camp().rules["season"] = "summer"
+	gs.last_return = ""
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await frames(3)
+	main = get_tree().current_scene
+	gs.start_run()
+	for _i in 900:
+		if RunView3D.active != null and RunView3D.active.built:
+			break
+		await frames(1)
+	var rice := get_tree().get_nodes_in_group("farm_fields").filter(func(f): return f.crop == "rice")
+	var racks := get_tree().get_nodes_in_group("street_props").filter(func(q): return (q as StreetProp).kind == "hazakake")
+	check(not rice.is_empty() and rice.all(func(f): return f.ridged) and racks.is_empty(), "10-2 in summer: rice growing in ridged paddies (%d), no racks" % rice.size())
+	var grown := RunView3D.active.find_children("Crops*", "MultiMeshInstance3D", true, false)
+	check(not grown.is_empty() and (grown[0] as MultiMeshInstance3D).multimesh.instance_count > 50, "the rice drawn in its rows (%d fields of it)" % grown.size())
+	var green: Color = FarmBuild.TUFT_COLOUR.rice.summer
+	check(green.g > green.r and Color(FarmBuild.TUFT_COLOUR.rice.autumn).r > Color(FarmBuild.TUFT_COLOUR.rice.autumn).b, "green in summer, gold in autumn")
+	# By the sea: the camp on the land - back from the sea's side past its reach.
+	for k in 4:
+		seed(90 + k)
+		await play_level("5-2")
+		await frames(2)
+		var gen2: MapGenerator = main.get_node("MapGenerator")
+		var at2 := MapGenerator.SPAWN_POS
+		var side := MapGenerator.sea_side
+		var across := Player.WORLD_HEIGHT if side.y != 0.0 else Player.WORLD_WIDTH
+		var from_sea := (across - (at2.y if side.y != 0.0 else at2.x)) if side.y > 0.0 or side.x > 0.0 else (at2.y if side.y != 0.0 else at2.x)
+		check(side != Vector2.ZERO and from_sea >= MapGenerator.SEA_REACH.y * across and not gen2._in_any_water(at2),
+			"5-2 #%d: the camp on the land, %d px from the sea's edge of the map (%s)" % [k, int(from_sea), str(side)])
+	# A tool's picture of a map: the middle, as before.
+	MapGenerator.random_camp = false
+	seed(5)
+	await play_level("2-2")
+	check(MapGenerator.SPAWN_POS == Vector2(roundf(Player.WORLD_WIDTH * 0.5), roundf(Player.WORLD_HEIGHT * 0.5185)), "random_camp off: the middle")
+	MapGenerator.random_camp = true
+	camp().clear()

@@ -41,7 +41,8 @@ const CANOPY := {"pine_b": 3.44, "pine_c": 3.26,
 ## User request (the autumn map - bare, dead trees, few with their last leaves): its own trees
 ## (tools/make_autumn_trees.py; the camp's two dead ones and, user request, three more made from
 ## them - tools/make_dead_variants.py, two with the autumn trees' leaves), the bare ones likelier.
-## A map style not here has the pines.
+## A map style not here has the pines; one in SEASON_KINDS grows those instead (the human world's six since
+## 12/7 - what they grew before is kept here).
 const THEME_KINDS := {
 	"autumn": ["autumn_a", "autumn_b", "autumn_b", "autumn_c", "autumn_d", "dead_a", "dead_b", "dead_c", "dead_c",
 		"dead_d", "dead_e"],
@@ -89,6 +90,28 @@ const SEASON_KINDS := {
 	"england": {
 		"summer": ["fmaple_a", "fmaple_a", "birch_a", "pine_b", "pine_c"],
 		"autumn": ["autumn_a", "autumn_b", "autumn_c", "autumn_d", "rmaple_a", "rmaple_b", "birch_a", "pine_b"]},
+	# User request (12/7: "天然風景是用氣候區分，但是人類風景是用佈景區分，所以在後面六種人類地圖可以加入秋夏之分，
+	# 讓每次載進去變化性高一些"): every one of the human world's six in summer or in autumn, at random each time
+	# its map is made. The countryside in summer leaf (the field maples green, birch, pines) or at harvest
+	# time (its turning trees, the field maples red and gold); the Chinese town's willows by the water
+	# either way (its trees away from it, SEASON_OPEN, green maples or red); the adobe village's palms by
+	# the water either way (SEASON_OPEN); the emptied city overgrown in summer - green trees breaking
+	# through among the dead - or bare and dying in autumn as it was. (Mine for now, to change.)
+	"countryside": {
+		"summer": ["fmaple_a", "fmaple_a", "fmaple_a", "birch_a", "pine_b", "pine_c", "pine_b"],
+		"autumn": ["autumn_a", "autumn_b", "autumn_c", "autumn_d", "pine_b", "pine_c", "pine_b", "rmaple_a", "rmaple_b"]},
+	"china": {"summer": ["willow_a", "willow_b"], "autumn": ["willow_a", "willow_b"]},
+	"adobe": {"summer": ["palm_a", "palm_b", "palm_c", "palm_d"], "autumn": ["palm_a", "palm_b", "palm_c", "palm_d"]},
+	"city": {
+		"summer": ["fmaple_a", "birch_a", "dead_c", "fmaple_a", "dead_e", "pine_c"],
+		"autumn": ["dead_c", "dead_d", "dead_e", "dead_c", "autumn_a", "pine_c"]},
+}
+## (user request, 12/7) A style's trees away from its water by season (OPEN_KINDS the year round else): the
+## Chinese town's green maples and pines in summer, its red maples in autumn; the adobe village's palms out in
+## the fields in summer, the dry season's dead trees among them in autumn.
+const SEASON_OPEN := {
+	"china": {"summer": ["gmaple_a", "pine_b", "gmaple_a", "pine_c"], "autumn": ["maple_a", "pine_b", "maple_a", "pine_c"]},
+	"adobe": {"summer": ["palm_b", "palm_c", "palm_a", "palm_b"], "autumn": ["dead_c", "palm_b", "dead_a", "palm_c"]},
 }
 ## A style whose THEME_KINDS grow by the water ("oasis_trees"): its trees out away from it, and along
 ## the map's edge (RunView3D) - the desert's dead trees, the Chinese village's green maples and pines.
@@ -146,8 +169,12 @@ static func seasons_of(theme: String) -> Array:
 	return (SEASON_KINDS[theme] as Dictionary).keys() if SEASON_KINDS.has(theme) else []
 
 
-## A style's trees away from the water, if its own grow by it (the desert's dead ones by default).
-static func open_for(theme: String) -> Array:
+## A style's trees away from the water, if its own grow by it (the desert's dead ones by default) - in its
+## season if they tell one (SEASON_OPEN; `season` "" - the map's own).
+static func open_for(theme: String, season := "") -> Array:
+	if SEASON_OPEN.has(theme):
+		var by: Dictionary = SEASON_OPEN[theme]
+		return by.get(season if season != "" else MapGenerator.current_season, by.values()[0])
 	return OPEN_KINDS.get(theme, DESERT_OPEN)
 
 

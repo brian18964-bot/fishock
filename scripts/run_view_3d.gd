@@ -2011,8 +2011,9 @@ func _ground() -> void:
 	mat.shader = sh
 	# (the theme's two floors: its forest floor under the trees, grass in
 	# the open)
-	# (a style may have its own two - the autumn wood's dry grass and leaf litter: "floor3d")
-	var own: Dictionary = MapGenerator.THEMES[MapGenerator.current_theme].get("floor3d", {})
+	# (a style may have its own two - the autumn wood's dry grass and leaf litter: "floor3d"; user request,
+	# 12/7 - the human world's in its season: MapGenerator.floor3d_now)
+	var own: Dictionary = MapGenerator.floor3d_now()
 	for pair in [["grass", "grass"], ["forest", "forest_floor"], ["path", "dirt"], ["stone", "lp_stone"], ["mud", "mud"]]:
 		var file: String = own.get(pair[0], pair[1])
 		mat.set_shader_parameter(pair[0] + "_tex", load("res://assets/sprites/ground/%s_albedo.png" % file))

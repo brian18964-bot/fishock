@@ -38,7 +38,8 @@ const ZONE_MIN_GAP := 90.0
 ## Design doc request: rare zones are placed without regard to the altar -
 ## no distance-from-altar logic here, just kept clear of the shared spawn
 ## point so the player never spawns inside solid water-zone collision.
-## The middle of the map: the full map's, or a smaller one's (Campaign).
+## The camp and the start: the middle of the map (the full map's, or a smaller one's - Campaign) until the
+## map is made, then wherever it puts the camp (_pick_camp - user request, 12/7).
 static var SPAWN_POS := Vector2(1200.0, 700.0)
 const SPAWN_CLEAR_RADIUS := 220.0
 
@@ -113,9 +114,40 @@ const BUSH_SCENE := preload("res://scenes/bush.tscn")
 const THEME := "forest_pine"
 ## The style this run's map has (set as the map is made; RunView3D dresses it by it).
 static var current_theme := "forest_pine"
-## The season the map's trees are in (MapTree.SEASON_KINDS - the level's own, a free night's at
-## random; "" for a style whose trees look one way the year round).
+## The season the map is in (MapTree.SEASON_KINDS - picked at random each time a map is made; "" for a
+## style whose trees look one way the year round).
 static var current_season := ""
+## User request (12/7: "天然風景是用氣候區分，但是人類風景是用佈景區分，所以在後面六種人類地圖可以加入秋夏之分，
+## 讓每次載進去變化性高一些"): what a season changes over its style (its trees: MapTree.SEASON_KINDS) - its
+## open ground and the ground under its trees (RunView3D's "floor3d": floor3d_now), its fields' crops
+## (farm.crops - the vegetable plots still only the countryside's and the Chinese town's: user report
+## "菜園只應該出現在鄉村或是中式地圖"). Summer: green grass, green rice and grain growing (FarmField's "rice",
+## "grain"), meadows; autumn: the stubble with its bales and the rice racks, ripe gold rice and grain,
+## pumpkins, the grass dry and gold, the adobe village's oasis ground cracked in the dry season. A season not here, or a style's season with nothing, changes
+## nothing (the style's own, as it was - its autumn, mostly). A level's own changes ("mods") still come
+## over these. All of it mine for now, to change.
+const SEASONS := {
+	"countryside": {
+		"summer": {"floor3d": {"grass": "grass"},
+			"farm": {"crops": {"grain": 1.2, "greens": 0.9, "pasture": 0.5, "plough": 0.3}}},
+		"autumn": {"farm": {"crops": {"plough": 1.0, "stubble": 1.2, "pumpkin": 0.7, "greens": 0.5, "grain": 0.4}}}},
+	"england": {
+		"summer": {"floor3d": {"grass": "grass"}, "farm": {"crops": {"pasture": 1.4, "grain": 1.0, "plough": 0.3}}},
+		"autumn": {"farm": {"crops": {"pasture": 1.4, "plough": 0.8, "stubble": 0.8, "grain": 0.3}}}},
+	"japan": {
+		"spring": {"farm": {"crops": {"plough": 1.0, "rice": 0.8}}},
+		"summer": {"farm": {"crops": {"rice": 1.4, "plough": 0.3}}},
+		"autumn": {"floor3d": {"forest": "grass_autumn"}, "farm": {"crops": {"stubble": 1.0, "rice": 0.6, "plough": 0.4}}}},
+	"china": {
+		"summer": {"farm": {"crops": {"greens": 1.0, "grain": 0.6, "plough": 0.3}}},
+		"autumn": {"floor3d": {"grass": "grass_autumn"},
+			"farm": {"crops": {"greens": 0.6, "plough": 0.7, "stubble": 0.6, "grain": 0.3}}}},
+	"adobe": {
+		"summer": {"farm": {"crops": {"grain": 1.0, "plough": 0.6}}},
+		"autumn": {"floor3d": {"forest": "cracked_mud"}, "farm": {"crops": {"stubble": 1.0, "plough": 0.8, "grain": 0.3}}}},
+	"city": {
+		"autumn": {"floor3d": {"forest": "grass_autumn"}}},
+}
 ## The Chinese village's bamboo grove (a level may ask for more, thicker ones - its "yard" "groves").
 const CHINA_BAMBOO := {"kind": "bamboo", "models": ["cn_bamboo"], "count": 2, "rows": Vector2i(2, 3), "cols": Vector2i(3, 5),
 	"gap": 120.0, "jitter": 30.0, "fill": 0.5, "size": Vector2(40, 0)}
@@ -592,23 +624,32 @@ func _ready() -> void:
 	if not current_season in seasons:
 		current_season = str(seasons[randi() % seasons.size()]) if not seasons.is_empty() else ""
 	theme = THEMES[theme_name].duplicate(true)
+	# (user request, 12/7: the season's own over the style's - its ground, its fields' crops)
+	var over: Dictionary = (SEASONS.get(theme_name, {}) as Dictionary).get(current_season, {})
+	for key: String in over:
+		if over[key] is Dictionary and theme.get(key) is Dictionary:
+			(theme[key] as Dictionary).merge((over[key] as Dictionary).duplicate(true), true)
+		else:
+			theme[key] = over[key]
 	# (user request - the maps' branches: a level's own changes to its map - its trees, animals,
 	# shore life and the like - over the style's)
 	var mods: Dictionary = Campaign.rules.get("mods", {})
+	var styled: Dictionary = theme.duplicate(true)
 	theme.merge(mods.duplicate(true), true)
 	# (the countryside's farms and yards: a level changes only what it names of them - its fences, its
-	# crops, its orchards - the rest the style's)
+	# crops, its orchards - the rest the style's, in its season)
 	for key: String in ["farm", "yard"]:
-		if mods.has(key) and (THEMES[theme_name] as Dictionary).has(key):
-			var whole: Dictionary = (THEMES[theme_name][key] as Dictionary).duplicate(true)
+		if mods.has(key) and styled.has(key):
+			var whole: Dictionary = (styled[key] as Dictionary).duplicate(true)
 			whole.merge((mods[key] as Dictionary).duplicate(true), true)
 			theme[key] = whole
 	_fit_theme()
-	# User request (the campaign): maps of three sizes - the floor, the
-	# camp and the player's start go where this one's middle is.
+	# User request (the campaign): maps of three sizes - the floor fitted to this one; the camp and the
+	# player's start where _pick_camp puts them (user request, 12/7 - no longer always the middle).
 	var ground: CanvasItem = get_parent().get_node_or_null("GroundBackground")
 	if ground is Control:
 		ground.size = Vector2(Player.WORLD_WIDTH, Player.WORLD_HEIGHT)
+	SPAWN_POS = _pick_camp()
 	for start in ["Player", "FuelStation"]:
 		var node: Node2D = get_parent().get_node_or_null(start)
 		if node != null:
@@ -683,6 +724,49 @@ func _fit_theme() -> void:
 	theme["animals"] = animals
 
 
+## The 3D ground's textures for this map (RunView3D): its style's "floor3d", and its season's over them
+## (SEASONS - user request, 12/7).
+static func floor3d_now() -> Dictionary:
+	var own: Dictionary = (THEMES.get(current_theme, {}) as Dictionary).get("floor3d", {}).duplicate()
+	var over: Dictionary = (SEASONS.get(current_theme, {}) as Dictionary).get(current_season, {})
+	own.merge(over.get("floor3d", {}), true)
+	return own
+
+
+## User request (12/7: "營地也不一定要在中間，可以隨機設置"): the camp - and the start with it - anywhere on the
+## map but near its edges (CAMP_EDGE), anew each time the map is made, and everything else laid out round it
+## as it always was round the middle (the waters, the altar and the stones far off, the river past it either
+## way across). By the sea, on the land: the sea's side picked first (_sea_pick) and the camp kept back from
+## it - the sea's reach at the most, and half the room it keeps from the camp ("sea_clear"). With
+## random_camp off (a tool's picture of a map), the middle as before.
+const CAMP_EDGE := 420.0
+static var random_camp := true
+var _sea_pick := Vector2.ZERO
+
+
+func _pick_camp() -> Vector2:
+	var w := Player.WORLD_WIDTH
+	var h := Player.WORLD_HEIGHT
+	_sea_pick = [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT].pick_random() if theme.get("sea", false) else Vector2.ZERO
+	if not random_camp:
+		return Vector2(roundf(w * 0.5), roundf(h * 0.5185))
+	var lo := Vector2(minf(CAMP_EDGE, w * 0.5), minf(CAMP_EDGE, h * 0.5))
+	var hi := Vector2(w, h) - lo
+	if _sea_pick != Vector2.ZERO:
+		var share: Vector2 = theme.get("sea_reach", SEA_REACH)
+		var back := share.y * (h if _sea_pick.y != 0.0 else w) + float(theme.get("sea_clear", SPAWN_CLEAR_RADIUS)) * 0.5
+		match _sea_pick:
+			Vector2.DOWN: hi.y = minf(hi.y, h - back)
+			Vector2.UP: lo.y = maxf(lo.y, back)
+			Vector2.LEFT: lo.x = maxf(lo.x, back)
+			_: hi.x = minf(hi.x, w - back)
+	for i in 2:
+		if hi[i] < lo[i]:
+			lo[i] = (lo[i] + hi[i]) * 0.5
+			hi[i] = lo[i]
+	return Vector2(randf_range(lo.x, hi.x), randf_range(lo.y, hi.y)).round()
+
+
 ## User request: the ground itself follows the style - "floor" is
 ## [texture A, texture B, share of B] from assets/sprites/ground (made by
 ## tools/make_ground.py), blended by shaders/ground.gdshader.
@@ -749,7 +833,8 @@ static func _pond_scale() -> float:
 func _generate_sea() -> void:
 	var w := Player.WORLD_WIDTH
 	var h := Player.WORLD_HEIGHT
-	sea_side = [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT].pick_random()
+	# (the side picked with the camp - _pick_camp - so the camp's on the land)
+	sea_side = _sea_pick if _sea_pick != Vector2.ZERO else [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT].pick_random()
 	var across := sea_side.y != 0.0  # the coast runs across the map
 	var length := w if across else h
 	# How far in from the edge the water comes (the cliff's sea narrower: "sea_reach"), and how far it
@@ -1133,6 +1218,8 @@ func _lay_bridge(from: Vector2, to: Vector2, style: String) -> void:
 ## city's concrete), else the map's.
 const RIVER_BRIDGES := Vector2(1.0, 3.0)
 const RIVER_BRIDGE_END := 280.0
+## (how near the map's edge a river's bridge may be when none fits further in - _place_river_bridges)
+const RIVER_BRIDGE_LAST := 140.0
 const RIVER_BRIDGE_MID := 0.15
 
 
@@ -1144,9 +1231,16 @@ func _place_river_bridges() -> void:
 	var count := 1 if share < RIVER_BRIDGES.x else (2 if share < RIVER_BRIDGES.y else 3)
 	var d := Vector2.DOWN if river_axis == Vector2.RIGHT else Vector2.RIGHT
 	var along := Player.WORLD_WIDTH if river_axis == Vector2.RIGHT else Player.WORLD_HEIGHT
-	for part in count:
-		var t0 := lerpf(RIVER_BRIDGE_END, along - RIVER_BRIDGE_END, float(part) / count)
-		var t1 := lerpf(RIVER_BRIDGE_END, along - RIVER_BRIDGE_END, float(part + 1) / count)
+	var laid := 0
+	# (found verification, 12/7 - the camp anywhere: a small map's one bridge looked for only in the middle of
+	# the river, and where the river runs slantwise there every deck square across it has a side over the
+	# bank - no bridge at all, the far bank cut off. The whole length then, out to RIVER_BRIDGE_LAST from
+	# the edges, if none was laid.)
+	for part in count + 1:
+		if part == count and laid > 0:
+			break
+		var t0 := lerpf(RIVER_BRIDGE_END, along - RIVER_BRIDGE_END, float(part) / count) if part < count else RIVER_BRIDGE_LAST
+		var t1 := lerpf(RIVER_BRIDGE_END, along - RIVER_BRIDGE_END, float(part + 1) / count) if part < count else along - RIVER_BRIDGE_LAST
 		var best := []
 		var least := INF
 		for c in river_line:
@@ -1173,6 +1267,7 @@ func _place_river_bridges() -> void:
 				best = [from, to]
 		if not best.is_empty():
 			_lay_bridge(best[0], best[1], style)
+			laid += 1
 
 
 ## How long a pond is at its longest (px): across its lobes' box.
@@ -2173,21 +2268,24 @@ func _farm_field(spec: Dictionary, at_least := 1) -> void:
 	# as many as random tries found before there were rivers; looked for to the last one, the biggest
 	# maps were packed with small fields). Once a scan finds no room, there's none for the fields after
 	# it either - _no_room - and they're not looked for again.)
+	# (user request, 12/7 - the camp anywhere: with it off the middle, a crowded small map's room may lie in
+	# smaller pieces - so the scan's last pass a field FIELD_SMALLEST of the least, before none)
 	var scanned := false
 	if not _no_room and _fields.size() < at_least:
 		scanned = true
-		var scan := []
-		var least := minf(lo.x, lo.y)
-		var y := PROP_MARGIN
-		while y <= Player.WORLD_HEIGHT - PROP_MARGIN - least:
-			var x := PROP_MARGIN
-			while x <= Player.WORLD_WIDTH - PROP_MARGIN - least:
-				scan.append(Rect2(Vector2(x, y), lo))
-				scan.append(Rect2(Vector2(x, y), Vector2(lo.y, lo.x)))
-				x += FIELD_SCAN
-			y += FIELD_SCAN
-		scan.shuffle()
-		tries.append_array(scan)
+		for size: Vector2 in [lo, lo * FIELD_SMALLEST]:
+			var scan := []
+			var least := minf(size.x, size.y)
+			var y := PROP_MARGIN
+			while y <= Player.WORLD_HEIGHT - PROP_MARGIN - least:
+				var x := PROP_MARGIN
+				while x <= Player.WORLD_WIDTH - PROP_MARGIN - least:
+					scan.append(Rect2(Vector2(x, y), size))
+					scan.append(Rect2(Vector2(x, y), Vector2(size.y, size.x)))
+					x += FIELD_SCAN
+				y += FIELD_SCAN
+			scan.shuffle()
+			tries.append_array(scan)
 	for rect: Rect2 in tries:
 		if rect.end.x > Player.WORLD_WIDTH - PROP_MARGIN or rect.end.y > Player.WORLD_HEIGHT - PROP_MARGIN:
 			continue
@@ -2206,13 +2304,16 @@ func _farm_field(spec: Dictionary, at_least := 1) -> void:
 		# User request (the walls with a purpose - (c) the rice fields): a field after the rice harvest
 		# bounded by its ridges (FarmField.ridged - FarmBuild.ridges), its rice hung to dry on racks along
 		# it and now and then a scarecrow standing in it
-		if field.crop == "stubble" and spec.has("paddy"):
+		# (user request, 12/7 - the seasons: a field with its rice still growing - green in summer, gold in
+		# autumn - ridged as well, its scarecrow standing in it, no racks yet: nothing's cut to hang)
+		if (field.crop == "stubble" or field.crop == "rice") and spec.has("paddy"):
 			field.ridged = true
 			var paddy: Dictionary = spec.paddy
 			var long := 0.0 if rect.size.x >= rect.size.y else PI * 0.5
 			var racks: Vector2i = paddy.racks
-			for _r in randi_range(racks.x, racks.y):
-				_field_thing("hazakake", rect, long)
+			if field.crop == "stubble":
+				for _r in randi_range(racks.x, racks.y):
+					_field_thing("hazakake", rect, long)
 			if randf() < float(paddy.scarecrow):
 				_field_thing("scarecrow", rect, randf() * TAU)
 		if field.crop == "stubble":
@@ -2264,20 +2365,34 @@ func _field_clear(rect: Rect2, gap: float) -> bool:
 ## in the opening, a pair of stone lanterns either side of the way in, the basin by the entrance and the
 ## votive plaques' stand beside the shrine. None if no room.
 func _shrine_precinct(spec: Dictionary) -> void:
-	# (a smaller one where its full size finds no room)
+	# (a smaller one where its full size finds no room; user request, 12/7 - the camp anywhere: at the
+	# smallest, every FIELD_SCAN px over the map before none, as the fields are)
 	for k: float in PRECINCT_SIZES:
 		if _precinct_at(spec, (spec.precinct.size as Vector2) * k):
 			return
+	_precinct_at(spec, (spec.precinct.size as Vector2) * float(PRECINCT_SIZES.back()), true)
 
 
-func _precinct_at(spec: Dictionary, size: Vector2) -> bool:
+func _precinct_at(spec: Dictionary, size: Vector2, scan := false) -> bool:
 	var p: Dictionary = spec.precinct
 	var gap := float(spec.water_gap)
 	var inset := size * 0.5 + Vector2.ONE * (PROP_MARGIN + 30.0)
 	if inset.x * 2.0 >= Player.WORLD_WIDTH or inset.y * 2.0 >= Player.WORLD_HEIGHT:
 		return false
-	for _try in PRECINCT_TRIES:
-		var c := Vector2(randf_range(inset.x, Player.WORLD_WIDTH - inset.x), randf_range(inset.y, Player.WORLD_HEIGHT - inset.y))
+	var spots := []
+	if scan:
+		var y := inset.y
+		while y <= Player.WORLD_HEIGHT - inset.y:
+			var x := inset.x
+			while x <= Player.WORLD_WIDTH - inset.x:
+				spots.append(Vector2(x, y))
+				x += FIELD_SCAN
+			y += FIELD_SCAN
+		spots.shuffle()
+	else:
+		for _try in PRECINCT_TRIES:
+			spots.append(Vector2(randf_range(inset.x, Player.WORLD_WIDTH - inset.x), randf_range(inset.y, Player.WORLD_HEIGHT - inset.y)))
+	for c: Vector2 in spots:
 		var to := SPAWN_POS - c
 		var front := Vector2(signf(to.x), 0.0) if absf(to.x) > absf(to.y) else Vector2(0.0, signf(to.y))
 		var side := Vector2(-front.y, front.x)
@@ -2669,6 +2784,9 @@ const FIELD_TRIES := 60
 const FIELD_SCAN := 60.0
 ## (how many of a map's fields are looked for over the whole map when random tries miss - _farm_field)
 const FIELD_LEAST := 0.5
+## (user request, 12/7) The smallest a field may be when nothing bigger fits (the scan's last pass), of the
+## style's least ("field_min"). Mine for now.
+const FIELD_SMALLEST := 0.75
 ## (where a farm might stand: so many tried, its yard's middle this far in from the map's edges, px)
 const STEAD_TRIES := 120
 const STEAD_INSET := 300.0

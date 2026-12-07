@@ -72,7 +72,7 @@ const CHAPTERS := [
 	{"id": 8, "name": "中式古鎮", "stars": 0, "blurb": "灰瓦石屋、紅柱涼亭和古殿的小鎮。柳樹垂在水邊，池塘和大河裡游著中國的魚。"},
 	{"id": 9, "name": "英式村莊", "stars": 0, "blurb": "木構屋、石牆和小教堂的村莊。牧場邊的池塘和河灣裡，游著英國的魚。"},
 	{"id": 10, "name": "日式山村", "stars": 0, "blurb": "竹林、鳥居和石燈籠之間的山村。神社的池子和山溪裡，游著日本的魚。"},
-	{"id": 11, "name": "鄉村", "stars": 0, "blurb": "安靜的農村，正是秋收。收割過的田、穀倉和果園之間，灌溉水塘裡游著田間的魚。"},
+	{"id": 11, "name": "鄉村", "stars": 0, "blurb": "安靜的農村。夏天田裡一片綠，秋天忙著收割；穀倉和果園之間，灌溉水塘裡游著田間的魚。"},
 	{"id": 12, "name": "荒廢都市", "stars": 0, "blurb": "人類的城市空了。龜裂的街道、空蕩的大樓，積水裡游著人類留下的魚。"},
 ]
 ## The levels: each map's branches, in order (user request - one level a branch; a map's
@@ -251,7 +251,7 @@ const LEVELS := [
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到花䱻"}, {"stat": "time_left", "text": "還剩 60 秒以上就達標離開", "min": 60}],
 		"reward": {"gold": 300}},
 	{"id": "8-2", "chapter": 8, "name": "涼亭水榭", "teach": "白牆圍起的菜園，找門進出",
-		"intro": "池塘邊一座接一座的涼亭，菜園都圍著白牆，只開著小小的門。初夏的鰣魚游進了池子。",
+		"intro": "池塘邊一座接一座的涼亭，菜園都圍著白牆，只開著小小的門。鰣魚游進了池子。",
 		"rules": {"night_fails": true, "theme": "china", "map": "M", "ponds": [3, 0], "day": 300.0, "quota": 24.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": "mild", "critters": 6, "escalate": false,
 			"mods": {"farm": {"fenced": 0.95, "fields": 5}}, "fish": ["reeves_shad"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鰣魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
@@ -276,34 +276,34 @@ const LEVELS := [
 				"barns": ["cn_shop_1", "cn_shop_2", "cn_shop_3", "cn_shop_4", "cn_house"]}}, "fish": [], "fish_epic": ["chinese_sturgeon"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到中華鱘"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 580, "items": {"lure_rainbow": 2}}},
-	# (the English village's branches: the chapel pond and the walled pasture in summer, the rest in
-	# autumn - MapTree.SEASON_KINDS; mine for now, to change)
+	# (the English village's branches: their trees in a season - MapTree.SEASON_KINDS; user request, 12/7: no
+	# longer one for each branch, summer or autumn at random each time a map is made - MapGenerator.SEASONS)
 	{"id": "9-1", "chapter": 9, "name": "教堂池塘", "teach": "第一次到英式村莊：石牆、樹籬和教堂",
 		"intro": "小教堂的尖塔下有一座池塘。石牆圍起來的牧場一路延伸到林邊。",
-		"rules": {"season": "summer", "night_fails": true, "theme": "england", "map": "S", "ponds": [2, 0], "day": 270.0, "quota": 15.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 8, "escalate": false, "evil": false, "fish": ["gudgeon"], "fish_epic": []},
+		"rules": {"night_fails": true, "theme": "england", "map": "S", "ponds": [2, 0], "day": 270.0, "quota": 15.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 8, "escalate": false, "evil": false, "fish": ["gudgeon"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鮈魚"}, {"stat": "time_left", "text": "還剩 60 秒以上就達標離開", "min": 60}],
 		"reward": {"gold": 280}},
 	{"id": "9-2", "chapter": 9, "name": "石牆牧場", "teach": "石牆圍起的牧場，找缺口進出",
 		"intro": "一塊塊牧場都圍著乾砌石牆和樹籬，只留著小小的缺口。牧場邊的池塘有圓鰭雅羅魚。",
-		"rules": {"season": "summer", "night_fails": true, "theme": "england", "map": "M", "ponds": [3, 0], "day": 300.0, "quota": 23.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": "mild", "critters": 6, "escalate": false,
+		"rules": {"night_fails": true, "theme": "england", "map": "M", "ponds": [3, 0], "day": 300.0, "quota": 23.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": "mild", "critters": 6, "escalate": false,
 			"mods": {"farm": {"fenced": 0.95, "fields": 6}}, "fish": ["chub"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到圓鰭雅羅魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 320}},
 	{"id": "9-3", "chapter": 9, "name": "霧中古塔", "teach": "起霧的河灣與水鬼",
 		"intro": "古塔孤零零地站在霧裡。河灣的深處，有東西在水底游動。",
-		"rules": {"season": "autumn", "theme": "england", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+		"rules": {"theme": "england", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
 			"mods": {"farm": {"extras": ["eng_tower"], "extra": Vector2i(1, 1)}}, "fish": ["barbel", "zander"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到歐洲鲃或白梭吻鱸"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 360}},
 	{"id": "9-4", "chapter": 9, "name": "荒原狼嚎", "teach": "狼群越過荒原",
 		"intro": "村莊外的荒原，石牆越來越少。天黑以後，狼群從荒原那頭過來。",
-		"rules": {"season": "autumn", "theme": "england", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
+		"rules": {"theme": "england", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.5, "deer": 0.8, "fox": 1.0}, "farm": {"fenced": 0.5}}, "fish": [], "fish_epic": ["sea_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到海鱒"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 400}},
 	{"id": "9-5", "chapter": 9, "name": "河谷暴風雨", "teach": "英式村莊的終點",
 		"intro": "暴風雨的晚上，河谷裡的湖水翻騰。深湖的巨型褐鱒浮上來覓食。",
-		"rules": {"season": "autumn", "theme": "england", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["ferox_trout"]},
+		"rules": {"theme": "england", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["ferox_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到巨型褐鱒"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 560, "items": {"lure_rainbow": 2}}},
 	# User request (the human world's other villages, made as ordinary places - the two whose models the
@@ -311,36 +311,37 @@ const LEVELS := [
 	# fog, the forest the wolves roam, the typhoon night - and the English village's - the chapel pond,
 	# the walled pastures, the old tower in the fog, the moor the wolves cross, the storm in the valley -
 	# each with its own fish. All of the numbers mine for now, the user's to change.
-	# User report ("風格地圖的樹種不要混用"): each branch's trees in its own season (MapTree.SEASON_KINDS) - the
-	# shrine pond in spring's cherry blossom, the bamboo path and the typhoon night in summer green, the
-	# misty torii and the wild dogs' wood in autumn's red maples (mine for now, to change).
+	# User report ("風格地圖的樹種不要混用"): the trees in one season at a time (MapTree.SEASON_KINDS) - spring's
+	# cherry blossom, summer green or autumn's red maples, never mixed. User request (12/7, "讓每次載進去變化性
+	# 高一些"): no longer a season for each branch - picked at random each time a map is made (a level's
+	# "season" would still hold one; none does).
 	{"id": "10-1", "chapter": 10, "name": "神社池", "teach": "第一次到日式山村：鳥居、石燈籠、竹籬",
 		"intro": "渡石把你帶到一座小神社前。鳥居後面的池子很清，山上流下來的魚在裡面。",
-		"rules": {"season": "spring", "night_fails": true, "theme": "japan", "map": "S", "ponds": [2, 0], "day": 270.0, "quota": 15.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 8, "escalate": false, "evil": false, "fish": ["amago"], "fish_epic": []},
+		"rules": {"night_fails": true, "theme": "japan", "map": "S", "ponds": [2, 0], "day": 270.0, "quota": 15.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 8, "escalate": false, "evil": false, "fish": ["amago"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到天魚"}, {"stat": "time_left", "text": "還剩 60 秒以上就達標離開", "min": 60}],
 		"reward": {"gold": 260}},
 	{"id": "10-2", "chapter": 10, "name": "竹林小徑", "teach": "竹林擋住視線，沿著小徑找水",
 		"intro": "竹林一片接著一片，風吹過沙沙作響。竹林深處的水塘有櫻鱒。",
-		"rules": {"season": "summer", "night_fails": true, "theme": "japan", "map": "M", "ponds": [3, 0], "day": 300.0, "quota": 23.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": "mild", "critters": 6, "escalate": false,
+		"rules": {"night_fails": true, "theme": "japan", "map": "M", "ponds": [3, 0], "day": 300.0, "quota": 23.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": "mild", "critters": 6, "escalate": false,
 			"mods": {"yard": {"groves": [{"kind": "bamboo", "models": ["cn_bamboo"], "count": 5, "rows": Vector2i(2, 3), "cols": Vector2i(3, 5), "gap": 120.0, "jitter": 30.0, "fill": 0.5, "size": Vector2(40, 0)}]}},
 			"fish": ["sakura_masu"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到櫻鱒"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 300}},
 	{"id": "10-3", "chapter": 10, "name": "霧中鳥居", "teach": "起霧的參道與水鬼",
 		"intro": "一座接一座的鳥居消失在霧裡。起霧的晚上，水裡有東西在動。",
-		"rules": {"season": "autumn", "theme": "japan", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+		"rules": {"theme": "japan", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
 			"fish": ["hasu", "nigoro"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到馬口魚或似五郎鮒"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 340}},
 	{"id": "10-4", "chapter": 10, "name": "山犬之森", "teach": "山犬出沒",
 		"intro": "山村後面的森林，鹿和狐狸很多。天黑以後，山犬從林子裡出來。",
-		"rules": {"season": "autumn", "theme": "japan", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
+		"rules": {"theme": "japan", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.4, "deer": 1.2, "fox": 1.0}}, "fish": [], "fish_epic": ["biwa_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到琵琶鱒"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 380}},
 	{"id": "10-5", "chapter": 10, "name": "颱風之夜", "teach": "日式山村的終點",
 		"intro": "颱風來的晚上，河水暴漲。大魚從河口游進了村裡的池塘。",
-		"rules": {"season": "summer", "theme": "japan", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["akame"]},
+		"rules": {"theme": "japan", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["akame"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到日本尖吻鱸"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 540, "items": {"lure_rainbow": 2}}},
 	# User request (the human world's countryside - an ordinary place, not a ruin: user decision): its
