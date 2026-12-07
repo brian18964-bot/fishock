@@ -6,6 +6,8 @@ extends SceneTree
 ##              escape (bot_work.gd) -> OUT/bot.tsv: outcome, time used of the day, quota, catches,
 ##              the branch's own fish caught, the fights' arrows seen (none before the 反甩 lesson),
 ##              why fights were lost (gate = too strong for the stats), the tutorial's step reached
+##              (SEED=1000 as env plays them again with other seeds; each level's row is printed as
+##              it ends, "BOT ...", so a run cut short still says what it played)
 ##   play       every level cleared in order with the developer's all-open off: each opens only
 ##              on its turn, ★/★★, the first clear's rewards, the next map after the whole of one, the
 ##              branch's core records handed over out by the stones and each chapter's pointed to at
@@ -27,6 +29,9 @@ extends SceneTree
 ##              (in anything, in the water, stuck) (overlap_work.gd, tests/overlap_audit.gd) ->
 ##              OUT/overlap.tsv, OUT/overlap.txt; LEVELS=9-3,12-3 for some; CAMERA=1 (with a display)
 ##              draws each trouble's place
+##   campdist   each level built N times with the camp at random and M in the middle (env, 4 and 2): the
+##              walk from the camp to the nearest water, the altar, the stones and a night's round, on a
+##              grid of where the traveller can stand (campdist_work.gd) -> OUT/campdist.tsv
 ## The weathers' odds per level: tools/verify/weather_odds.py (no Godot).
 
 

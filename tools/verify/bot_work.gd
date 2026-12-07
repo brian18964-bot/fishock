@@ -17,7 +17,9 @@ func _run() -> void:
 	for l in camp().LEVELS:
 		if only != "" and not str(l.id) in only.split(","):
 			continue
-		seed(31 + rows.size())
+		# SEED (env) moves every level's seed, so the same levels can be played again with other fish, weather and
+		# maps: the 12/7 heavy check played all 56 three times (SEED unset, 1000, 2000) for each level's odds.
+		seed(31 + rows.size() + int(OS.get_environment("SEED")))
 		await _play(l)
 	var f := FileAccess.open(OS.get_environment("OUT") + "/bot.tsv", FileAccess.WRITE)
 	f.store_string("id\tname\toutcome\tgame_s\tday_s\tquota\tcatches\tlanded_of\tbranch\tprompts\tcauses\n" + "\n".join(rows) + "\n")
