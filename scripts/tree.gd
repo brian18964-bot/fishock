@@ -97,13 +97,17 @@ const SEASON_KINDS := {
 	# either way (its trees away from it, SEASON_OPEN, green maples or red); the adobe village's palms by
 	# the water either way (SEASON_OPEN); the emptied city overgrown in summer - green trees breaking
 	# through among the dead - or bare and dying in autumn as it was. (Mine for now, to change.)
+	# (measured, 12/7: a field maple's 5,800 triangles and a birch's 7,500 against a dead tree's or a pine's
+	# 1,600 and a turning tree's 800 - the summer lists keep the green ones few enough that a summer map
+	# draws about what an autumn one does: the city's one green maple among the pines and the bare dead
+	# ones - not dead_d or dead_e, whose last leaves are autumn's - the countryside's two among the pines)
 	"countryside": {
-		"summer": ["fmaple_a", "fmaple_a", "fmaple_a", "birch_a", "pine_b", "pine_c", "pine_b"],
+		"summer": ["fmaple_a", "fmaple_a", "birch_a", "pine_b", "pine_c", "pine_b", "pine_c"],
 		"autumn": ["autumn_a", "autumn_b", "autumn_c", "autumn_d", "pine_b", "pine_c", "pine_b", "rmaple_a", "rmaple_b"]},
 	"china": {"summer": ["willow_a", "willow_b"], "autumn": ["willow_a", "willow_b"]},
 	"adobe": {"summer": ["palm_a", "palm_b", "palm_c", "palm_d"], "autumn": ["palm_a", "palm_b", "palm_c", "palm_d"]},
 	"city": {
-		"summer": ["fmaple_a", "birch_a", "dead_c", "fmaple_a", "dead_e", "pine_c"],
+		"summer": ["fmaple_a", "dead_c", "pine_c", "dead_a", "pine_c", "dead_c"],
 		"autumn": ["dead_c", "dead_d", "dead_e", "dead_c", "autumn_a", "pine_c"]},
 }
 ## (user request, 12/7) A style's trees away from its water by season (OPEN_KINDS the year round else): the

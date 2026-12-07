@@ -1907,7 +1907,8 @@ func _place_street_props() -> void:
 						_: at = Vector2(rect.position.x - out, rect.position.y + rect.size.y * t)
 					yaw = (0.0 if side % 2 == 0 else PI * 0.5) + randf_range(-0.12, 0.12) + (PI if randf() < 0.5 else 0.0)
 				var reach := StreetProp.reach_of(kind) + (0.0 if kind == "car" else 10.0)
-				if at.x < PROP_MARGIN or at.y < PROP_MARGIN or at.x > Player.WORLD_WIDTH - PROP_MARGIN or at.y > Player.WORLD_HEIGHT - PROP_MARGIN:
+				if at.x < PROP_MARGIN or at.y < PROP_MARGIN or at.x > Player.WORLD_WIDTH - PROP_MARGIN or at.y > Player.WORLD_HEIGHT - PROP_MARGIN \
+						or not _edge_gap_ok(at, StreetProp.reach_of(kind)):
 					continue
 				if at.distance_to(SPAWN_POS) < PROP_AVOID_SPAWN_RADIUS or _shore_distance(at) < reach + 30.0 or _in_any_water(at):
 					continue
@@ -2674,11 +2675,26 @@ static func _thing_shape(thing: Dictionary) -> Vector2:
 func _yard_spot_ok(at: Vector2, reach: float) -> bool:
 	if at.x < PROP_MARGIN or at.y < PROP_MARGIN or at.x > Player.WORLD_WIDTH - PROP_MARGIN or at.y > Player.WORLD_HEIGHT - PROP_MARGIN:
 		return false
+	if not _edge_gap_ok(at, maxf(reach, 10.0)):
+		return false
 	if at.distance_to(SPAWN_POS) < PROP_AVOID_SPAWN_RADIUS or _shore_distance(at) < reach + 30.0 or _in_any_water(at):
 		return false
 	if _near_walkway(at, reach + 20.0) or _near_entrance(at, ENTRANCE_CLEARANCE):
 		return false
 	return not _in_ruin(at, reach) and not _on_track(at, reach + 4.0)
+
+
+## Found by the long verification (12/7): a trough set down by the map's edge left a strip between it and the
+## edge the traveller may not cross (RunView3D.EDGE) narrower than the traveller - the notch between its two
+## round ends a place to be squeezed into and stuck. A thing reaching `reach` from `at` stands either out past
+## that line or clear of it by EDGE_GAP, never in between.
+const EDGE_GAP := 30.0
+
+
+func _edge_gap_ok(at: Vector2, reach: float) -> bool:
+	var de := minf(minf(at.x, at.y), minf(Player.WORLD_WIDTH - at.x, Player.WORLD_HEIGHT - at.y))
+	var gap := de - reach - RunView3D.EDGE
+	return gap >= EDGE_GAP or de + reach <= RunView3D.EDGE
 
 
 ## A yard thing (`thing`: its kind, its models, its size) at `at` if it may stand there - outside the

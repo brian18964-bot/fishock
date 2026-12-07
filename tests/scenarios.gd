@@ -187,6 +187,7 @@ const TESTS := [
 	"test_clipping_book",
 	"test_news_chapter_reminder",
 	"test_human_seasons_and_random_camp",
+	"test_things_off_the_edge_strip",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -15882,3 +15883,30 @@ func test_human_seasons_and_random_camp() -> void:
 	check(MapGenerator.SPAWN_POS == Vector2(roundf(Player.WORLD_WIDTH * 0.5), roundf(Player.WORLD_HEIGHT * 0.5185)), "random_camp off: the middle")
 	MapGenerator.random_camp = true
 	camp().clear()
+
+
+## Found by the long verification (12/7 - the stuck-spot audit, 9-5): a trough by the map's edge left a strip
+## narrower than the traveller between it and the line the traveller may not cross (RunView3D.EDGE), the notch
+## between its round ends a place to be squeezed into. Every yard and street thing stands out past that line
+## or EDGE_GAP clear of it.
+func test_things_off_the_edge_strip() -> void:
+	Campaign.dev_all_open = true
+	var checked := 0
+	var bad := []
+	for v in [["9-5", 7], ["11-5", 7], ["12-5", 7], ["9-5", 8], ["8-5", 7]]:
+		seed(int(v[1]))
+		await play_level(str(v[0]))
+		await frames(2)
+		var gen: MapGenerator = main.get_node("MapGenerator")
+		for q in get_tree().get_nodes_in_group("street_props"):
+			var sp := q as StreetProp
+			if sp.kind in MapGenerator.FIELD_THINGS:
+				continue
+			checked += 1
+			var at := sp.global_position
+			var de := minf(minf(at.x, at.y), minf(Player.WORLD_WIDTH - at.x, Player.WORLD_HEIGHT - at.y))
+			var reach := StreetProp.reach_of(sp.kind)
+			var gap := de - reach - RunView3D.EDGE
+			if gap > 0.0 and gap < MapGenerator.EDGE_GAP - 0.5:
+				bad.append("%s %s at %s (%d px)" % [v[0], sp.kind, str(at.round()), int(gap)])
+	check(checked > 100 and bad.is_empty(), "%d yard and street things, none leaving a strip narrower than the traveller by the edge %s" % [checked, str(bad)])
