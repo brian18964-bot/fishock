@@ -188,6 +188,7 @@ const TESTS := [
 	"test_news_chapter_reminder",
 	"test_human_seasons_and_random_camp",
 	"test_things_off_the_edge_strip",
+	"test_cliff_altar_inland",
 	"test_field_maples",
 	"test_wet_footprints",
 	"test_village_sway",
@@ -15910,3 +15911,20 @@ func test_things_off_the_edge_strip() -> void:
 			if gap > 0.0 and gap < MapGenerator.EDGE_GAP - 0.5:
 				bad.append("%s %s at %s (%d px)" % [v[0], sp.kind, str(at.round()), int(gap)])
 	check(checked > 100 and bad.is_empty(), "%d yard and street things, none leaving a strip narrower than the traveller by the edge %s" % [checked, str(bad)])
+
+
+## Found by the long verification (12/7 - 300 maps' reachability): on the small sea cliff (6-1), with the camp
+## anywhere and its rare pool on the land side, the altar went out onto the cliff's edge, not to be got to -
+## "fixed_inland" was measured from any water. From the sea now: the altar, the stones and the cage got to,
+## off the cliff's rise.
+func test_cliff_altar_inland() -> void:
+	Campaign.dev_all_open = true
+	for k in 6:
+		seed(39 + k * 5)
+		await play_level("6-1")
+		await frames(4)
+		var gen: MapGenerator = main.get_node("MapGenerator")
+		var cut: Array = preload("res://tests/map_audit.gd").audit(player(), main).unreached
+		var altar: Vector2 = main.get_node("Altar").global_position
+		check(cut.is_empty() and gen._shore_distance(altar) > 50.0,
+			"6-1 #%d: the altar (%d px from the sea), the stones and the cage got to %s" % [k, int(gen._sea_distance(altar)), str(cut)])

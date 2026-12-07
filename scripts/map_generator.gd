@@ -1400,14 +1400,29 @@ func _pick_fixed_point_position(avoid: Array) -> Vector2:
 		for p in avoid:
 			spread = minf(spread, pos.distance_to(p))
 		var shore := _shore_distance(pos)
-		# (on the sea cliff, down off its rise: "fixed_inland")
+		# (on the sea cliff, down off its rise: "fixed_inland" - from the sea. Found by the long verification,
+		# 12/7: it was from any water, and on the small cliff map (6-1) with its rare pool on the land side no
+		# spot was that far from both - the altar went to the farthest from the camp instead, out on the
+		# cliff's edge, not to be got to. The pool kept clear as any water is; when nowhere's far enough
+		# from the sea, the most inland of the tries.)
 		var inland: float = theme.get("fixed_inland", 50.0)
-		if spread >= separation and shore > inland:
+		var from_sea := _sea_distance(pos) if inland > 50.0 else shore
+		var ok := shore > 50.0 and from_sea > inland
+		if spread >= separation and ok:
 			return pos
-		var score := minf(spread / separation, 1.0) + (1.0 if shore > inland else -2.0)
+		var score := minf(spread / separation, 1.0) + (1.0 if ok else -3.0 + minf(from_sea / inland, 1.0) + (0.0 if shore > 50.0 else -2.0))
 		if score > best_score:
 			best_score = score
 			best = pos
+	return best
+
+
+## Distance to the nearest of the sea's water (INF on a map with no sea).
+func _sea_distance(pos: Vector2) -> float:
+	var best := INF
+	for zone in water_zones:
+		if (zone as WaterZone).sea:
+			best = minf(best, zone.distance_to_edge(pos))
 	return best
 
 
