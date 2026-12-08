@@ -334,6 +334,10 @@ var achievements: Dictionary = {}
 ## ones opened in the book, "remind" the chapters through whose core records the camp has still to point
 ## to (Campaign._score_level; ClippingBook.remind).
 var news := {"found": [], "read": [], "remind": []}
+## User request (12/8, "7A": the opening's and the chapters' last words - StoryLines): "seen" the words
+## said (once each: "wake", "home", "ending"), "chapters" the chapters through whose last word the camp has
+## still to say (Campaign._score_level).
+var story := {"seen": [], "chapters": []}
 
 
 ## Whether the record `id` has been picked up.
@@ -378,6 +382,34 @@ func take_news_reminders() -> Array:
 	var out: Array = (news.remind as Array).duplicate()
 	if not out.is_empty():
 		news.remind = []
+		_changed()
+	return out
+
+
+## Whether StoryLines' words `key` have been said.
+func story_seen(key: String) -> bool:
+	return key in story.seen
+
+
+func see_story(key: String) -> void:
+	if not story_seen(key):
+		(story.seen as Array).append(key)
+		_changed()
+
+
+## Chapter `ch` is through: Willow has its last word to say at the camp (once).
+func queue_chapter_words(ch: int) -> void:
+	if not story_seen("chapter_%d" % ch):
+		(story.seen as Array).append("chapter_%d" % ch)
+		(story.chapters as Array).append(ch)
+		_changed()
+
+
+## The chapters whose last word is still to be said, emptied.
+func take_chapter_words() -> Array:
+	var out: Array = (story.chapters as Array).duplicate()
+	if not out.is_empty():
+		story.chapters = []
 		_changed()
 	return out
 
@@ -2527,6 +2559,7 @@ func snapshot() -> Dictionary:
 		"records": records,
 		"achievements": achievements,
 		"news": news,
+		"story": story,
 	}.duplicate(true)
 
 
@@ -2611,6 +2644,8 @@ func load_data(data: Dictionary) -> void:
 	achievements = data.get("achievements", {})
 	news = {"found": [], "read": [], "remind": []}
 	news.merge((data.get("news", {}) as Dictionary).duplicate(true), true)
+	story = {"seen": [], "chapters": []}
+	story.merge((data.get("story", {}) as Dictionary).duplicate(true), true)
 	# (user request - the human world's chapters put in the order of their times: a profile saved
 	# before has its stars, bonuses and achievements for chapters 7-12 under their old numbers - moved
 	# to the new ones, once)

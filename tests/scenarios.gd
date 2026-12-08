@@ -186,6 +186,7 @@ const TESTS := [
 	"test_kept_news_said_on_catch",
 	"test_clipping_book",
 	"test_news_chapter_reminder",
+	"test_story_words",
 	"test_human_seasons_and_random_camp",
 	"test_things_off_the_edge_strip",
 	"test_cliff_altar_inland",
@@ -15579,6 +15580,13 @@ func test_news_chapter_reminder() -> void:
 	var screen = load("res://scenes/camp3d.tscn").instantiate()
 	get_tree().root.add_child(screen)
 	await seconds(1.0)
+	# (user request, 12/8 "7A": Willow's last word on the chapter first - the records pointed to once she's done)
+	var say: WillowSay = screen.find_child("WillowSay", true, false)
+	check(say != null and say.current() == StoryLines.CHAPTER_END[7] and screen.find_child("NewsReminder", true, false) == null,
+		"chapter 7's last word first, the records after (%s)" % (say.current() if say != null else "none"))
+	if say != null:
+		say.advance()
+	await seconds(1.0)
 	var note: Control = screen.find_child("NewsReminder", true, false)
 	var said := note.find_children("*", "Label", true, false).map(func(l): return (l as Label).text) if note != null else []
 	var text := "\n".join(said)
@@ -15594,6 +15602,98 @@ func test_news_chapter_reminder() -> void:
 	await frames(2)
 	# (none to point to: chapter 2's core are read in later chapters)
 	check(Newspapers.core_of_chapter(2).is_empty(), "chapter 2: none of its own")
+	Profile.load_data(saved)
+	Profile._save()
+
+
+func test_story_words() -> void:
+	# User request (12/8, "7A": the outline's opening and chapters' last words put in as they stand -
+	# docs/MAIN_STORY_OUTLINE.md §3, §4, §9): Willow says them at the camp, once each, in her box low over the
+	# camp; nothing waits on them and the camp's things are still to hand round it.
+	var saved := Profile.snapshot()
+	var steps: Array = Campaign.TUTORIALS.first_cast
+	check(str(steps[0][0]).begins_with("先釣魚，再到祭壇那裡。") and str(steps.back()[0]).contains("石頭亮了，就能回家了。"),
+		"1-1's lesson: the outline's lines on arriving and with the offering made")
+	var long := []
+	for ch in range(1, 13):
+		var line := str(StoryLines.CHAPTER_END.get(ch, ""))
+		if line == "" or line.length() > 30:
+			long.append(ch)
+	for line in StoryLines.ENDING + [StoryLines.WAKE, StoryLines.HOME, StoryLines.CROC_ENDING]:
+		if str(line).length() > 30:
+			long.append(line)
+	check(long.is_empty() and StoryLines.ENDING.back() == "明天，還要回家。", "a last word for each of the 12 chapters, none over 30 (%s)" % str(long))
+	# The first morning: before any night out.
+	reset_progress()
+	Profile.story = {"seen": [], "chapters": []}
+	Profile.news.remind = []
+	GameState.last_return = ""
+	TitleScreen.sound_unlocked = true
+	var screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	var say: WillowSay = screen.find_child("WillowSay", true, false)
+	check(say != null and say.current() == StoryLines.WAKE and say.speaker() == "柳" and say.lines.size() == 1,
+		"the first morning: %s" % (say.current() if say != null else "nothing said"))
+	var play := screen.find_child("Play", true, false) as Control
+	check(say != null and play != null and not say.get_global_rect().intersects(play.get_global_rect())
+		and screen.find_child("NewsReminder", true, false) == null, "said low over the camp, clear of 出發, no shade over it")
+	var done := [false]
+	if say != null:
+		say.finished.connect(func(): done[0] = true)
+		say.advance()
+	await seconds(1.0)
+	check(done[0] and screen.find_child("WillowSay", true, false) == null, "a tap and it's gone")
+	screen.queue_free()
+	await frames(2)
+	screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	check(screen.find_child("WillowSay", true, false) == null, "said once")
+	screen.queue_free()
+	await frames(2)
+	# The first return, a night won or lost.
+	GameState.last_return = "lost"
+	screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	say = screen.find_child("WillowSay", true, false)
+	check(say != null and say.current() == StoryLines.HOME, "back the first time: %s" % (say.current() if say != null else "nothing said"))
+	screen.queue_free()
+	await frames(2)
+	check(StoryLines.camp_words(true).is_empty(), "and not again")
+	# A chapter through: its last word, once (chapter 1 has no core records - only her word).
+	camp().begin_level("1-5")
+	var res: Dictionary = Campaign.finish(true)
+	check(res.get("chapter_done", false) and Profile.story.chapters == [1], "chapter 1 through: its last word to be said")
+	camp().begin_level("1-5")
+	Campaign.finish(true)
+	check(Profile.story.chapters == [1], "not again on the next clear")
+	GameState.last_return = "escaped"
+	screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	say = screen.find_child("WillowSay", true, false)
+	check(say != null and say.current() == StoryLines.CHAPTER_END[1] and Profile.story.chapters.is_empty(),
+		"back at the camp: %s" % (say.current() if say != null else "nothing said"))
+	screen.queue_free()
+	await frames(2)
+	# Chapter 12's leads into the ending - Mr. Croc's word by the water only while he hasn't joined.
+	Profile.characters_joined.erase("croc")
+	Profile.story.chapters = [12]
+	var words := StoryLines.camp_words(true)
+	var said := words.map(func(w): return str(w[1]))
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING + [StoryLines.CROC_ENDING] and words.back()[0] == "鱷魚先生"
+		and Profile.story_seen("ending"), "chapter 12: its word, the ending's, Mr. Croc's (%s)" % str(said))
+	Profile.story = {"seen": ["wake", "home"], "chapters": [12]}
+	Profile.characters_joined.append("croc")
+	said = StoryLines.camp_words(true).map(func(w): return str(w[1]))
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING, "joined, he's at the fire: not by the water (%s)" % str(said))
+	# Kept with the save.
+	var data: Dictionary = Profile.snapshot()
+	Profile.story = {"seen": [], "chapters": []}
+	Profile.load_data(data)
+	check(Profile.story_seen("ending") and Profile.story_seen("home"), "kept with the save")
 	Profile.load_data(saved)
 	Profile._save()
 

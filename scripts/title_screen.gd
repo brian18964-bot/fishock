@@ -141,9 +141,15 @@ func _ready() -> void:
 	var joined := Campaign.check_characters()
 	if not joined.is_empty():
 		_joined_news(joined)
-	# (a chapter through since: its core records pointed to)
+	# (a chapter through since: its core records pointed to - after Willow's words, if she has any: the
+	# first morning's, the first return's, the chapter's last; StoryLines)
 	var chapters := Profile.take_news_reminders()
-	if not chapters.is_empty():
+	var words := StoryLines.camp_words(back != "")
+	if not words.is_empty():
+		var say := WillowSay.open(self, words)
+		if not chapters.is_empty():
+			say.finished.connect(func(): _news_reminder(chapters))
+	elif not chapters.is_empty():
 		_news_reminder(chapters)
 
 

@@ -489,13 +489,14 @@ const ACHIEVEMENTS := [
 ## (CONTROLS).
 const TUTORIALS := {
 	"first_cast": [
-		["歡迎來到湖的另一邊。先走到水邊吧（{move}）。", {"stat": "near_water", "min": 1}, "water"],
+		# (User request, 12/8 "7A": the outline's opening lines on reaching 1-1 and with the offering made - StoryLines)
+		["先釣魚，再到祭壇那裡。走到水邊吧（{move}）。", {"stat": "near_water", "min": 1}, "water"],
 		["{cast}，就能把浮標拋出去。", {"stat": "casts", "min": 1}, ""],
 		["等浮標整個沉下去、水花濺起來再{strike}！太早拉會把魚嚇跑。", {"stat": "hook", "min": 1}, ""],
 		["上鉤了！{reel}收線；張力條變紅就先放手。", {"stat": "catch", "min": 1}, ""],
 		["釣到了！魚放進背包裡了。把牠帶去祭壇。", {"stat": "near_altar", "min": 1}, "altar"],
 		["在祭壇旁{act}「獻祭」，選魚交出去。", {"stat": "quota_met", "min": 1}, "altar"],
-		["額度滿了，渡石亮了！走進光裡就能回營地，祭壇還會送你一塊魚骨，回營地能換錢。", {"stat": "escaped", "min": 1}, "escape"],
+		["額度滿了，石頭亮了，就能回家了。走進渡石的光裡；祭壇送的魚骨，回營地能換錢。", {"stat": "escaped", "min": 1}, "escape"],
 	],
 	"reach": [
 		["{far}，拋得越遠。遠處的魚比較大，也值得比較多。", {"after": 7.0}, ""],
@@ -1444,6 +1445,9 @@ func _score_level(stars: Array) -> void:
 	result.chapter_done = first and last.id == level_id
 	# User request (12/6): a chapter through for the first time, the camp points to the records its story is
 	# understood by - how many found of them; none's withheld for it, nothing's handed over.
+	# User request (12/8, "7A"): and Willow has the chapter's last word to say, back at the camp (StoryLines).
+	if result.chapter_done:
+		Profile.queue_chapter_words(ch)
 	var core := Newspapers.core_of_chapter(ch)
 	if result.chapter_done and not core.is_empty():
 		Profile.remind_news(ch)
