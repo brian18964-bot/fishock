@@ -15623,10 +15623,16 @@ func test_story_words() -> void:
 		var line := str(StoryLines.CHAPTER_END.get(ch, ""))
 		if line == "" or line.length() > 30:
 			long.append(ch)
-	for line in StoryLines.ENDING + [StoryLines.WAKE, StoryLines.HOME, StoryLines.CROC_ENDING]:
+	for line in StoryLines.ENDING_FIRE + StoryLines.ENDING + [StoryLines.WAKE, StoryLines.HOME, StoryLines.CROC_ENDING]:
 		if str(line).length() > 30:
 			long.append(line)
 	check(long.is_empty() and StoryLines.ENDING.back() == "明天，還要回家。", "a last word for each of the 12 chapters, none over 30 (%s)" % str(long))
+	# (user request, 12/8: the account by the fire, GPT's version B - none of the words the story hasn't used yet, and
+	# not saying beforehand where they went: the ending's next line does)
+	var fire := "".join(StoryLines.ENDING_FIRE)
+	check(StoryLines.ENDING_FIRE.size() == 12 and fire.contains("同一本帳") and fire.contains("不在那本帳上")
+		and ["大斷時", "時域", "時息", "去了哪裡"].all(func(w): return not fire.contains(w)),
+		"the account by the fire: the one ledger, the animals and dragons not in it; no word not used yet")
 	# The first morning: before any night out.
 	reset_progress()
 	Profile.story = {"seen": [], "chapters": []}
@@ -15687,12 +15693,14 @@ func test_story_words() -> void:
 	Profile.story.chapters = [12]
 	var words := StoryLines.camp_words(true)
 	var said := words.map(func(w): return str(w[1]))
-	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING + [StoryLines.CROC_ENDING] and words.back()[0] == "鱷魚先生"
-		and Profile.story_seen("ending"), "chapter 12: its word, the ending's, Mr. Croc's (%s)" % str(said))
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.ENDING + [StoryLines.CROC_ENDING]
+		and words.back()[0] == "鱷魚先生" and Profile.story_seen("ending"),
+		"chapter 12: its word, the account by the fire, the ending's, Mr. Croc's (%s)" % str(said))
 	Profile.story = {"seen": ["wake", "home"], "chapters": [12]}
 	Profile.characters_joined.append("croc")
 	said = StoryLines.camp_words(true).map(func(w): return str(w[1]))
-	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING, "joined, he's at the fire: not by the water (%s)" % str(said))
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.ENDING,
+		"joined, he's at the fire: not by the water (%s)" % str(said))
 	# Kept with the save.
 	var data: Dictionary = Profile.snapshot()
 	Profile.story = {"seen": [], "chapters": []}

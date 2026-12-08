@@ -9,7 +9,8 @@ extends RefCounted
 ##   the first morning   before the first night out, WAKE
 ##   the first return    back from any night, won or lost, HOME (the ending's own fire answers it)
 ##   a chapter through   the first time, back at the camp - CHAPTER_END; chapter 12's leads into the
-##                       ending (ENDING), and Mr. Croc, still by the water, has his word (CROC_ENDING)
+##                       ending (the account by the fire, ENDING_FIRE, then ENDING), and Mr. Croc, still by the
+##                       water, has his word (CROC_ENDING)
 ## Nothing waits on them and no fight, chase or countdown is broken into: they're said at the camp.
 
 const WILLOW := "柳"
@@ -31,6 +32,24 @@ const CHAPTER_END := {
 	12: "他們留下了過去。明天，要由我們自己走。",
 }
 const LAST_CHAPTER := 12
+## User request (12/8: the ending's fire-side explanation written by GPT from our brief, docs/ENDING_PROMPT.md - the
+## user chose its version B, "現在就用 B"): the old one's account by the fire, between chapter 12's word and ENDING -
+## pieced together from the records brought back, not seen (the outline's §9.5). Its first and eighth lines are the old
+## turtle's own (the willow by the south bank's altar, an ordinary animal then); Willow says them till the turtle comes.
+const ENDING_FIRE := [
+	"從前，南岸那棵柳樹下，總有人來打水。",
+	"林家的孩子長大了，又牽著自己的孩子來。",
+	"後來，他們學會了向明天借時間。",
+	"誰不想讓自己在乎的人，再多陪自己一些日子呢？",
+	"可他們借的，早已不只是自己的明天。",
+	"所有人的時間，都被算進了同一本帳。",
+	"就連從沒用過渡石的人，也沒有例外。",
+	"那時候，我還只是一隻不識字的普通動物。",
+	"直到讀了你帶回的紀錄，我才慢慢想明白。",
+	"全網再次啟動時，帳上的時間大概都被捲走了。",
+	"我們和龍不在那本帳上，所以留了下來。",
+	"林家那天還備好了米，等著隔天早上一起吃飯。",
+]
 const ENDING := ["我不知道他們去了哪裡。", "但我們還能記得他們。", "別把還沒到來的日子，先用完了。", "明天，還要回家。"]
 ## (outline §7: said by the water only while he hasn't joined - once he has, he's at the fire, not there)
 const CROC_ENDING := "坐吧，火旁邊暖和。"
@@ -51,7 +70,7 @@ static func camp_words(returned: bool) -> Array:
 			continue
 		out.append([WILLOW, str(CHAPTER_END[int(ch)])])
 		if int(ch) == LAST_CHAPTER and not Profile.story_seen("ending"):
-			for line in ENDING:
+			for line in ENDING_FIRE + ENDING:
 				out.append([WILLOW, line])
 			if not Profile.characters_joined.has(Campaign.HIDDEN_CHARACTER):
 				out.append([CROC, CROC_ENDING])
