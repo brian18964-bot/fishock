@@ -37,7 +37,8 @@ const MERCHANT_ROOM := 0.55
 ## The menu along the bottom: [page, its name].
 ## (user request: 出發 is a button of its own beside it now, not one of these)
 ## (user request, 12/6: 剪報冊 - the records found on the maps)
-const QUICK := [["shop", "商店"], ["warehouse", "倉庫"], ["equipment", "裝備"], ["fish_tank", "魚缸"], ["clippings", "剪報冊"]]
+const QUICK := [["shop", "商店"], ["warehouse", "倉庫"], ["equipment", "裝備"], ["fish_tank", "魚缸"], ["clippings", "剪報冊"],
+	["bookshelf", "書架"]]
 
 var _joystick: Control
 ## A page opened from the menu: the camp stays live under it, the character

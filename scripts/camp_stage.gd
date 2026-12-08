@@ -38,7 +38,22 @@ const STATIONS := {
 	# (user request: the fire tapped, in close on it as on the rest - the
 	# characters' page over it)
 	"character": [FIRE_AT + Vector3(0.9, 1.35, 2.5), FIRE_AT + Vector3(-0.1, 0.35, 0), 40.0],
+	# (user request, 12/8 "5A": the books on their shelf - in close on it, from in front)
+	"bookshelf": [BOOKSHELF_AT + SHELF_FRONT * 2.3 + Vector3(0.0, 1.25, 0.0), BOOKSHELF_AT + Vector3(0, 0.62, 0), 40.0],
 }
+## User request (12/8, "5A": the books found in the human world "收進營地看得見的書架"): a wooden shelf between the
+## crate and the tent, near enough the fire for its light, facing it, the books found standing on it in their
+## covers' colours (BookShelf, its page).
+const BOOKSHELF_AT := MID + (Vector3(-3.6, 0.0, -1.05) - MID) * FLAT
+const SHELF_YAW := 1.25
+## (its front, out of SHELF_YAW: sin, 0, cos)
+const SHELF_FRONT := Vector3(0.949, 0.0, 0.315)
+## (m) across, tall, deep; its boards' heights; how many books a board; the books drawn this much over their size
+const SHELF_SIZE := Vector3(1.15, 1.25, 0.34)
+const SHELF_BOARDS := [0.05, 0.46, 0.87]
+const SHELF_ROW := 6
+const SHELF_BOOK_SCALE := 1.4
+const SHELF_LIGHT := 0.9
 const CHARACTER_AT := MID + (Vector3(-0.2, 0.0, 0.85) - MID) * FLAT
 const FIRE_AT := MID + (Vector3(0.75, 0.0, -0.35) - MID) * FLAT
 const CRATE_AT := MID + (Vector3(-3.05, 0.0, 0.3) - MID) * FLAT
@@ -218,6 +233,7 @@ func _ready() -> void:
 	_fire()
 	_seats()
 	_crate()
+	_bookshelf()
 	_tent()
 	_drums()
 	_stone()
@@ -237,6 +253,9 @@ func _ready() -> void:
 
 
 func _on_profile_changed() -> void:
+	# (a book found since: on the shelf)
+	if _shelf_books != null and _shelf_books.get_child_count() != (Profile.books.found as Array).size():
+		_fill_shelf()
 	if not is_inside_tree():
 		return
 	# Only what changed (the profile changes with every coin).
@@ -390,6 +409,7 @@ func _places() -> void:
 	_spot("crate", CRATE_AT + crate_side * 0.94 * CRATE_SCALE, CRATE_AT)
 	_spot("pack", BACKPACK_AT + Vector3(0.15, 0, 0.62), BACKPACK_AT)
 	_spot("trough", TROUGH_AT + Vector3(-1.05, 0, 0.1), TROUGH_AT)
+	_spot("shelf", BOOKSHELF_AT + SHELF_FRONT * 0.8, BOOKSHELF_AT)
 	for name in ["crate", "pack", "trough"]:
 		_laid_out[name] = spots[name].at
 	# (a bigger one's belly and head went into the drum any nearer)
@@ -424,6 +444,9 @@ func _places() -> void:
 		obstacles.append(_capsule(_footprint(_sided[name])))
 	for p in _edge_trees:
 		obstacles.append(_round(p, 0.42))
+	# (the bookshelf, along its length)
+	var shelf_along := Vector3(SHELF_FRONT.z, 0, -SHELF_FRONT.x) * (SHELF_SIZE.x * 0.5 - 0.12)
+	obstacles.append([BOOKSHELF_AT - shelf_along, BOOKSHELF_AT + shelf_along, 0.26])
 	for i in SEATS.size():
 		var f := seat_facing(i)
 		var along := Vector3(-f.z, 0, f.x)
@@ -1280,6 +1303,111 @@ func _seats() -> void:
 		var l := _put("log", WOODPILE_AT + Vector3(-0.05 + k * 0.05, 0.17 if k == 2 else 0.0, -0.15 + k * 0.24 - (0.12 if k == 2 else 0.0)), 1.5)
 		if l != null:
 			l.scale = Vector3.ONE * 0.75
+
+
+var _shelf: Node3D
+var _shelf_books: Node3D
+
+
+## The bookshelf (see BOOKSHELF_AT): its sides, back, boards and top in old wood; the books on it (_fill_shelf).
+func _bookshelf() -> void:
+	_shelf = Node3D.new()
+	_shelf.name = "Bookshelf"
+	add_child(_shelf)
+	_shelf.position = BOOKSHELF_AT
+	_shelf.rotation.y = SHELF_YAW
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.34, 0.23, 0.14)
+	wood.roughness = 0.88
+	var w := SHELF_SIZE.x
+	var h := SHELF_SIZE.y
+	var d := SHELF_SIZE.z
+	var t := 0.035
+	var parts := [
+		[Vector3(t, h, d), Vector3(-w * 0.5 + t * 0.5, h * 0.5, 0)], [Vector3(t, h, d), Vector3(w * 0.5 - t * 0.5, h * 0.5, 0)],
+		[Vector3(w, h, 0.02), Vector3(0, h * 0.5, -d * 0.5 + 0.01)], [Vector3(w + 0.04, t, d + 0.03), Vector3(0, h, 0.0)]]
+	for y: float in SHELF_BOARDS:
+		parts.append([Vector3(w - t * 2.0, t, d - 0.02), Vector3(0, y, 0.0)])
+	for part in parts:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[0]
+		mi.mesh = box
+		mi.material_override = wood
+		mi.position = part[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_shelf.add_child(mi)
+	# (a small oil lamp burning on top, a warm light over the books - at the camp's far side from the fire they
+	# were lost in the dark; small and shadowless, it lights only the shelf)
+	var lamp := MeshInstance3D.new()
+	lamp.name = "ShelfLamp"
+	var jar := CylinderMesh.new()
+	jar.top_radius = 0.035
+	jar.bottom_radius = 0.05
+	jar.height = 0.1
+	lamp.mesh = jar
+	var flame := StandardMaterial3D.new()
+	flame.albedo_color = Color(1.0, 0.78, 0.45)
+	flame.emission_enabled = true
+	flame.emission = Color(1.0, 0.7, 0.35)
+	flame.emission_energy_multiplier = 2.0
+	lamp.material_override = flame
+	lamp.position = Vector3(w * 0.36, h + 0.07, 0.04)
+	_shelf.add_child(lamp)
+	var light := OmniLight3D.new()
+	light.name = "ShelfLight"
+	light.light_color = Color(1.0, 0.76, 0.46)
+	light.light_energy = SHELF_LIGHT
+	light.omni_range = 1.7
+	light.shadow_enabled = false
+	light.position = Vector3(w * 0.2, h + 0.25, 0.45)
+	_shelf.add_child(light)
+	_shelf_books = Node3D.new()
+	_shelf_books.name = "Books"
+	_shelf.add_child(_shelf_books)
+	_fill_shelf()
+	_hotspot("bookshelf", _shelf, "書架", BOOKSHELF_AT + Vector3(0, 0.62, 0), 0.75)
+
+
+## The books found standing on the shelf in the shelf's order (Books.shelf_order()), SHELF_ROW to a board from the bottom
+## one up: each its own size (Books.size) in its cover's colour, its title's band across the spine in its ink's.
+func _fill_shelf() -> void:
+	for c in _shelf_books.get_children():
+		c.queue_free()
+	var found := Books.shelf_order().filter(func(b): return Profile.book_found(str(b.id)))
+	var x := 0.0
+	for i in found.size():
+		var b: Dictionary = found[i]
+		var row := mini(i / SHELF_ROW, SHELF_BOARDS.size() - 1)
+		if i % SHELF_ROW == 0:
+			x = -SHELF_SIZE.x * 0.5 + 0.09
+		var sz := Books.size(str(b.id)) * SHELF_BOOK_SCALE
+		var thick := maxf(sz.y, 0.03)
+		var tall := minf(sz.z, 0.36)
+		var deep := minf(sz.x, SHELF_SIZE.z - 0.06)
+		var cover: Array = b.get("cover", [0.4, 0.3, 0.2])
+		var ink: Array = b.get("ink", [0.85, 0.75, 0.5])
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(float(cover[0]), float(cover[1]), float(cover[2]))
+		mat.roughness = 0.8
+		var mi := MeshInstance3D.new()
+		mi.name = "Book_" + str(b.id)
+		var box := BoxMesh.new()
+		box.size = Vector3(thick, tall, deep)
+		mi.mesh = box
+		mi.material_override = mat
+		mi.position = Vector3(x + thick * 0.5, float(SHELF_BOARDS[row]) + 0.018 + tall * 0.5, 0.02)
+		_shelf_books.add_child(mi)
+		var band := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(thick * 0.8, tall * 0.18, 0.004)
+		band.mesh = bb
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(float(ink[0]), float(ink[1]), float(ink[2]))
+		band.material_override = bm
+		band.position = Vector3(0, tall * 0.22, deep * 0.5 + 0.002)
+		mi.add_child(band)
+		x += thick + 0.012
 
 
 ## The crate and the backpack leant against it (the warehouse, both).

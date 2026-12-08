@@ -188,6 +188,7 @@ const TESTS := [
 	"test_news_chapter_reminder",
 	"test_story_words",
 	"test_canal_ruins",
+	"test_books_found_and_shelved",
 	"test_human_seasons_and_random_camp",
 	"test_things_off_the_edge_strip",
 	"test_cliff_altar_inland",
@@ -15743,6 +15744,101 @@ func test_canal_ruins() -> void:
 	await frames(30)
 	check(FishData.waters == "china" and get_tree().get_nodes_in_group("ruins").all(func(x): return x.kind != "rubble"),
 		"8-1: the living town - none fallen, its own waters")
+
+
+func test_books_found_and_shelved() -> void:
+	# User request (12/8, "5A": the books only in the human world - chapters 7 to 12 - "收進營地看得見的書架"): each of
+	# the 18 lies in one branch of the human world (Books.WHERE), one a night by a house's wall, picked up after its
+	# lesson (7-1) and kept, then standing on the camp's shelf in its cover's colour and looked at on its page.
+	var saved := Profile.snapshot()
+	var human := ["adobe", "china", "england", "japan", "countryside", "city"]
+	var bad := []
+	for b: Dictionary in Books.all():
+		var at := Books.where(str(b.id))
+		var l: Dictionary = camp().level(at)
+		if l.is_empty() or int(l.chapter) < 7 or not str(camp().rules_for(at).theme) in human:
+			bad.append(str(b.id))
+	check(Books.all().size() == 18 and bad.is_empty() and Books.WHERE.size() == 18, "all 18 lie in the human world's branches (%s)" % str(bad))
+	camp().begin_level("6-4")
+	var before := Campaign.taught("book")
+	camp().begin_level("7-1")
+	check(not before and Campaign.taught("book") and Books.in_branch("7-1") == ["arabian"], "taught at 7-1, its first branch with one")
+	Profile.books = {"found": [], "read": []}
+	Campaign.dev_all_open = true
+	var p: Player
+	var got := []
+	for k in 3:
+		seed(40 + k)
+		await play_level("8-4")
+		var view: RunView3D = null
+		for _i in 900:
+			view = RunView3D.active
+			if view != null and view.built:
+				break
+			await frames(1)
+		await frames(10)
+		var finds := get_tree().get_nodes_in_group("book_finds")
+		if k == 2:
+			check(finds.is_empty(), "8-4's two found: no more on its map")
+			break
+		var want: String = ["daodejing", "bencao"][k]
+		var book := finds[0] as BookFind if finds.size() == 1 else null
+		check(book != null and book.book_id == want, "8-4 night %d: one book, %s (%s)" % [k, want, str(finds.map(func(f): return f.book_id))])
+		if book == null:
+			continue
+		var gen = main.get_node("MapGenerator")
+		var by_wall := false
+		for rect: Rect2 in gen._ruins:
+			by_wall = by_wall or MapGenerator._rect_distance(rect, book.global_position) < MapGenerator.BOOK_OFF.y + 8.0
+		check(by_wall and not gen._in_any_water(book.global_position), "by a house's wall, on dry ground")
+		var drawn := view.find_children("BookFind", "Node3D", true, false)
+		check(drawn.size() == 1 and (drawn[0] as Node3D).visible, "drawn on the ground")
+		p = player()
+		put(book.global_position + Vector2(20, 0))
+		await frames(4)
+		var offer := p.interaction()
+		check(str(offer.get("verb", "")) == "撿起" and str(offer.get("name", "")) == "舊書", "picked up there (%s)" % str(offer))
+		key(KEY_E, true)
+		await frames(3)
+		key(KEY_E, false)
+		await frames(6)
+		check(book.taken and Profile.book_found(want) and not (drawn[0] as Node3D).visible, "picked up: the camp's, gone from the ground")
+		got.append(want)
+	check(got == ["daodejing", "bencao"], "one a night, the branch's next")
+	# (a free night on a branch has its books too; a map made at random none)
+	camp().begin_free([], "", "9-3")
+	check(Campaign.book_for_run() == "revolutionibus", "a free night on 9-3: its book")
+	camp().begin_free([], "china")
+	check(Campaign.book_for_run() == "", "a map made at random: none")
+	# The camp: the shelf with the two on it, its page.
+	GameState.last_return = ""
+	Profile.story = {"seen": ["wake", "home"], "chapters": []}
+	TitleScreen.sound_unlocked = true
+	var screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	var stage: CampStage = screen.find_child("Camp", true, false)
+	var on_shelf := stage.find_child("Bookshelf", true, false).find_child("Books", false, false).get_child_count() if stage != null else -1
+	check(stage != null and stage.hotspots.has("bookshelf") and on_shelf == 2, "the camp's shelf, two books on it (%d)" % on_shelf)
+	screen.open_page("bookshelf")
+	await seconds(1.0)
+	var page := screen._page as BookShelf
+	check(page != null and page._count.text.contains("2 本") and page._title.text == "《道德經》" and Profile.book_read("daodejing")
+		and not Profile.book_read("bencao"), "its page: the first unread, its cover and words - looked at (%s)" % (page._title.text if page != null else "none"))
+	var dark := page._slots.get("comedy") as Control if page != null else null
+	var dark_text := "\n".join(dark.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)) if dark != null else ""
+	check(dark_text.contains("第 9 章"), "one not found: dark, its chapter only (%s)" % dark_text)
+	if page != null:
+		page.select("bencao")
+	check(Profile.book_read("bencao"), "the other looked at")
+	screen.queue_free()
+	await frames(2)
+	var data := Profile.snapshot()
+	Profile.books = {"found": [], "read": []}
+	Profile.load_data(data)
+	check(Profile.book_found("bencao") and Profile.book_read("daodejing"), "kept with the save")
+	Profile.load_data(saved)
+	Profile._save()
 
 
 func test_field_maples() -> void:

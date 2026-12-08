@@ -338,6 +338,9 @@ var news := {"found": [], "read": [], "remind": []}
 ## said (once each: "wake", "home", "ending"), "chapters" the chapters through whose last word the camp has
 ## still to say (Campaign._score_level).
 var story := {"seen": [], "chapters": []}
+## User request (12/8, "5A"): the books found on the human world's maps (Books ids, as found) and the ones looked
+## at on the camp's shelf (BookShelf).
+var books := {"found": [], "read": []}
 
 
 ## Whether the record `id` has been picked up.
@@ -384,6 +387,29 @@ func take_news_reminders() -> Array:
 		news.remind = []
 		_changed()
 	return out
+
+
+func book_found(id: String) -> bool:
+	return id in books.found
+
+
+## The book `id` picked up on a map (kept, whatever becomes of the run - as the records are).
+func find_book(id: String) -> void:
+	if id == "" or book_found(id):
+		return
+	(books.found as Array).append(id)
+	_changed()
+
+
+func book_read(id: String) -> bool:
+	return id in books.read
+
+
+func read_book(id: String) -> void:
+	if not book_found(id) or book_read(id):
+		return
+	(books.read as Array).append(id)
+	_changed()
 
 
 ## Whether StoryLines' words `key` have been said.
@@ -2560,6 +2586,7 @@ func snapshot() -> Dictionary:
 		"achievements": achievements,
 		"news": news,
 		"story": story,
+		"books": books,
 	}.duplicate(true)
 
 
@@ -2646,6 +2673,8 @@ func load_data(data: Dictionary) -> void:
 	news.merge((data.get("news", {}) as Dictionary).duplicate(true), true)
 	story = {"seen": [], "chapters": []}
 	story.merge((data.get("story", {}) as Dictionary).duplicate(true), true)
+	books = {"found": [], "read": []}
+	books.merge((data.get("books", {}) as Dictionary).duplicate(true), true)
 	# (user request - the human world's chapters put in the order of their times: a profile saved
 	# before has its stars, bonuses and achievements for chapters 7-12 under their old numbers - moved
 	# to the new ones, once)

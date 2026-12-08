@@ -8,6 +8,18 @@ extends RefCounted
 ## still the user's to decide; this is what there is to find.
 
 const DATA := "res://assets/data/books.json"
+## User request (12/8, "5A": the books only in the human world - chapters 7 to 12 - kept on a shelf at the camp):
+## the branch each lies in, by where and when it was written and read - the adobe village's the Arabian and the
+## Mesopotamian tales, the Chinese town's the Chinese classics, the English village's the Greek and the European
+## ones, the Japanese village's Einstein's (his 1922 visit, Kyushu its last stop), and on the Lin family's south bank
+## in Fuzhou (12-3) a Ming novel. One a night, its branch's next not yet found (Campaign.book_for_run). Ours to change.
+const WHERE := {
+	"arabian": "7-1", "gilgamesh": "7-5",
+	"lunyu": "8-1", "shijing": "8-2", "shanhai": "8-3", "daodejing": "8-4", "bencao": "8-4", "sunzi": "8-5",
+	"comedy": "9-1", "aesop": "9-1", "origin": "9-2", "revolutionibus": "9-3", "principia": "9-3", "odyssey": "9-4",
+	"republic": "9-5", "elements": "9-5",
+	"relativity": "10-5", "xiyouji": "12-3",
+}
 ## (each model's size, m, as made - tools/make_book_assets.py writes it)
 const SIZES := "res://assets/models/book/books.json"
 static var _all: Array = []
@@ -20,6 +32,32 @@ static func all() -> Array:
 		var got = JSON.parse_string(FileAccess.get_file_as_string(DATA)) if FileAccess.file_exists(DATA) else null
 		_all = got if got is Array else []
 	return _all
+
+
+## The branch the book `id` lies in ("" none).
+static func where(id: String) -> String:
+	return str(WHERE.get(id, ""))
+
+
+## The books lying in `branch`, as all() has them.
+static func in_branch(branch: String) -> Array:
+	return all().filter(func(b): return where(str(b.id)) == branch).map(func(b): return str(b.id))
+
+
+## Every book in the shelf's order: by the chapter it lies in, then as all() has them.
+static func shelf_order() -> Array:
+	var out := all().duplicate()
+	var at := {}
+	for i in out.size():
+		at[str(out[i].id)] = i
+	out.sort_custom(func(a, b): return [chapter_of(str(a.id)), at[str(a.id)]] < [chapter_of(str(b.id)), at[str(b.id)]])
+	return out
+
+
+## The chapter the book `id` lies in (0 none).
+static func chapter_of(id: String) -> int:
+	var at := where(id)
+	return int(at.split("-")[0]) if at != "" else 0
 
 
 static func find(id: String) -> Dictionary:

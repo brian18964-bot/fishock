@@ -632,9 +632,10 @@ const TUTORIALS := {
 ## picking the glow mushrooms; oxy - picking 魚氧樹; frost - digging under a frost flower. Before
 ## its level, a level has it not; the free run (after the story's first map) has them all. news - searching
 ## the 文物樹 for the records in it (RelicTree); vine - cutting the 文物藤 off a stone with a blade (VineStone):
-## none before 2-2, the first branch with records (Newspapers.in_branch).
+## none before 2-2, the first branch with records (Newspapers.in_branch). book - picking up a book by a house
+## (BookFind; user request, 12/8 "5A": the books only in the human world): 7-1, the first with one (Books.WHERE).
 const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "1-4", "oxy": "1-5",
-	"frost": "3-1", "news": "2-2", "vine": "2-2"}
+	"frost": "3-1", "news": "2-2", "vine": "2-2", "book": "7-1"}
 ## What Willow says of each, the first time it comes up in its lesson's level (aside()): a fight's
 ## first arrow; one of the things near enough (ASIDE_NEAR px) to see.
 const ASIDES := {
@@ -650,9 +651,11 @@ const ASIDES := {
 	# isn't said yet: the story names people only in chapter 7)
 	"news": "那棵老樹的根和樹洞裡夾著很久以前留下的東西。走過去{act}「採集」，有時能找到紀錄，帶回營地在剪報冊裡讀。",
 	"vine": "那塊石頭被藤纏住了。副手拿著獵刀、手斧或開山刀，走過去{act}「劈開」，就看得到上面刻的字。",
+	# (user request, 12/8 "5A": the books, chapter 7 on - the first chapter that names the people who lived here)
+	"book": "牆邊那本是書，住在這裡的人留下的。走過去{act}「撿起」，帶回營地，放上書架。",
 }
 const ASIDE_GROUP := {"mushroom": "glow_mushrooms", "oxy": "oxy_tree", "frost": "frost_flowers", "hunters": "hunters",
-	"news": "relic_trees", "vine": "vine_stones"}
+	"news": "relic_trees", "vine": "vine_stones", "book": "book_finds"}
 const ASIDE_NEAR := 150.0
 ## (a beast is spoken of from further off: seen coming)
 const ASIDE_NEAR_BEAST := 320.0
@@ -684,6 +687,18 @@ const VINE_STONES := 1
 ## none).
 func news_branch() -> String:
 	return level_id if is_level() else free_branch
+
+
+## User request (12/8, "5A"): this run's book - its branch's next not yet found (Books.WHERE; one a night), none
+## before its lesson (LESSONS "book") nor on a map made at random.
+func book_for_run() -> String:
+	var branch := news_branch()
+	if branch == "" or not taught("book"):
+		return ""
+	for id in Books.in_branch(branch):
+		if not Profile.book_found(str(id)):
+			return str(id)
+	return ""
 
 
 ## This run's 文物樹 and 文物藤: {"trees": [the record each holds, "" none], "vines": [the record under each]} -

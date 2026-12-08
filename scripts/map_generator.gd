@@ -699,6 +699,8 @@ func _ready() -> void:
 	_scatter_frost_flowers.call_deferred()
 	# (after those: clear of every solid then in the world, and of the finds)
 	_place_relics.call_deferred()
+	# (and the night's book, by a house - user request, 12/8 "5A")
+	_place_books.call_deferred()
 	_scatter_ground_cover()
 	_scatter_critters()
 
@@ -1714,6 +1716,73 @@ func _place_relics() -> void:
 		_taken.append([at, base, reach])
 		bases.append_array(thing.solids())
 		finds.append(at)
+
+
+## User request (12/8, "5A": the books only in the human world, on a shelf at the camp): the night's book
+## (Campaign.book_for_run) lying by a building's wall - out from one side of it by BOOK_OFF px, somewhere along it,
+## on dry ground with room round it to stand, clear of the solids, the water's edge and the start; failing every
+## building (a map crowded by its river), anywhere dry. Its own dice, as the relics' (the game's left as they were).
+const BOOK_OFF := Vector2(18.0, 34.0)
+const BOOK_STAND := 16.0
+
+
+func _place_books() -> void:
+	var id := Campaign.book_for_run()
+	if id == "":
+		return
+	var parent := get_parent()
+	var camp := parent.get_node_or_null("FuelStation") as Node2D
+	var altar := parent.get_node_or_null("Altar") as Node2D
+	var start := camp.global_position if camp != null else SPAWN_POS
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([id, Campaign.news_branch(), altar.global_position if altar != null else Vector2.ZERO])
+	var bases := []
+	for n in get_tree().get_nodes_in_group("solids"):
+		if n.has_method("solids"):
+			bases.append_array(n.solids())
+	var walls: Array = _ruins.duplicate()
+	for i in range(walls.size() - 1, 0, -1):
+		var j := dice.randi_range(0, i)
+		var t = walls[i]
+		walls[i] = walls[j]
+		walls[j] = t
+	var at := Vector2(-1, -1)
+	for rect: Rect2 in walls:
+		for _try in 12:
+			var side := dice.randi() % 4
+			var along := dice.randf_range(0.15, 0.85)
+			var off := dice.randf_range(BOOK_OFF.x, BOOK_OFF.y)
+			var pos: Vector2
+			match side:
+				0: pos = Vector2(rect.position.x + rect.size.x * along, rect.position.y - off)
+				1: pos = Vector2(rect.position.x + rect.size.x * along, rect.end.y + off)
+				2: pos = Vector2(rect.position.x - off, rect.position.y + rect.size.y * along)
+				_: pos = Vector2(rect.end.x + off, rect.position.y + rect.size.y * along)
+			if _book_spot_ok(pos, start, bases):
+				at = pos
+				break
+		if at.x >= 0.0:
+			break
+	if at.x < 0.0:
+		for _try in 300:
+			var pos := Vector2(dice.randf_range(PROP_MARGIN, Player.WORLD_WIDTH - PROP_MARGIN),
+				dice.randf_range(PROP_MARGIN, Player.WORLD_HEIGHT - PROP_MARGIN))
+			if _book_spot_ok(pos, start, bases):
+				at = pos
+				break
+	if at.x < 0.0:
+		return
+	var book := BookFind.make(id)
+	book.position = at
+	parent.add_child(book)
+
+
+func _book_spot_ok(pos: Vector2, start: Vector2, bases: Array) -> bool:
+	if not _inside_map(pos, 70.0) or _in_any_water(pos) or _shore_distance(pos) < 50.0 or pos.distance_to(start) < PROP_AVOID_SPAWN_RADIUS:
+		return false
+	if _in_ruin(pos, 4.0) or _near_walkway(pos, 20.0) or _near_entrance(pos, ENTRANCE_CLEARANCE):
+		return false
+	return Solids.clear(get_tree(), pos, BOOK_STAND, bases).distance_to(pos) <= 0.5
 
 
 ## Whether a 文物樹 (base, `reach` its crown's room among the others' px, `crown` its crown's own) or a stone can

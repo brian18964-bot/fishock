@@ -1907,6 +1907,31 @@ func reachable_vine_stone() -> VineStone:
 	return best
 
 
+## User request (12/8, "5A"): the book by a house within reach not yet picked up, the nearest; null if none.
+func reachable_book() -> BookFind:
+	var best: BookFind = null
+	var best_d := BookFind.REACH
+	for n in get_tree().get_nodes_in_group("book_finds"):
+		var b := n as BookFind
+		var d := global_position.distance_to(b.global_position)
+		if not b.taken and d < best_d:
+			best = b
+			best_d = d
+	return best
+
+
+## The book picked up: the camp's at once, for its shelf (kept whatever becomes of the night, as the records are).
+func take_book(b: BookFind) -> void:
+	if b == null or b.taken:
+		return
+	var id := b.take()
+	perform("pick", PICK_TIME)
+	Profile.find_book(id)
+	Campaign.stat("books_found")
+	Sfx.play("ui_open", -8.0)
+	GameState.push_message("撿起一本書：《%s》\n回營地後可以放上書架。" % str(Books.find(id).get("title", "")))
+
+
 ## The 文物樹 searched: its roots and hollow - a record, or only leaves.
 func search_relic_tree(t: RelicTree) -> void:
 	if t == null or t.searched:
@@ -2605,6 +2630,10 @@ func interaction() -> Dictionary:
 			cut_offer["locked"] = not blade_in_hand()
 			return cut_offer
 		return _offer(vine, vine.title(), "拓印" if vine.stele else "撿起", false, -36.0)
+	# (user request, 12/8 "5A": a book by a house, chapter 7 on)
+	var book := reachable_book()
+	if book != null and Campaign.taught("book"):
+		return _offer(book, book.title(), "撿起", false, -20.0)
 	var item := _nearest_dropped_item()
 	if item != null:
 		return _offer(item, item.title(), "撿起", false, -22.0)
@@ -2712,7 +2741,10 @@ func _handle_interaction(delta: float) -> void:
 		"撿起":
 			if use_pressed:
 				var tablet := reachable_vine_stone()
-				if tablet != null and tablet.cut and not tablet.stele:
+				var book := reachable_book()
+				if book != null and Campaign.taught("book") and not (tablet != null and tablet.cut and not tablet.stele):
+					take_book(book)
+				elif tablet != null and tablet.cut and not tablet.stele:
 					take_vine_record(tablet)
 				else:
 					_pick_up_item(_nearest_dropped_item())

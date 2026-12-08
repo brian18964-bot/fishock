@@ -5725,11 +5725,14 @@ func _sync_relics() -> void:
 		if not is_instance_valid(n):
 			(_relics[n].node as Node3D).queue_free()
 			_relics.erase(n)
-	for n in get_tree().get_nodes_in_group("relic_trees") + get_tree().get_nodes_in_group("vine_stones"):
+	for n in get_tree().get_nodes_in_group("relic_trees") + get_tree().get_nodes_in_group("vine_stones") \
+			+ get_tree().get_nodes_in_group("book_finds"):
 		if not _relics.has(n):
-			_relics[n] = _relic_tree(n) if n is RelicTree else _vine_stone(n)
+			_relics[n] = _relic_tree(n) if n is RelicTree else (_book_find(n) if n is BookFind else _vine_stone(n))
 		var r: Dictionary = _relics[n]
-		if n is RelicTree:
+		if n is BookFind:
+			(r.node as Node3D).visible = not (n as BookFind).taken
+		elif n is RelicTree:
 			(r.papers as Node3D).visible = not (n as RelicTree).searched
 		else:
 			var v := n as VineStone
@@ -5740,6 +5743,42 @@ func _sync_relics() -> void:
 					mi.material_override = null
 				_burst((r.node as Node3D).global_position + Vector3(0, 0.4, 0), Color(0.3, 0.45, 0.15), 14, 1.2)
 			(r.node as Node3D).visible = not (v.taken and not v.stele)
+
+
+## User request (12/8, "5A"): the night's book lying by a house's wall - its own model (Books.model), drawn a
+## little over its size to be made out by the lamp (BOOK_SCALE), turned any way, a faint glint off its pages as
+## the 文物樹's papers have.
+const BOOK_SCALE := 1.6
+
+
+func _book_find(n: BookFind) -> Dictionary:
+	var holder := Node3D.new()
+	holder.name = "BookFind"
+	add_child(holder)
+	holder.position = to3(n.global_position, land_y(n.global_position))
+	holder.rotation.y = _rng.randf() * TAU
+	var model := Books.model(n.book_id)
+	model.scale = Vector3.ONE * BOOK_SCALE
+	model.position.y = 0.01
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	holder.add_child(model)
+	var glow := MeshInstance3D.new()
+	var gq := QuadMesh.new()
+	gq.size = Vector2.ONE * 0.9
+	gq.orientation = PlaneMesh.FACE_Y
+	glow.mesh = gq
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gm.albedo_texture = UiKit.glow()
+	gm.albedo_color = RELIC_GLINT
+	glow.material_override = gm
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position.y = 0.015
+	holder.add_child(glow)
+	return {"node": holder}
 
 
 func _relic_tree(n: RelicTree) -> Dictionary:

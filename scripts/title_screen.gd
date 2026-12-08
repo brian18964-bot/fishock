@@ -39,6 +39,8 @@ const ENTRIES := [
 	["shop", "商店", "res://assets/sprites/icons/lamp.png"],
 	# (user request, 12/6: the records found on the maps, read back here)
 	["clippings", "剪報冊", ""],
+	# (user request, 12/8 "5A": the books found in the human world, on their shelf)
+	["bookshelf", "書架", ""],
 ]
 
 var _stage: CampStage
@@ -502,6 +504,9 @@ func _refresh() -> void:
 	_set_sub("shop", "釣具、魚餌、升級")
 	_set_sub("clippings", ("%d 份，未讀 %d" % [(Profile.news.found as Array).size(), Profile.news_unread()])
 		if Profile.news_unread() > 0 else "%d 份紀錄" % (Profile.news.found as Array).size())
+
+
+	_set_sub("bookshelf", "%d / %d 本書" % [(Profile.books.found as Array).size(), Books.all().size()])
 
 
 func _set_sub(page: String, text: String) -> void:
@@ -1029,6 +1034,15 @@ class EntryIcon extends Control:
 				if not found.is_empty():
 					if _tex == null:
 						_tex = load(Newspapers.page_path(str(found[0])))
+					_pic(r, _tex)
+				return
+			"bookshelf":
+				# (the first book found, its cover in the slot - or an empty slot)
+				UiKit.draw_slot(self, r, "")
+				var books := Books.all().filter(func(b): return Profile.book_found(str(b.id)))
+				if not books.is_empty():
+					if _tex == null:
+						_tex = load(Books.cover_path(str(books[0].id)))
 					_pic(r, _tex)
 				return
 			"fish_tank":

@@ -74,6 +74,9 @@ static func audit(p: Player, main: Node) -> Dictionary:
 		places.append(["文物樹", (n as Node2D).global_position, RelicTree.REACH])
 	for n in p.get_tree().get_nodes_in_group("vine_stones"):
 		places.append(["文物藤", (n as Node2D).global_position, VineStone.REACH])
+	# (user request, 12/8 "5A": the night's book by a house)
+	for n in p.get_tree().get_nodes_in_group("book_finds"):
+		places.append(["書", (n as Node2D).global_position, BookFind.REACH])
 	var river := 0
 	var river_reached := false
 	var sea := 0
