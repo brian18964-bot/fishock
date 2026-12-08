@@ -13,7 +13,7 @@ func _go() -> void:
 	for l in Campaign.LEVELS:
 		var r: Dictionary = Campaign.rules_for(l.id)
 		var theme := str(r.theme) if str(r.theme) != "" else MapGenerator.THEME
-		var waters := FishData.waters_for_theme(theme)
+		var waters := str(r.get("waters", FishData.waters_for_theme(theme)))
 		FishData.branch_fish = r.get("fish", []).duplicate()
 		FishData.branch_epic = r.get("fish_epic", []).duplicate()
 		var own: Array = FishData.branch_fish + FishData.branch_epic

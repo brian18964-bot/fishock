@@ -117,6 +117,9 @@ static var current_theme := "forest_pine"
 ## The season the map is in (MapTree.SEASON_KINDS - picked at random each time a map is made; "" for a
 ## style whose trees look one way the year round).
 static var current_season := ""
+## The style as this map has it - its season's and its level's own changes over it ("mods"; user request,
+## 12/8 "6B": 12-3 the Chinese town in ruins) - for what's built after (RunView3D: spec()).
+static var current_spec: Dictionary = {}
 ## User request (12/7: "天然風景是用氣候區分，但是人類風景是用佈景區分，所以在後面六種人類地圖可以加入秋夏之分，
 ## 讓每次載進去變化性高一些"): what a season changes over its style (its trees: MapTree.SEASON_KINDS) - its
 ## open ground and the ground under its trees (RunView3D's "floor3d": floor3d_now), its fields' crops
@@ -644,6 +647,8 @@ func _ready() -> void:
 			whole.merge((mods[key] as Dictionary).duplicate(true), true)
 			theme[key] = whole
 	_fit_theme()
+	current_spec = theme
+	current_spec["_name"] = theme_name
 	# User request (the campaign): maps of three sizes - the floor fitted to this one; the camp and the
 	# player's start where _pick_camp puts them (user request, 12/7 - no longer always the middle).
 	var ground: CanvasItem = get_parent().get_node_or_null("GroundBackground")
@@ -660,7 +665,9 @@ func _ready() -> void:
 	if darkness != null and "tint" in darkness:
 		darkness.tint = theme.get("tint", Color.WHITE)
 	WaterZone.theme_water = theme.get("water", {})
-	FishData.waters = FishData.waters_for_theme(theme_name)
+	# (a level may keep other waters than its style's - 12-3, the Chinese town in ruins, keeps the ruined city's
+	# fish: the chapter's, and its balance as it was)
+	FishData.waters = str(Campaign.rules.get("waters", FishData.waters_for_theme(theme_name)))
 	GameState.night_fell.connect(_on_night_fell)
 	# (the last map's tracks gone before anything's laid against them - the river's bridges are)
 	farm_tracks = []
@@ -726,6 +733,13 @@ func _fit_theme() -> void:
 
 ## The 3D ground's textures for this map (RunView3D): its style's "floor3d", and its season's over them
 ## (SEASONS - user request, 12/7).
+## The style as this map has it (current_spec), or - no map made for it yet - as the style is written.
+static func spec() -> Dictionary:
+	if str(current_spec.get("_name", "")) == current_theme:
+		return current_spec
+	return THEMES.get(current_theme, {})
+
+
 static func floor3d_now() -> Dictionary:
 	var own: Dictionary = (THEMES.get(current_theme, {}) as Dictionary).get("floor3d", {}).duplicate()
 	var over: Dictionary = (SEASONS.get(current_theme, {}) as Dictionary).get(current_season, {})
@@ -2073,6 +2087,7 @@ func _place_farms() -> void:
 		var mark := spec.duplicate()
 		mark.houses = [spec.landmark]
 		mark.extra = Vector2i(0, 0)
+		mark.fallen = 0.0
 		var yard := _farmstead(mark, false)
 		if yard != Vector2.INF:
 			_farm_track_fenced(yard, spec)
@@ -2143,7 +2158,12 @@ func _farmstead(spec: Dictionary, with_barn: bool) -> Vector2:
 					placed.append(got)
 					break
 		for entry in placed:
-			_add_model_ruin(entry.rect, entry.model, entry.yaw, entry.scale)
+			# (user request, 12/8 "6B": a ruined village's houses fallen in, this share of them - a heap of rubble
+			# where each stood, a stub of wall in it; still in the way)
+			if randf() < float(spec.get("fallen", 0.0)):
+				_add_rubble_ruin(entry.rect)
+			else:
+				_add_model_ruin(entry.rect, entry.model, entry.yaw, entry.scale)
 		# (the yard itself kept open)
 		_taken.append([c, yard_w * 0.4, 0.0])
 		_yards.append(c)
@@ -2162,6 +2182,21 @@ func _add_model_ruin(rect: Rect2, name: String, yaw: float, k: float) -> void:
 	ruin.model_yaw = yaw
 	ruin.model_scale = k
 	ruin.storeys = 1
+	ruin.size = rect.size
+	ruin.position = rect.get_center()
+	ruin.seed_value = randi()
+	for circle in ruin.footprint_circles():
+		_taken.append([circle[0], circle[1], circle[1], true])
+	_ruins.append(rect)
+	get_parent().add_child.call_deferred(ruin)
+
+
+## (a heap of rubble at `rect` where a building came down - CityBuild's, as the ruined city's fallen ones)
+func _add_rubble_ruin(rect: Rect2) -> void:
+	var ruin := Ruin.new()
+	ruin.name = "Ruin%d" % _ruins.size()
+	ruin.kind = "rubble"
+	ruin.storeys = 0
 	ruin.size = rect.size
 	ruin.position = rect.get_center()
 	ruin.seed_value = randi()

@@ -541,8 +541,8 @@ func _ready() -> void:
 	_cliff = MapGenerator.current_theme.begins_with("coast_cliff")
 	_city = MapGenerator.current_theme.begins_with("city")
 	# (and the other villages laid out the same way - the Japanese, the English: a style with "farm")
-	_farm = (MapGenerator.THEMES.get(MapGenerator.current_theme, {}) as Dictionary).has("farm")
-	_dry_farm = bool((MapGenerator.THEMES.get(MapGenerator.current_theme, {}) as Dictionary).get("oasis_meadow", false))
+	_farm = MapGenerator.spec().has("farm")
+	_dry_farm = bool(MapGenerator.spec().get("oasis_meadow", false))
 	Foliage.set_wind(Foliage.WIND)
 	_rng.seed = 11
 	player = main.get_node("Player")
@@ -605,11 +605,12 @@ func _build() -> void:
 		_flock.setup(self, map_style())
 	_trees_and_rocks()
 	# (user request: the human world's buildings old, the ruined city's rusted - the style's "aged")
-	CityBuild.aged = (MapGenerator.THEMES.get(MapGenerator.current_theme, {}) as Dictionary).get("aged", {})
+	# (the map's own - a level may weather its style harder: 12-3, the Chinese town in ruins)
+	CityBuild.aged = MapGenerator.spec().get("aged", {})
 	if _city:
 		_ruin_mat = CityBuild.build(self, get_tree().get_nodes_in_group("ruins"), land_y)
 		CityBuild.props(self, get_tree().get_nodes_in_group("street_props"), land_y)
-		var sky: Array = MapGenerator.THEMES[MapGenerator.current_theme].get("ruins", {}).get("skyline", [])
+		var sky: Array = MapGenerator.spec().get("ruins", {}).get("skyline", [])
 		CityBuild.skyline(self, sky, _map_rect(), land_y, _rng,
 			func(p: Vector2) -> bool: return _river_zones.is_empty() or _depth(p, _river_zones) < -RIVER_TREES_BACK * 2.0)
 		_ruin_mat.set_shader_parameter("fade_min", FADE_NEAR)

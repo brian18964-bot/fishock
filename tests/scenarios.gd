@@ -187,6 +187,7 @@ const TESTS := [
 	"test_clipping_book",
 	"test_news_chapter_reminder",
 	"test_story_words",
+	"test_canal_ruins",
 	"test_human_seasons_and_random_camp",
 	"test_things_off_the_edge_strip",
 	"test_cliff_altar_inland",
@@ -14456,7 +14457,8 @@ func test_rivers() -> void:
 			var along := Player.WORLD_WIDTH if axis == Vector2.RIGHT else Player.WORLD_HEIGHT
 			if line[0].dot(axis) > -100.0 or line[line.size() - 1].dot(axis) < along + 100.0:
 				why.append("not edge to edge")
-			if MapGenerator.river_canal != (gen.theme_name == "city"):
+			if MapGenerator.river_canal != bool((gen.theme.get("river", {}) as Dictionary).get("canal", false)) \
+					or (gen.theme_name == "city" and not MapGenerator.river_canal):
 				why.append("canal %s" % str(MapGenerator.river_canal))
 			var k := MapGenerator._pond_scale()
 			for i in line.size():
@@ -15698,6 +15700,51 @@ func test_story_words() -> void:
 	Profile._save()
 
 
+func test_canal_ruins() -> void:
+	# User request (12/8, "6B"): 12-3 舊運河區 is on Fuzhou's south bank in the outline (Willow, the old altar, the Lin
+	# family), so it's the Chinese town's houses and shops gone to ruin rather than the city's streets - weathered
+	# hardest, a share of them fallen to rubble, its river a walled canal under stone bridges, its plots gone to
+	# grass, crows about and no hens; its fish still the ruined city's, so the night's as hard as it was.
+	var r: Dictionary = camp().rules_for("12-3")
+	check(str(r.theme) == "china" and str(r.waters) == "city" and float((r.mods.farm as Dictionary).fallen) > 0.0
+		and r.fish == ["redtail_catfish", "two_headed_carp"] and float(r.quota) == 28.0 and float(r.day) == 330.0,
+		"12-3: the Chinese town's style, the city's waters, its fish, quota and night as they were")
+	Campaign.dev_all_open = true
+	var fallen := 0
+	var standing := []
+	for k in 3:
+		seed(70 + k)
+		await play_level("12-3")
+		var view: RunView3D = null
+		for _i in 900:
+			view = RunView3D.active
+			if view != null and view.built:
+				break
+			await frames(1)
+		var gen = main.get_node("MapGenerator")
+		var ruins := get_tree().get_nodes_in_group("ruins")
+		fallen += ruins.filter(func(x): return x.kind == "rubble").size()
+		for x in ruins.filter(func(x): return x.kind == "model"):
+			standing.append(str(x.model))
+		var animals := get_tree().get_nodes_in_group("critters").map(func(a): return str(a.species))
+		check(view != null and view.built and MapGenerator.current_theme == "china" and FishData.waters == "city"
+			and MapGenerator.river_canal and str((gen.theme.river as Dictionary).get("bridge", "")) == "stone",
+			"12-3 (%d): the Chinese town, the city's waters, a canal under stone bridges" % k)
+		check(CityBuild.aged.get("age", 0.0) == 1.0 and float(CityBuild.aged.get("moss", 0.0)) > float(MapGenerator.THEMES.china.aged.moss)
+			and float(CityBuild.aged.get("rust", 0.0)) > 0.0, "weathered harder than the living town (%s)" % str(CityBuild.aged))
+		check(not animals.has("chicken") and not animals.has("rooster"), "no hens in a ruin (%s)" % str(animals))
+		var crops := get_tree().get_nodes_in_group("farm_fields").map(func(f): return str(f.get("crop")))
+		check(crops.all(func(c): return c == "pasture"), "its plots gone to grass (%s)" % str(crops))
+	check(fallen >= 1 and standing.has("cn_hall") and standing.all(func(m): return m.begins_with("cn_")),
+		"over three maps: %d fallen to rubble, the temple hall standing, the rest the town's own (%s)" % [fallen, str(standing)])
+	# (the living town the same as ever: none fallen, its own waters)
+	seed(5)
+	await play_level("8-1")
+	await frames(30)
+	check(FishData.waters == "china" and get_tree().get_nodes_in_group("ruins").all(func(x): return x.kind != "rubble"),
+		"8-1: the living town - none fallen, its own waters")
+
+
 func test_field_maples() -> void:
 	# User request ("歐洲田野"): the user's European field maples made ours (tools/make_village_trees.py)
 	# - one in summer leaf, two turning - growing in the countryside and the English village: each
@@ -15785,9 +15832,11 @@ func test_farm_animals() -> void:
 
 func test_city_map() -> void:
 	var city: Array = camp().LEVELS.filter(func(l): return int(l.chapter) == 12)
-	check(city.size() == 5 and city.all(func(l): return str(l.rules.theme) == "city")
+	# (user request, 12/8 "6B": 12-3 the Chinese town in ruins - test_canal_ruins - its waters still the city's)
+	check(city.size() == 5 and city.all(func(l): return str(l.rules.theme) == ("china" if l.id == "12-3" else "city"))
+		and city.all(func(l): return str(l.rules.get("waters", l.rules.theme)) == "city")
 		and city.map(func(l): return str(l.rules.map)) == ["S", "M", "L", "L", "XL"]
-		and camp().chapter(12).name == "荒廢都市", "chapter 12, 荒廢都市: five branches on the city map, small to extra large")
+		and camp().chapter(12).name == "荒廢都市", "chapter 12, 荒廢都市: five branches, four on the city map, small to extra large")
 	var new_fish := ["flowerhorn", "koi", "blood_parrot", "discus", "asian_arowana", "guppy", "clown_knifefish",
 		"redtail_catfish", "electric_eel", "tarpon"]
 	var fish_ok := true

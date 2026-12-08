@@ -396,8 +396,27 @@ const LEVELS := [
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到小丑刀"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 260}},
 	{"id": "12-3", "chapter": 12, "name": "舊運河區", "teach": "霧裡的運河與水鬼",
-		"intro": "運河兩岸的樓都空了。起霧的晚上，水裡有東西在動。",
-		"rules": {"theme": "city", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 4, "fish": ["redtail_catfish", "two_headed_carp"], "fish_epic": []},
+		"intro": "運河兩岸的老屋都空了，有幾間已經塌成瓦礫。起霧的晚上，水裡有東西在動。",
+		# User request (12/8, "6B"): the outline puts 12-3 in Fuzhou, on the south bank (Willow, the old altar, the Lin
+		# family - docs/MAIN_STORY_OUTLINE.md §12), so it's the Chinese town's houses and shops gone to ruin, not the
+		# city's streets: weathered hardest, mossy and rust-streaked, a share of them fallen to rubble; its river the
+		# canal, walled, under stone bridges; its plots gone to grass behind broken tile walls; its lanterns mostly
+		# dark; crows, no hens. Its waters stay the ruined city's (the chapter's fish, the night as hard as it was).
+		"rules": {"theme": "china", "waters": "city", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 4,
+			"mods": {"aged": {"age": 1.0, "moss": 0.75, "rust": 0.35},
+				"river": {"half": Vector2(85.0, 85.0), "canal": true, "bridge": "stone"},
+				"trees": 22,
+				"farm": {"houses": ["cn_house", "cn_shop_1", "cn_shop_2", "cn_shop_3", "cn_shop_4"],
+					"barns": ["cn_shop_1", "cn_shop_2", "cn_shop_3", "cn_shop_4", "cn_house"], "extras": ["cn_tower"], "extra": Vector2i(0, 1),
+					"fallen": 0.3, "fields": 2, "crops": {"pasture": 1.0}, "fenced": 0.6},
+				"yard": {"lit_most": 2, "things": [
+					{"kind": "lantern", "models": ["cn_red_lantern"], "count": 6, "where": "track", "lit": 0.15, "size": Vector2(8, 0)},
+					{"kind": "lamp", "models": ["cn_lamp_1", "cn_lamp_2", "cn_lamp_3", "cn_lamp_4"], "count": 3, "lit": 0.15, "size": Vector2(14, 0)},
+					{"kind": "jar", "models": ["cn_jar"], "count": 3, "where": "building", "size": Vector2(15, 0)},
+					{"kind": "well", "models": ["cn_well"], "count": 1, "size": Vector2(20, 0)}]},
+				"animal_count": 1, "animals": {"crow": 1.0},
+				"shore_extras": {"reeds": 0.22, "lilypad": 0.06, "driftwood": 0.04}},
+			"fish": ["redtail_catfish", "two_headed_carp"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到紅尾鯰或雙頭變異鯉"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 300}},
 	{"id": "12-4", "chapter": 12, "name": "塌陷地鐵坑", "teach": "野狗出沒",
