@@ -233,7 +233,9 @@ func _ready() -> void:
 	_fire()
 	_seats()
 	_crate()
-	_bookshelf()
+	# (user request, 12/8: no shelf till the books do something - Books.enabled)
+	if Books.enabled:
+		_bookshelf()
 	_tent()
 	_drums()
 	_stone()
@@ -409,7 +411,8 @@ func _places() -> void:
 	_spot("crate", CRATE_AT + crate_side * 0.94 * CRATE_SCALE, CRATE_AT)
 	_spot("pack", BACKPACK_AT + Vector3(0.15, 0, 0.62), BACKPACK_AT)
 	_spot("trough", TROUGH_AT + Vector3(-1.05, 0, 0.1), TROUGH_AT)
-	_spot("shelf", BOOKSHELF_AT + SHELF_FRONT * 0.8, BOOKSHELF_AT)
+	if Books.enabled:
+		_spot("shelf", BOOKSHELF_AT + SHELF_FRONT * 0.8, BOOKSHELF_AT)
 	for name in ["crate", "pack", "trough"]:
 		_laid_out[name] = spots[name].at
 	# (a bigger one's belly and head went into the drum any nearer)
@@ -445,8 +448,9 @@ func _places() -> void:
 	for p in _edge_trees:
 		obstacles.append(_round(p, 0.42))
 	# (the bookshelf, along its length)
-	var shelf_along := Vector3(SHELF_FRONT.z, 0, -SHELF_FRONT.x) * (SHELF_SIZE.x * 0.5 - 0.12)
-	obstacles.append([BOOKSHELF_AT - shelf_along, BOOKSHELF_AT + shelf_along, 0.26])
+	if Books.enabled:
+		var shelf_along := Vector3(SHELF_FRONT.z, 0, -SHELF_FRONT.x) * (SHELF_SIZE.x * 0.5 - 0.12)
+		obstacles.append([BOOKSHELF_AT - shelf_along, BOOKSHELF_AT + shelf_along, 0.26])
 	for i in SEATS.size():
 		var f := seat_facing(i)
 		var along := Vector3(-f.z, 0, f.x)

@@ -13,6 +13,10 @@ const DATA := "res://assets/data/books.json"
 ## Mesopotamian tales, the Chinese town's the Chinese classics, the English village's the Greek and the European
 ## ones, the Japanese village's Einstein's (his 1922 visit, Kyushu its last stop), and on the Lin family's south bank
 ## in Fuzhou (12-3) a Ming novel. One a night, its branch's next not yet found (Campaign.book_for_run). Ours to change.
+## User request (12/8: "書架先取消，待我想好書的功能後再新增"): the books are off until the user has decided what
+## they do - none lie on the maps, the camp has no shelf and its menu no 書架. All of it stays (WHERE, BookFind,
+## BookShelf, CampStage's shelf), to come back on when this is true again.
+static var enabled := false
 const WHERE := {
 	"arabian": "7-1", "gilgamesh": "7-5",
 	"lunyu": "8-1", "shijing": "8-2", "shanhai": "8-3", "daodejing": "8-4", "bencao": "8-4", "sunzi": "8-5",

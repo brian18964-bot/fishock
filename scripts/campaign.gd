@@ -693,7 +693,7 @@ func news_branch() -> String:
 ## before its lesson (LESSONS "book") nor on a map made at random.
 func book_for_run() -> String:
 	var branch := news_branch()
-	if branch == "" or not taught("book"):
+	if branch == "" or not taught("book") or not Books.enabled:
 		return ""
 	for id in Books.in_branch(branch):
 		if not Profile.book_found(str(id)):

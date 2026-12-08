@@ -358,6 +358,9 @@ func _build() -> void:
 		list.custom_minimum_size = Vector2(274, 0)
 		col.add_theme_constant_override("separation", 4)
 		for e in ENTRIES:
+			# (user request, 12/8: no 書架 till the books do something - Books.enabled)
+			if e[0] == "bookshelf" and not Books.enabled:
+				continue
 			var b := _entry(e[0], e[1], e[2])
 			b.custom_minimum_size.y = 60
 			col.add_child(b)

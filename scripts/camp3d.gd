@@ -37,6 +37,7 @@ const MERCHANT_ROOM := 0.55
 ## The menu along the bottom: [page, its name].
 ## (user request: 出發 is a button of its own beside it now, not one of these)
 ## (user request, 12/6: 剪報冊 - the records found on the maps)
+## (書架 only with the books on - Books.enabled; user request, 12/8: off till they do something)
 const QUICK := [["shop", "商店"], ["warehouse", "倉庫"], ["equipment", "裝備"], ["fish_tank", "魚缸"], ["clippings", "剪報冊"],
 	["bookshelf", "書架"]]
 
@@ -95,7 +96,8 @@ func _build() -> void:
 	bar.name = "QuickMenu"
 	bar.add_theme_constant_override("separation", 6)
 	bar.visible = false
-	for entry in QUICK:
+	var quick := QUICK.filter(func(e): return e[0] != "bookshelf" or Books.enabled)
+	for entry in quick:
 		var b := UiKit.button(entry[1], 16, "red" if entry[0] == "journey" else "gray")
 		b.name = "Quick_" + entry[0]
 		b.custom_minimum_size = Vector2(116, 42)
@@ -105,7 +107,7 @@ func _build() -> void:
 			quick(page))
 		bar.add_child(b)
 	_home.add_child(bar)
-	bar.position = Vector2(828, 476 - QUICK.size() * 48)
+	bar.position = Vector2(828, 476 - quick.size() * 48)
 	var menu := UiKit.button("功能 ▲", 17, "red")
 	menu.name = "QuickToggle"
 	menu.position = Vector2(828, 478)

@@ -15751,7 +15751,29 @@ func test_books_found_and_shelved() -> void:
 	# User request (12/8, "5A": the books only in the human world - chapters 7 to 12 - "收進營地看得見的書架"): each of
 	# the 18 lies in one branch of the human world (Books.WHERE), one a night by a house's wall, picked up after its
 	# lesson (7-1) and kept, then standing on the camp's shelf in its cover's colour and looked at on its page.
+	# User request (12/8, later: "書架先取消，待我想好書的功能後再新增"): all of it off for now (Books.enabled) - no
+	# book on a map, no shelf at the camp, no 書架 in its menu; tested on below, as it'll be when it's back.
 	var saved := Profile.snapshot()
+	check(not Books.enabled, "the books off till the user has decided what they do")
+	Campaign.dev_all_open = true
+	Profile.books = {"found": [], "read": []}
+	seed(40)
+	await play_level("8-4")
+	await frames(30)
+	check(get_tree().get_nodes_in_group("book_finds").is_empty() and Campaign.book_for_run() == "", "off: none on 8-4's map")
+	GameState.last_return = ""
+	Profile.story = {"seen": ["wake", "home"], "chapters": []}
+	TitleScreen.sound_unlocked = true
+	var off_camp = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(off_camp)
+	await seconds(1.0)
+	var off_stage: CampStage = off_camp.find_child("Camp", true, false)
+	check(off_stage != null and not off_stage.hotspots.has("bookshelf") and off_stage.find_child("Bookshelf", true, false) == null
+		and off_camp.find_child("Quick_bookshelf", true, false) == null and off_camp.find_child("Quick_clippings", true, false) != null,
+		"off: no shelf at the camp, no 書架 in its menu (剪報冊 still)")
+	off_camp.queue_free()
+	await frames(2)
+	Books.enabled = true
 	var human := ["adobe", "china", "england", "japan", "countryside", "city"]
 	var bad := []
 	for b: Dictionary in Books.all():
@@ -15838,6 +15860,7 @@ func test_books_found_and_shelved() -> void:
 	Profile.books = {"found": [], "read": []}
 	Profile.load_data(data)
 	check(Profile.book_found("bencao") and Profile.book_read("daodejing"), "kept with the save")
+	Books.enabled = false
 	Profile.load_data(saved)
 	Profile._save()
 
