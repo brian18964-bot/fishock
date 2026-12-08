@@ -14649,6 +14649,7 @@ func test_shop_category_list() -> void:
 ## first one's opening says it's the first of the human world, the city's that it's the last. A
 ## profile saved before has its stars, bonuses and achievements moved to the new numbers, once.
 func test_human_world_era_order() -> void:
+	# (each chapter's waters its style's - 12-3, the Chinese town in ruins, keeps the city's: test_canal_ruins)
 	var names := ["土屋聚落", "中式古鎮", "英式村莊", "日式山村", "鄉村", "荒廢都市"]
 	var themes := ["adobe", "china", "england", "japan", "countryside", "city"]
 	var ok := true
@@ -14656,7 +14657,7 @@ func test_human_world_era_order() -> void:
 		var ch := 7 + k
 		var levels: Array = camp().LEVELS.filter(func(l): return int(l.chapter) == ch)
 		ok = ok and camp().chapter(ch).name == names[k] and levels.size() == 5 \
-			and levels.all(func(l): return str(l.rules.theme) == themes[k] and str(l.id).begins_with("%d-" % ch)) \
+			and levels.all(func(l): return str(l.rules.get("waters", l.rules.theme)) == themes[k] and str(l.id).begins_with("%d-" % ch)) \
 			and str(DepartChooser.RUIN_MAPS[k][0]) == themes[k]
 		var ach: Array = camp().ACHIEVEMENTS.filter(func(a): return a[0] == "chapter_%d" % ch)
 		ok = ok and ach.size() == 1 and str(ach[0][3]).contains(names[k]) and int((ach[0][5] as Dictionary).chapter) == ch
