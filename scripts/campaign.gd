@@ -495,7 +495,7 @@ const ACHIEVEMENTS := [
 	["pure_20", "邪祭", "純淨之手", "沒有邪惡供品成功離開 20 次", 150, {"life": "pure_escape", "min": 20}],
 	["rotten_10", "邪祭", "腐敗的饋贈", "獻祭 10 條腐魚", 100, {"life": "rotten_sacrifice", "min": 10}],
 	["regular", "營地", "老主顧", "跟青蛙商人買東西 20 次", 100, {"life": "purchases", "min": 20}],
-	["willow_10", "營地", "柳靈之友", "跟柳靈說話 10 次", 80, {"life": "willow_talk", "min": 10}],
+	["willow_10", "營地", "老龜之友", "跟老龜說話 10 次", 80, {"life": "willow_talk", "min": 10}],
 	["dancer", "隱藏", "水鬼的舞伴", "一輪裡被水鬼抓 3 次還成功離開", 100, {"run": "water_ghost_hit", "min": 3, "won": true}],
 	["feeder", "隱藏", "餵龍人", "一輪裡用魚引開龍 3 次", 100, {"run": "big_ghost_lured", "min": 3}],
 	["one_cast", "隱藏", "一竿入魂", "一輪的第一竿就釣到遠海大魚", 80, {"run": "first_cast_far", "min": 1}],
@@ -615,7 +615,7 @@ const TUTORIALS := {
 	],
 	"offerings": [
 		["這次額度滿了先別急著走。", {"stat": "quota_met", "min": 1}, ""],
-		["繼續獻祭，供品池會多出更好的供品。跟柳靈說話，可以知道有哪些。", {"stat": "willow_talk", "min": 1}, "willow"],
+		["繼續獻祭，供品池會多出更好的供品。跟老龜說話，可以知道有哪些。", {"stat": "willow_talk", "min": 1}, "willow"],
 		["但供品裡可能藏著邪惡的東西，滿三個就全部泡湯。見好就收。", {"stat": "escaped", "min": 1}, "escape"],
 	],
 	"rotten": [

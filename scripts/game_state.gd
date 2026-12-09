@@ -894,7 +894,7 @@ func _kept_news_words() -> String:
 	if not Profile.news.get("kept_told", false):
 		Profile.news["kept_told"] = true
 		Profile._save()
-		words += "\n柳說過：「魚是那片水的，紀錄不是。」"
+		words += "\n老龜說過：「魚是那片水的，紀錄不是。」"
 	return words
 
 

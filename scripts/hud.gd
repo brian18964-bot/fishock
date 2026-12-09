@@ -264,7 +264,7 @@ func _on_run_ended(success: bool, message: String) -> void:
 		extra += "\n成就達成：%s（+%d 金幣）" % [a[2], int(a[4])]
 	# (user request, 12/6: a free run on a branch hands over its core records too, out by the stone)
 	for id in Campaign.result.get("news_given", []):
-		extra += "\n柳交給你一份舊紀錄：〈%s〉" % str(Newspapers.find(str(id)).get("headline", ""))
+		extra += "\n老龜交給你一份舊紀錄：〈%s〉" % str(Newspapers.find(str(id)).get("headline", ""))
 	message += extra
 	# (User request: on a layer of its own over the touch buttons and the
 	# cards - the light and 誘惑 buttons were drawn over it.)

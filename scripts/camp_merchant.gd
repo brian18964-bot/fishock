@@ -1,12 +1,10 @@
 class_name CampMerchant
 extends Node3D
 
-## The frog merchant (assets/models/camp/frog_merchant.glb: the sculpt
-## rigged and animated by tools/rig_frog.py - Idle, Walk, Talk) pottering
-## about his stall and down to his boat (user request: from the shop to
-## the boat, now and then inside - in by the back, not through the walls):
-## from place to place along `links`, walking, then a while standing,
-## looking at what that place looks at.
+## The frog merchant pottering about his stall and down to his boat (user
+## request: from the shop to the boat, now and then inside - in by the
+## back, not through the walls): from place to place along `links`,
+## walking, then a while standing, looking at what that place looks at.
 ##   places:  name -> [where (stage), what he looks at there]
 ##   links:   name -> the places he can go on to from there
 ##   through: places he only passes by (round the back)
@@ -14,10 +12,19 @@ extends Node3D
 ## And visited (CampLife "merchant"; user request: the two of them meet):
 ## visit() - he goes on to the next place he can be met at and stops there,
 ## turned to the visitor; talk() as they talk; release() and he goes on.
+##
+## User request (12/9, "青蛙取代商人"): he's the user's Dapper Frog Gentleman now
+## (assets/models/characters/frog.glb - tools/build_meshy_character.py "frog",
+## on the game's skeleton, so he moves with every character's clips: Idle,
+## Walk, Idle_Talking), carried by a CharacterRig as Mr. Croc is - in place
+## of the old sculpt (camp/frog_merchant.glb, its three clips of its own).
 
-const MODEL := "res://assets/models/camp/frog_merchant.glb"
+const MODEL_ID := "frog"
+## (his clips by what he's doing)
+const CLIPS := {"Walk": "Walk", "Talk": "Idle_Talking"}
 const SPEED := 0.32
-## Walk's own pace (full size): the ground a cycle (a second) covers.
+## Walk's own pace (full size, m/s) where his body's not been measured
+## (CharacterArt.walk_pace - tools/measure_bodies.gd).
 const WALK_PACE := 0.55
 const STAY := Vector2(4.0, 10.0)
 ## A visit that never comes to talk (the visitor called away) ends itself.
@@ -31,8 +38,8 @@ var at := ""
 ## Being visited: the visitor (it faces it), or null.
 var visitor: Node3D
 
+var rig: CharacterRig
 var _body: MeshInstance3D
-var _anim: AnimationPlayer
 var _to := ""
 var _from := ""
 var _meet := ""
@@ -43,19 +50,14 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 23
-	if ResourceLoader.exists(MODEL):
-		var model: Node3D = (load(MODEL) as PackedScene).instantiate()
-		add_child(model)
-		for mi in model.find_children("*", "MeshInstance3D", true, false):
-			_body = mi
-			_body.material_override = CampModel.material("frog_merchant")
-			break
-		var players := model.find_children("*", "AnimationPlayer", true, false)
-		if not players.is_empty():
-			_anim = players[0]
-			for clip in ["Idle", "Walk", "Talk"]:
-				if _anim.has_animation(clip):
-					_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	rig = CharacterRig.new()
+	rig.fixed = MODEL_ID
+	rig.hold_gear = false
+	rig.follow_profile = false
+	add_child(rig)
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		_body = mi
+		break
 	if at == "" and not places.is_empty():
 		at = places.keys()[0]
 	if at != "":
@@ -163,12 +165,22 @@ func _go(place: String) -> void:
 
 
 func _play(clip: String) -> void:
-	if _anim == null or not _anim.has_animation(clip):
+	if rig == null or rig.anim == null:
 		return
-	if _anim.current_animation != clip:
-		_anim.play(clip, 0.3)
+	var anim := rig.anim
+	if clip == "Idle":
+		anim.speed_scale = 1.0
+		if not anim.current_animation.begins_with("Idle") or anim.current_animation == CLIPS.Talk:
+			rig.play_idle()
+		return
+	var name: String = CLIPS.get(clip, clip)
+	if not anim.has_animation(name):
+		return
+	anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
+	if anim.current_animation != name:
+		anim.play(name, 0.3)
 	# The legs keep pace with the ground covered (his size counted).
-	_anim.speed_scale = SPEED / (WALK_PACE * scale.x) if clip == "Walk" else 1.0
+	anim.speed_scale = SPEED / (CharacterArt.walk_pace(MODEL_ID, WALK_PACE) * scale.x) if clip == "Walk" else 1.0
 
 
 func _yaw_to(target: Vector3) -> float:

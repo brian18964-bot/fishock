@@ -1,8 +1,10 @@
 class_name Willow
 extends Node2D
 
-## User request: Willow, a harmless NPC by the altar (the user's little
-## horned creature with its staff - tools/render_characters.py, 8 facings).
+## User request: Willow, a harmless NPC by the altar (first the user's little
+## horned creature with its staff - tools/render_characters.py, 8 facings;
+## user request, 12/9, "老龜取代柳": the old turtle with its crook now, in 3D -
+## RunView3D's CREATURE_MODEL; it's still called Willow in the code).
 ## It potters about near the altar at random, stopping now and then; when
 ## the player comes close while it's standing still it turns to watch
 ## them.
@@ -22,6 +24,8 @@ const WATCH_RANGE := 170.0
 const RING := Vector2(52.0, 100.0)
 const SPEED := 20.0
 const PAUSE := Vector2(1.5, 4.5)
+## (s: a stroll given up after this long)
+const STROLL_MAX := 6.0
 ## Where it stands to tend the altar: just in front of it.
 const FRONT := Vector2(0.0, 50.0)
 const TEND_FROM := 1.0 / 3.0
@@ -29,13 +33,23 @@ const DIR_UP := 4
 const DIR_DOWN := 0
 
 var _time := randf() * 5.0
+## Its own dice for its strolls (seeded off its breathing's start, no draw of its own): the game's
+## shared random numbers left as they were, so what else is rolled in a night rolls as before.
+var _rng := _dice(_time)
 var _target := Vector2.ZERO
 var _pause := 1.0
 var _walking := false
 var _dir := 0
 var _rite := 0.0  # 0..1, easing into and out of the rite
+var _stroll_time := 0.0
 
 @onready var visual: Sprite2D = $Visual
+
+
+static func _dice(from: float) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(from * 1000003.0)
+	return r
 
 
 func _ready() -> void:
@@ -78,14 +92,27 @@ func _process(delta: float) -> void:
 			else:
 				_dir = DIR_DOWN
 				_watch(player)
-	else:
-		# User decision (3D): its model has no legs that walk (no rig) -
-		# a figure gliding about would be a statue sliding. It keeps its
-		# place before the altar, turning to watch the traveller.
-		_walking = false
-		if altar != null and global_position.distance_to(altar.global_position + FRONT) > 1.5:
-			global_position = altar.global_position + FRONT
-		_watch(player)
+	elif altar != null:
+		# User request (12/9, "老龜取代柳"): the old turtle has legs that walk (the game's
+		# skeleton and clips - RunView3D), so it potters about near the altar again as first
+		# asked, stopping now and then and watching the traveller when they're near (the
+		# willow before it had no rig and kept its place, a figure gliding about being a
+		# statue sliding). A stroll that gets nowhere (round a rock) is given up after STROLL_MAX s.
+		if _walking:
+			_stroll_time += delta
+			var was := global_position
+			_step_to(_target, delta)
+			if global_position.distance_to(_target) < 2.0 or _stroll_time > STROLL_MAX or global_position.distance_to(was) < 0.01:
+				_walking = false
+				_pause = _rng.randf_range(PAUSE.x, PAUSE.y)
+		else:
+			_pause -= delta
+			_watch(player)
+			if _pause <= 0.0:
+				var a := _rng.randf_range(0.15, PI - 0.15)
+				_target = altar.global_position + Vector2(cos(a), sin(a)) * _rng.randf_range(RING.x, RING.y)
+				_stroll_time = 0.0
+				_walking = true
 	visual.frame = _dir
 	# A little hop in its step; breathing when it stands.
 	var hop := absf(sin(_time * 9.0)) * 1.5 if _walking else 0.0

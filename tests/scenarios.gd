@@ -204,6 +204,7 @@ const TESTS := [
 	"test_critters_leave_edge_trees", "test_animals_go_round", "test_birds",
 	"test_water_ghost",
 	"test_willow_talk",
+	"test_turtle_by_the_altar",
 	"test_altar_corrosion",
 	"test_reset_run",
 	"test_shop_new_wares",
@@ -3956,6 +3957,15 @@ func test_main_menu() -> void:
 	frog._wait = 0.0
 	await seconds(1.0)
 	check(frog.position.distance_to(was) > 0.1 and frog.places.has("inside"), "the frog merchant potters about, now and then inside")
+	# User request (12/9, "青蛙取代商人"): he's the user's Dapper Frog Gentleman, on the game's skeleton - walking
+	# his Walk, his own picture on him.
+	var frog_tex := false
+	for mi in frog.rig.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+		frog_tex = frog_tex or (m != null and m.albedo_texture != null)
+	check(frog.rig != null and frog.rig.character == "frog" and frog.rig.skeleton != null and frog_tex
+		and frog.rig.anim.has_animation("Idle_Talking") and frog.rig.anim.current_animation == "Walk",
+		"the merchant's the new frog, walking his Walk (%s)" % (frog.rig.anim.current_animation if frog.rig and frog.rig.anim else "-"))
 	# The boat moored alongside the dock.
 	check(absf(CampStage.BOAT_AT.x - CampStage.DOCK_AT.x) < 1.3, "the boat lies alongside the dock")
 	check(title.find_child("CampList", true, false) == null, "no list of pages down the side")
@@ -4421,7 +4431,7 @@ func test_camp_life() -> void:
 	var talked := false
 	for _i in 1500:
 		await frames(1)
-		if frog._anim != null and frog._anim.current_animation == "Talk":
+		if frog.rig != null and frog.rig.anim != null and frog.rig.anim.current_animation == CampMerchant.CLIPS.Talk:
 			talked = true
 			break
 	var gap := frog.global_position - life.pivot.position
@@ -6059,7 +6069,7 @@ func test_willow_talk() -> void:
 	await seconds(10.0)
 	check(willow.can_talk(), "Willow can be talked to once the quota is met")
 	await put(willow.global_position + Vector2(0, 24))
-	check(player().interaction().get("verb", "") == "對話", "talk offered")
+	check(player().interaction().get("verb", "") == "對話" and player().interaction().get("name", "") == "老龜", "talk offered, to the old turtle")
 	await tap(KEY_E)
 	var box: DialogBox = null
 	for c in main.get_children():
@@ -6067,6 +6077,8 @@ func test_willow_talk() -> void:
 			box = c
 	check(box != null and box.is_open(), "the dialog opens")
 	check(box._text.text.contains("供品"), "it lists the offerings")
+	# (user request, 12/9 "老龜取代柳": the old turtle speaks, by name)
+	check(box._who.text == "老龜", "the old turtle speaks (%s)" % box._who.text)
 	await frames(2)
 	var vp := box.get_viewport().get_visible_rect()
 	check(vp.encloses(box.panel_rect()), "the whole box on the screen (%s in %s)" % [box.panel_rect(), vp])
@@ -6083,6 +6095,75 @@ func test_willow_talk() -> void:
 	await frames(2)
 	check(box.panel_rect().size.y < 260.0, "and a short one a small box again (%.0f)" % box.panel_rect().size.y)
 	box.close()
+
+
+## User request (12/9, "老龜取代柳"): the elder by the altar is the old turtle - the user's model on the game's
+## skeleton (RunView3D.CREATURE_MODEL), its crook in its right hand, upright with its foot on the ground as it
+## stands; it potters about near the altar (it has legs now), and praying is its rite before the altar.
+func test_turtle_by_the_altar() -> void:
+	await _fresh_game()
+	var view: RunView3D = null
+	for _i in 120:
+		view = RunView3D.active
+		if view != null and view.built:
+			break
+		await frames(1)
+	var willow: Node2D = main.get_node("Willow")
+	check(view != null and view._creatures.has(willow), "the elder by the altar as a model")
+	if view == null or not view._creatures.has(willow):
+		return
+	var c: Dictionary = view._creatures[willow]
+	var sk := (c.model as Node).find_children("*", "Skeleton3D", true, false)
+	check(not sk.is_empty() and (sk[0] as Skeleton3D).find_bone("hand_r") >= 0 and c.anim != null
+		and (c.anim as AnimationPlayer).has_animation("Pray") and (c.anim as AnimationPlayer).has_animation("Walk"),
+		"the old turtle: the game's skeleton, its clips")
+	var box := view._aabb(c.model)
+	check(absf(box.size.y - 1.5) < 0.12, "1.5 m tall (%.2f)" % box.size.y)
+	# (where the camera sees it: its clips play there)
+	await put(willow.global_position + Vector2(0, 60))
+	var start := willow.global_position
+	var moved := false
+	for _i in 60 * 12:
+		await frames(1)
+		if willow.global_position.distance_to(start) > 8.0:
+			moved = true
+	check(moved, "it potters about near the altar")
+	var altar: Node2D = main.get_node("Altar")
+	check(willow.global_position.distance_to(altar.global_position) < willow.RING.y + 40.0, "never far from it")
+	# Its crook, once it's stood in Idle: in its right hand, upright, its foot on the ground.
+	for _i in 60 * 10:
+		await frames(1)
+		if bool(c.get("crook_fit", false)):
+			break
+	var crook: Node3D = c.get("crook")
+	check(crook != null and bool(c.crook_fit) and crook.is_visible_in_tree(), "its crook in hand")
+	# (stood still again - in Idle - the crook upright, its foot on the ground)
+	for _i in 60 * 10:
+		await frames(1)
+		if c.clip == "Idle" and (c.anim as AnimationPlayer).current_animation_position > 0.3:
+			break
+	if crook != null:
+		var holder: Node3D = c.node
+		var foot := crook.global_position
+		var up := crook.global_basis.y.normalized()
+		check(c.clip == "Idle" and absf(foot.y - holder.global_position.y) < 0.12 and up.y > 0.9,
+			"stood: upright, its foot on the ground (%s, %.2f m off, %.2f up)" % [c.clip, foot.y - holder.global_position.y, up.y])
+	# The rite: a third of the way to the quota, before the altar - praying.
+	gs.quota_progress = gs.quota_target * 0.4
+	var prayed := false
+	for _i in 60 * 15:
+		await frames(1)
+		if willow.stage() == "tend" and c.clip == "Pray":
+			prayed = true
+			break
+	check(prayed, "before the altar, it prays (%s)" % c.clip)
+	await frames(2)
+	if crook != null:
+		var holder2: Node3D = c.node
+		check(bool(c.get("crook_planted", false)) and crook.get_parent() == holder2 and crook.global_basis.y.normalized().y > 0.95
+			and absf(crook.global_position.y - holder2.global_position.y) < 0.05,
+			"praying, its crook stood in the ground at its side (%s %s %.2f %.2f)" % [c.get("crook_planted"), crook.get_parent().name,
+				crook.global_basis.y.normalized().y, crook.global_position.y - holder2.global_position.y])
 
 
 func test_altar_corrosion() -> void:
@@ -15643,7 +15724,7 @@ func test_story_words() -> void:
 	get_tree().root.add_child(screen)
 	await seconds(1.0)
 	var say: WillowSay = screen.find_child("WillowSay", true, false)
-	check(say != null and say.current() == StoryLines.WAKE and say.speaker() == "柳" and say.lines.size() == 1,
+	check(say != null and say.current() == StoryLines.WAKE and say.speaker() == "老龜" and say.lines.size() == 1,
 		"the first morning: %s" % (say.current() if say != null else "nothing said"))
 	var play := screen.find_child("Play", true, false) as Control
 	check(say != null and play != null and not say.get_global_rect().intersects(play.get_global_rect())

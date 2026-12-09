@@ -159,4 +159,60 @@ CHARACTERS = {
         part_legs=0.72,
         mixamo_final="croc_tpose_mixamo.fbx",
     ),
+    # User request (12/9): "青蛙取代商人、老龜取代柳" - the camp's merchant and the elder by the altar,
+    # the user's Meshy models (Dapper Frog Gentleman, Peaceful Turtle Sage) on the game's skeleton, so they
+    # move with every character's clips. The joints are those of the user's own Mixamo rigs of them
+    # (Talking_1 the frog, Talking_2 the turtle - the turtle's first made whole by
+    # tools/fix_turtle_shell.py, its shell on the spine alone), read off in Meshy's frame.
+    "frog": dict(
+        # (the merchant's old size: he stands inside his stall - CampStage.MERCHANT_SCALE on top)
+        name="青蛙商人", meshy="Dapper_Frog_Gentleman", height=1.25,
+        joints=dict(
+            pelvis=(0.051, -0.127), spine_01=(0.042, 0.0), spine_02=(0.031, 0.149), spine_03=(0.018, 0.319),
+            neck_01=(0.004, 0.511), Head=(-0.071, 0.722), head_end=(-0.129, 0.887),
+            clavicle=(0.109, 0.005, 0.476), upperarm=(0.330, 0.007, 0.407), lowerarm=(0.472, -0.008, 0.304),
+            hand=(0.702, -0.139, 0.200), hand_end=(0.943, -0.223, 0.005),
+            thigh=(0.156, 0.034, -0.198), calf=(0.159, 0.031, -0.554), foot=(0.183, 0.122, -0.826),
+            ball=(0.321, -0.122, -0.916), toe=(0.373, -0.219, -0.919)),
+        ears=[],
+        tail=None,
+        paw=dict(fingers=4, pad=(0.70, 0.76, 0.42)),
+        mixamo="frog_mixamo.fbx",
+    ),
+    "turtle": dict(
+        # (an old one, a little shorter than the travellers)
+        name="老龜", meshy="Peaceful_Turtle_Sage", height=1.50,
+        joints=dict(
+            pelvis=(-0.068, -0.273), spine_01=(-0.070, -0.127), spine_02=(-0.073, 0.043), spine_03=(-0.076, 0.238),
+            neck_01=(-0.080, 0.457), Head=(-0.197, 0.726), head_end=(-0.292, 0.944),
+            clavicle=(0.114, -0.080, 0.403), upperarm=(0.347, -0.080, 0.295), lowerarm=(0.447, -0.080, 0.254),
+            hand=(0.623, -0.117, 0.229), hand_end=(0.825, -0.156, 0.124),
+            thigh=(0.153, -0.075, -0.354), calf=(0.198, -0.123, -0.651), foot=(0.195, -0.073, -0.851),
+            ball=(0.230, -0.150, -0.941), toe=(0.255, -0.206, -0.946)),
+        ears=[],
+        # (its short tail, under the shell's back rim)
+        tail=dict(root=(0.0, 0.17, -0.50), behind=0.15, below=-0.47, bones=2, angles=None, reach=0.05),
+        paw=dict(fingers=4, claw=True, pad=(0.40, 0.42, 0.34), claw_colour=(0.80, 0.76, 0.64)),
+        mixamo="turtle_mixamo.fbx",
+    ),
+    # User request (12/9): the clever crow who gathers the humans' relics (docs/CROW_PROMPT.md) - the user's Meshy
+    # "Clockwork Raven", its joints from the user's Mixamo rig (Talking_3). Mixamo gave its long tail fan to the two
+    # legs, its middle pulled apart as they move: here it's a tail, on bones of its own (EarTailSway). ("raven":
+    # the villages' little crow, run3d/crow.glb, has the name.)
+    "raven": dict(
+        # (a little shorter than the travellers - mine for now)
+        name="烏鴉", meshy="The_Clockwork_Raven", height=1.55,
+        joints=dict(
+            pelvis=(-0.082, 0.054), spine_01=(-0.079, 0.164), spine_02=(-0.074, 0.293), spine_03=(-0.069, 0.440),
+            neck_01=(-0.063, 0.605), Head=(-0.124, 0.759), head_end=(-0.193, 0.936),
+            clavicle=(0.067, -0.063, 0.578), upperarm=(0.207, -0.063, 0.523), lowerarm=(0.402, -0.069, 0.301),
+            hand=(0.579, -0.106, 0.131), hand_end=(0.730, -0.185, -0.086),
+            thigh=(0.102, -0.107, -0.007), calf=(0.118, -0.099, -0.429), foot=(0.152, -0.103, -0.864),
+            ball=(0.189, -0.236, -0.945), toe=(0.222, -0.333, -0.945)),
+        ears=[],
+        # (its tail fan, from under the jacket at the small of its back down behind its legs)
+        tail=dict(root=(0.0, 0.12, -0.05), behind=0.10, below=0.0, bones=3, angles=None, reach=0.06),
+        paw=dict(fingers=4, claw=True, pad=(0.12, 0.12, 0.13), claw_colour=(0.30, 0.30, 0.32)),
+        mixamo="raven_mixamo.fbx",
+    ),
 }

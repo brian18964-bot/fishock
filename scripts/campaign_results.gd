@@ -117,7 +117,7 @@ func _ready() -> void:
 	var given: Array = res.get("news_given", [])
 	if not given.is_empty():
 		var heads := given.map(func(i): return "〈%s〉" % str(Newspapers.find(str(i)).get("headline", "")))
-		var given_l := UiKit.label("柳交給你%s舊紀錄：%s（回營地在剪報冊讀）" % ["一份" if given.size() == 1 else "%d 份" % given.size(), "、".join(heads)], 14, Color(0.3, 0.22, 0.08), true, 0)
+		var given_l := UiKit.label("老龜交給你%s舊紀錄：%s（回營地在剪報冊讀）" % ["一份" if given.size() == 1 else "%d 份" % given.size(), "、".join(heads)], 14, Color(0.3, 0.22, 0.08), true, 0)
 		given_l.name = "NewsGiven"
 		given_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		given_l.custom_minimum_size.x = 500

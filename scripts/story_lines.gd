@@ -13,7 +13,8 @@ extends RefCounted
 ##                       water, has his word (CROC_ENDING)
 ## Nothing waits on them and no fight, chase or countdown is broken into: they're said at the camp.
 
-const WILLOW := "柳"
+## (user request, 12/9 "老龜取代柳": the elder is the old turtle now - its name as it speaks)
+const WILLOW := "老龜"
 const CROC := "鱷魚先生"
 const WAKE := "醒了？今天也去釣些魚吧。"
 const HOME := "回來就好。火還在呢。"

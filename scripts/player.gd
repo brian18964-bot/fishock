@@ -2651,7 +2651,8 @@ func interaction() -> Dictionary:
 	# talked to - it tells what offerings turned up.
 	var willow := get_tree().get_first_node_in_group("willow") as Node2D
 	if willow != null and willow.can_talk() and global_position.distance_to(willow.global_position) < TALK_RANGE:
-		return _offer(willow, "Willow", "對話", false, -34.0)
+		# (its name as shown - the old turtle now: user request, 12/9 "老龜取代柳")
+		return _offer(willow, StoryLines.WILLOW, "對話", false, -34.0)
 	var mushroom := reachable_mushroom()
 	if mushroom != null:
 		return _offer(mushroom, mushroom.label, "採集", false, -24.0)
@@ -2711,7 +2712,7 @@ func _talk_to_willow() -> void:
 		lines.append("・（什麼都沒有）")
 	lines.append("")
 	lines.append("「去渡石吧，離開時會帶走其中一份不是邪惡的供品——魚骨可以賣給商人。」")
-	box.say("Willow", "\n".join(lines))
+	box.say(StoryLines.WILLOW, "\n".join(lines))
 
 
 func _offer(node: Node2D, title: String, verb: String, hold: bool, lift: float) -> Dictionary:

@@ -4581,7 +4581,7 @@ const CREATURES := {
 	"cow": [1.5, "h", 0.0], "bull": [1.6, "h", 0.0], "donkey": [1.35, "h", 0.0], "alpaca": [1.6, "h", 0.0],
 	"rat": [0.8, "l", 0.0], "frog": [0.5, "l", 0.0], "snake": [1.3, "l", 0.0], "spider": [0.65, "l", 0.0],
 	"black_spider": [0.6, "l", 0.0], "wasp": [0.45, "l", 0.55], "grasshopper": [0.45, "l", 0.0],
-	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.2, "h", 0.0],
+	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.5, "h", 0.0],
 	# (the desert's: tools/make_desert_animals.py)
 	"hyena": [1.05, "h", 0.0], "camel": [2.4, "h", 0.0], "iguana": [0.85, "l", 0.0], "scorpion": [0.5, "l", 0.0],
 	# (the villages' farm animals and birds: tools/make_farm_animals.py - the crow's height its standing
@@ -4591,6 +4591,21 @@ const CREATURES := {
 }
 const CREATURE_DIR := "res://assets/models/run3d/"
 const BY_SCRIPT := {"ghost.gd": "ghost", "big_ghost.gd": "dragon", "water_ghost.gd": "water_ghost", "willow.gd": "willow"}
+## User request (12/9, "老龜取代柳"): the elder by the altar is the old turtle now - the user's Meshy
+## Peaceful Turtle Sage on the game's skeleton (assets/models/characters/turtle.glb, tools/
+## build_meshy_character.py "turtle", its shell kept whole by tools/fix_turtle_shell.py), with every
+## character's clips: Idle, Walk, and Pray as it tends the altar. In its right hand its crook (tools/
+## make_crook.py), its foot on the ground where the turtle stands. (Its size - 1.5 m, a little shorter than
+## the travellers - is mine for now; the user can change it.)
+const CREATURE_MODEL := {"willow": "res://assets/models/characters/turtle.glb"}
+const TURTLE_CROOK := "res://assets/models/run3d/turtle_crook.glb"
+## (the hand it holds the crook in; how far from the wrist to the knuckles its palm is)
+const CROOK_HAND := "hand_r"
+const CROOK_PALM := 0.55
+## Praying, its hands are at its chest: the crook's stood in the ground at its right side meanwhile (m, its
+## own frame: +x its left, +z ahead), and taken up again after - held in the praying hands it lay across
+## the air.
+const CROOK_PLANT := Vector3(-0.45, 0.0, 0.12)
 ## node -> {node: Node3D (the holder), model, anim, clip, yaw, last (2D pos)}
 var _creatures := {}
 var _rune_glow: Array = []
@@ -4648,9 +4663,13 @@ func _creature_kind(n: Node) -> String:
 		kind = (n as Critter).species
 	else:
 		kind = BY_SCRIPT.get(_script_name(n), "")
-	if kind == "" or not CREATURES.has(kind) or not ResourceLoader.exists(CREATURE_DIR + kind + ".glb"):
+	if kind == "" or not CREATURES.has(kind) or not ResourceLoader.exists(_creature_path(kind)):
 		return ""
 	return kind
+
+
+func _creature_path(kind: String) -> String:
+	return CREATURE_MODEL.get(kind, CREATURE_DIR + kind + ".glb")
 
 
 ## Under something shown as a model (its own pictures not stood up; its
@@ -4680,7 +4699,7 @@ func _add_creature(n: Node) -> void:
 	holder.name = "Creature_" + kind
 	add_child(holder)
 	var black := kind == "dragon" and _snow and ResourceLoader.exists(CREATURE_DIR + DRAGON_BLACK + ".glb")
-	var model: Node3D = (load(CREATURE_DIR + (DRAGON_BLACK if black else kind) + ".glb") as PackedScene).instantiate()
+	var model: Node3D = (load(CREATURE_DIR + DRAGON_BLACK + ".glb" if black else _creature_path(kind)) as PackedScene).instantiate()
 	holder.add_child(model)
 	var box := _aabb(model)
 	var spec: Array = CREATURES[kind]
@@ -4725,6 +4744,8 @@ func _add_creature(n: Node) -> void:
 			_creatures[n].gait = DragonGait.new(anim, mv, model.scale.x, 0.0)
 	if kind == "ghost" and ghost_mist:
 		_mist_ghost(_creatures[n], model)
+	if kind == "willow":
+		_turtle_crook(_creatures[n], model)
 
 
 const GHOST_MIST := preload("res://shaders/ghost_mist.gdshader")
@@ -5364,11 +5385,12 @@ static func _skinned_box(n: Node3D, m: MeshInstance3D, sk: Skeleton3D, b: AABB) 
 	return AABB(lo, hi - lo)
 
 
-## The ghosts and the willow came without pictures (their paint was
-## Blender's own): weathered here - their colours under a mottled grime -
-## and the ghosts a little see-through and lit from within.
+## The ghosts came without pictures (their paint was Blender's own):
+## weathered here - their colours under a mottled grime - and a little
+## see-through and lit from within. (The willow was too, until the old
+## turtle, with its own picture, took its place.)
 func _weather(model: Node3D, kind: String) -> void:
-	if not kind in ["ghost", "big_ghost", "water_ghost", "willow", "altar", "runes"]:
+	if not kind in ["ghost", "big_ghost", "water_ghost", "altar", "runes"]:
 		return
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.08
@@ -5535,12 +5557,6 @@ func _sync_creatures(delta: float) -> void:
 			var lean := clampf(speed * 0.12, 0.0, 0.3)
 			holder.rotation.x = lerpf(holder.rotation.x, lean, minf(1.0, delta * 4.0))
 			holder.scale = Vector3(1.0 - 0.04 * sin(c.time * 3.1), 1.0 + 0.05 * sin(c.time * 3.1), 1.0 - 0.04 * sin(c.time * 3.1))
-		elif kind == "willow":
-			# (no rig: it stands - breathing, and swaying in its rite)
-			var v2: Node2D = n.get("visual")
-			if v2 != null:
-				holder.rotation.z = v2.rotation
-				holder.scale = Vector3(1.0, v2.scale.y / maxf(v2.scale.x, 0.0001), 1.0)
 		if speed > 0.08 or (vel.length() / PX > 0.2):
 			var want := atan2(vel.x, vel.y)
 			c.yaw = lerp_angle(float(c.yaw), want, minf(1.0, delta * 6.0))
@@ -5664,6 +5680,20 @@ func _sync_creatures(delta: float) -> void:
 						rig.look_at = Vector3.INF
 			"water_ghost":
 				clip = "Claw" if int(n.get("_phase")) == 2 else "Walk"
+			"willow":
+				# (the old turtle: walking where the 2D one goes; stood before the altar in its rite,
+				# praying; otherwise standing, its crook in hand)
+				var moving := speed > (0.05 if c.clip == "Walk" else 0.12)
+				if moving:
+					clip = "Walk"
+					rate = clampf(speed / (CharacterArt.walk_pace("turtle", 0.45) * float(c.model.scale.x)), 0.5, 1.6)
+				else:
+					# (praying only once it's arrived before the altar - held up on its way there, it stands)
+					clip = "Pray" if str(n.call("stage")) == "tend" and not bool(n.get("_walking")) else "Idle"
+				if not bool(c.get("crook_fit", true)) and c.clip == "Idle" and anim.current_animation == "Idle" \
+						and anim.current_animation_position > 0.05:
+					_fit_crook(c)
+				_plant_crook(c, clip == "Pray")
 			_:
 				# (hysteresis: it starts walking past 0.12 m/s, stops under 0.05)
 				var moving := speed > (0.05 if c.clip in ["Walk", "Run"] else 0.12)
@@ -5677,6 +5707,66 @@ func _sync_creatures(delta: float) -> void:
 			c.clip = clip
 			anim.play(clip, 0.25)
 		anim.speed_scale = rate
+
+
+## The old turtle's crook in its right hand (CREATURE_MODEL): hung on the hand's bone, set the first
+## time it stands in Idle (_fit_crook) so that it's upright there, through its palm, its foot on the
+## ground - and from then on it goes with the hand (a little back and forth as it walks, up to its
+## chest as it prays). Its hook to the front.
+func _turtle_crook(c: Dictionary, model: Node3D) -> void:
+	if not ResourceLoader.exists(TURTLE_CROOK):
+		return
+	var sks := model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk: Skeleton3D = sks[0]
+	if sk.find_bone(CROOK_HAND) < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.name = "CrookHand"
+	att.bone_name = CROOK_HAND
+	sk.add_child(att)
+	var crook: Node3D = (load(TURTLE_CROOK) as PackedScene).instantiate()
+	crook.name = "Crook"
+	crook.visible = false
+	att.add_child(crook)
+	c.crook = crook
+	c.crook_hand = att
+	c.skel = sk
+	c.crook_fit = false
+
+
+func _fit_crook(c: Dictionary) -> void:
+	var sk: Skeleton3D = c.get("skel")
+	var crook: Node3D = c.get("crook")
+	c.crook_fit = true
+	if sk == null or crook == null:
+		return
+	var hand := sk.get_bone_global_pose(sk.find_bone(CROOK_HAND))
+	var palm := hand.origin
+	var knuckle := sk.find_bone("middle_01_r")
+	if knuckle >= 0:
+		palm = hand.origin.lerp(sk.get_bone_global_pose(knuckle).origin, CROOK_PALM)
+	# (upright in the skeleton's frame, its foot on the ground under the palm, its hook ahead)
+	var upright := Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(palm.x, 0.0, palm.z))
+	crook.transform = hand.affine_inverse() * upright
+	c.crook_hold = crook.transform
+	crook.visible = true
+
+
+## The crook stood in the ground at its side (planted) or back in its hand.
+func _plant_crook(c: Dictionary, planted: bool) -> void:
+	var crook: Node3D = c.get("crook")
+	if crook == null or not bool(c.get("crook_fit", false)) or planted == bool(c.get("crook_planted", false)):
+		return
+	c.crook_planted = planted
+	var k := float((c.model as Node3D).scale.x)
+	if planted:
+		crook.reparent(c.node, false)
+		crook.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE * k), CROOK_PLANT * k)
+	else:
+		crook.reparent(c.crook_hand, false)
+		crook.transform = c.crook_hold
 
 
 ## Is a point (a creature's feet) on the screen, or near enough its edge that what stands there

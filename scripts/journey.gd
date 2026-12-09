@@ -283,7 +283,7 @@ func _fill_card() -> void:
 	if str(r.tutorial) != "":
 		var hints := CheckButton.new()
 		hints.name = "Hints"
-		hints.text = "柳靈提示"
+		hints.text = "老龜提示"
 		hints.focus_mode = Control.FOCUS_NONE
 		hints.button_pressed = Profile.settings.get("hints", true)
 		hints.add_theme_font_size_override("font_size", 14)

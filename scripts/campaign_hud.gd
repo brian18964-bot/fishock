@@ -212,7 +212,8 @@ func _draw_box(s: Array, a := 1.0, counted := true) -> void:
 	var medal_c := r.position + Vector2(BOX_PAD + MEDAL / 2.0, h / 2.0)
 	_view.draw_circle(medal_c, MEDAL * 0.38, Color(0.12, 0.2, 0.12, a))
 	_view.draw_texture_rect(UiKit.tex("medallion"), Rect2(medal_c - Vector2.ONE * MEDAL / 2.0, Vector2.ONE * MEDAL), false, Color(1, 1, 1, a))
-	UiKit.draw_text(_view, medal_c + Vector2(-8, 6), "柳", 16, Color(UiKit.GOLD_BRIGHT, a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	# (the speaker's mark: the old turtle - user request, 12/9 "老龜取代柳")
+	UiKit.draw_text(_view, medal_c + Vector2(-8, 6), "龜", 16, Color(UiKit.GOLD_BRIGHT, a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	var tx := r.position.x + BOX_PAD + MEDAL + 10.0
 	var top := r.position.y + (h - lines * lh) / 2.0 + font.get_ascent(15)
 	_view.draw_multiline_string_outline(font, Vector2(tx, top), text,
