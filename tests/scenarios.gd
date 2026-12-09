@@ -15637,6 +15637,11 @@ func test_raven_chatter() -> void:
 		"never 人類 - the travellers meet the word in chapter 7, the crow's about from 2-2")
 	var long: Array = RavenLines.CHATTER.filter(func(l): return str(l).length() > 24)
 	check(long.is_empty(), "the lines over its head short enough for a bubble (%s)" % str(long))
+	# (the user's GPT batch, 12/9 - within the brief's lengths: the window's 36, a grumble's 20)
+	var wordy: Array = (RavenLines.HELLO + RavenLines.FISH + RavenLines.BONE + RavenLines.GOLD).filter(func(l): return str(l).length() > 36) \
+		+ RavenLines.SNUB.filter(func(l): return str(l).length() > 20)
+	check(wordy.is_empty() and RavenLines.CHATTER.size() + RavenLines.HELLO.size() + RavenLines.FISH.size() + RavenLines.BONE.size()
+		+ RavenLines.GOLD.size() + RavenLines.SNUB.size() == 66, "the window's lines and its grumbles within their lengths (%s)" % str(wordy))
 	var saved := Profile.snapshot()
 	Profile.news = {"found": [], "read": [], "remind": []}
 	Campaign.raven_odds = 1.0

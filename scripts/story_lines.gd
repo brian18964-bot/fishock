@@ -66,12 +66,24 @@ const CROC_ENDING := "坐吧，火旁邊暖和。"
 ##                 the invitation to sit (Mr. Croc's by the water, or the turtle's own once he's joined - INVITE),
 ##                 and the traveller comes and sits by it ("join"); the last word last
 ##   after it      it stays, sat by the fire; tapped, a word (AFTER) and the chapters' words to read again
-## These new lines are ours for now, till the user's GPT batch (docs/TURTLE_CAMP_PROMPT.md).
-const OPENING_GO := "我先到祭壇那頭等你。"
-const RELEASE := ["南岸的老規矩：送走一個人，就放一條魚回河裡。", "他們走的時候，沒有人替他們放。今晚，我來放。"]
-const INVITE := "坐下吧，陪我看一會兒火。"
-const AFTER := ["火還是那堆火，你也還是你。", "累了就坐一會兒，紀錄不會跑掉。", "今天的水，聞起來跟從前一樣。",
-	"有空的話，把找到的紀錄念給我聽。", "別走太遠，天亮前要回來。", "我年紀大了，記性只好寫在紙上。"]
+## These new lines are the user's GPT batch (12/9, from our brief docs/TURTLE_CAMP_PROMPT.md - its two other takes on
+## OPENING_GO kept there).
+const OPENING_GO := "我先過去，在祭壇旁等你。"
+const RELEASE := [
+	"從前南岸有人過世，就把他用過的水倒回河裡，再放一條魚。",
+	"今晚放這條魚，是想替那些沒被送別的人送行。",
+]
+const INVITE := "來，陪我坐一會兒吧。"
+const AFTER := [
+	"湖面這麼靜，坐著聽水聲也挺好的。",
+	"林家的相簿裡，那棵柳總是在老地方。",
+	"火還暖著，不急著出發。",
+	"有些舊字我也認不得，改天再一起看看吧。",
+	"魚在水裡游，我看上一整晚也不嫌膩。",
+	"夜裡的龍還在，回程時多留點心。",
+	"以前一到秋天，我就愛看柳葉順著水漂走。",
+	"你若又找到什麼舊紀錄，帶來一起讀吧。",
+]
 
 
 ## What's to be said at the camp now, as [speaker, line]s - each marked said (Profile.story) as it's
