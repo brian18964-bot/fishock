@@ -193,6 +193,16 @@ func treat(key: String) -> void:
 	treat_due = "tea" if key == "tea" else "food"
 
 
+## Seat `i`, or the other one if the old turtle's sat on it (CampTurtle - user request, 12/9 "AC合併").
+func free_seat(i: int) -> int:
+	if stage == null or stage.seat_taken != i:
+		return i
+	for k in CampStage.SEATS.size():
+		if k != stage.seat_taken:
+			return k
+	return i
+
+
 ## A step out to where there's room (ROOM) if it's somewhere tight - by the
 ## drum it leant on, the crate, a log - else nothing.
 func _step_clear() -> Array:
@@ -462,7 +472,7 @@ func _activity(name: String, t: int) -> Array:
 		"sit":
 			var plan: Array = []
 			if not seated:
-				plan = _go("seat_%d" % _rng.randi_range(0, CampStage.SEATS.size() - 1))
+				plan = _go("seat_%d" % free_seat(_rng.randi_range(0, CampStage.SEATS.size() - 1)))
 				plan += [{"do": "play", "clip": "Sitting_Enter"}, {"do": "call", "fn": func(): seated = true}]
 			var long := _span(SIT_TIME[t])
 			plan.append({"do": "loop", "clip": "Sitting_Idle", "time": long * 0.6})
@@ -603,7 +613,7 @@ func act_on(kind: String, part := 0, done := Callable()) -> bool:
 	var plan: Array = []
 	match kind:
 		"sit":
-			var seat := "seat_%d" % clampi(part, 0, CampStage.SEATS.size() - 1)
+			var seat := "seat_%d" % free_seat(clampi(part, 0, CampStage.SEATS.size() - 1))
 			if seated and pivot.position.distance_to(stage.spots[seat].at) < 0.6:
 				return true
 			plan = _get_up() + _go(seat) + [{"do": "play", "clip": "Sitting_Enter"}, {"do": "call", "fn": func(): seated = true},
@@ -643,6 +653,17 @@ func act_on(kind: String, part := 0, done := Callable()) -> bool:
 					{"do": "until", "time": TALK_MOST, "fn": func(t: float) -> bool:
 						return c.visitor == null or (t > TALK_OPENS and not c.held)}]
 			activity = "croc"
+		"turtle":
+			# (user request, 12/9 "AC合併": the old turtle sat by the fire after the story - over to it, a word, its
+			# window up - TitleScreen._turtle_talk)
+			var tu := stage.turtle
+			if tu == null or not stage.spots.has("turtle"):
+				plan = [{"do": "call", "fn": opens}]
+			else:
+				plan = _get_up() + [{"do": "walk", "spot": "turtle"}, {"do": "face", "spot": "turtle", "node": tu},
+					{"do": "loop", "clip": "Idle_Talking", "time": 1.4, "at": 0.45, "fn": opens},
+					{"do": "loop", "clip": _idle(), "time": 2.0}]
+			activity = "turtle"
 		"equipment":
 			# (user request: not in under it - too deep, too long: at its
 			# mouth, a hand to the flap, the page open)

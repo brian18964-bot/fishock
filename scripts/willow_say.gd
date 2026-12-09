@@ -6,7 +6,18 @@ extends Control
 ## A tap on it (or Space, Enter) says the next line; after the last it fades and `finished` is sent.
 ## It holds nothing else up: there's no shade over the camp, and its things are still tapped round it.
 
+## User request (12/9, "AC合併 也把放魚加進去"): a line may carry a cue for the old turtle at the camp - [speaker, line,
+## cue] - sent (`cue`) as it's said; [speaker, line, cue, true] waits for it - "……" in the box (`waiting`) till the
+## turtle's done what it's cued to (resume()); a tap meanwhile hurries it (`hurry`). Every line said is told
+## (`said`), so the one speaking can move as it speaks. (Cued and waiting with no one to hear it, it doesn't wait;
+## nor longer than WAIT_MOST in any case.)
 signal finished
+signal cue(name: String)
+signal hurry
+signal said(at: int)
+
+const WAIT_TEXT := "……"
+const WAIT_MOST := 45.0
 
 const W := 580.0
 const PAD := 12.0
@@ -18,7 +29,9 @@ const FADE := 0.35
 
 var lines: Array = []
 var at := 0
+var waiting := false
 var _t := 0.0
+var _wait_t := 0.0
 var _closing := false
 
 
@@ -40,11 +53,48 @@ func _ready() -> void:
 	_layout()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, FADE)
+	# (the first line's cue, once whoever's listening has had the chance to - open() returns first)
+	_arrive.call_deferred()
 
 
-## The line said now.
+## The line said now ("……" while it waits for its cue to be done).
 func current() -> String:
+	if waiting:
+		return WAIT_TEXT
 	return str(lines[at][1]) if at < lines.size() else ""
+
+
+## Line `i`'s cue ("" none); whether it waits for it.
+func cue_of(i: int) -> String:
+	return str(lines[i][2]) if i < lines.size() and (lines[i] as Array).size() > 2 else ""
+
+
+func waits(i: int) -> bool:
+	return i < lines.size() and (lines[i] as Array).size() > 3 and bool(lines[i][3])
+
+
+## The line come to: its cue sent (and waited on, if it waits and someone's there to do it); told it's said.
+func _arrive() -> void:
+	var c := cue_of(at)
+	waiting = c != "" and waits(at) and not cue.get_connections().is_empty()
+	_wait_t = 0.0
+	if c != "":
+		cue.emit(c)
+	if not waiting:
+		said.emit(at)
+	_layout()
+	queue_redraw()
+
+
+## Its cue done: the line said.
+func resume() -> void:
+	if not waiting:
+		return
+	waiting = false
+	Sfx.play("ui_click", -10.0)
+	said.emit(at)
+	_layout()
+	queue_redraw()
 
 
 func speaker() -> String:
@@ -54,6 +104,9 @@ func speaker() -> String:
 ## The next line - or, after the last, gone.
 func advance() -> void:
 	if _closing:
+		return
+	if waiting:
+		hurry.emit()
 		return
 	at += 1
 	if at >= lines.size():
@@ -66,8 +119,7 @@ func advance() -> void:
 			queue_free())
 		return
 	Sfx.play("ui_click", -10.0)
-	_layout()
-	queue_redraw()
+	_arrive()
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -86,6 +138,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if waiting:
+		_wait_t += delta
+		if _wait_t > WAIT_MOST:
+			resume()
 	queue_redraw()
 
 

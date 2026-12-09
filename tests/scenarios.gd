@@ -188,6 +188,7 @@ const TESTS := [
 	"test_clipping_book",
 	"test_news_chapter_reminder",
 	"test_story_words",
+	"test_turtle_at_camp",
 	"test_canal_ruins",
 	"test_books_found_and_shelved",
 	"test_human_seasons_and_random_camp",
@@ -3942,13 +3943,15 @@ func test_main_menu() -> void:
 	for want in ["warehouse", "equipment", "fish_tank", "shop"]:
 		check(camp.hotspots.has(want), "the camp's thing for " + want)
 	check(not camp.hotspots.has("bag"), "no bag page of its own")
-	# User request: a log tapped, it goes and sits on it.
+	# User request: a log tapped, it goes and sits on it (the other one if the old turtle's sat there - user request,
+	# 12/9 "AC合併": the first morning it is; test_turtle_at_camp).
 	camp.life.act_on("sit", 1)
+	var log_at: Vector3 = camp.spots["seat_%d" % camp.life.free_seat(1)].at
 	for _i in 60 * 20:
 		await frames(1)
 		if camp.life.seated:
 			break
-	check(camp.life.seated and camp.character_pivot.position.distance_to(camp.spots.seat_1.at) < 0.3, "a log tapped: it sits on it")
+	check(camp.life.seated and camp.character_pivot.position.distance_to(log_at) < 0.3, "a log tapped: it sits on it")
 	# The frog merchant potters about his stall (user request).
 	var frog: CampMerchant = camp.merchant
 	# (Not while the character happens to be visiting him: he stands to talk.)
@@ -15940,7 +15943,9 @@ func test_story_words() -> void:
 	get_tree().root.add_child(screen)
 	await seconds(1.0)
 	var say: WillowSay = screen.find_child("WillowSay", true, false)
-	check(say != null and say.current() == StoryLines.WAKE and say.speaker() == "老龜" and say.lines.size() == 1,
+	# (user request, 12/9 "AC合併": the turtle there, and off to the 渡石 with its second line - test_turtle_at_camp)
+	check(say != null and say.current() == StoryLines.WAKE and say.speaker() == "老龜" and say.lines.size() == 2
+		and str(say.lines[1][1]) == StoryLines.OPENING_GO,
 		"the first morning: %s" % (say.current() if say != null else "nothing said"))
 	var play := screen.find_child("Play", true, false) as Control
 	check(say != null and play != null and not say.get_global_rect().intersects(play.get_global_rect())
@@ -15949,8 +15954,10 @@ func test_story_words() -> void:
 	if say != null:
 		say.finished.connect(func(): done[0] = true)
 		say.advance()
+		await frames(2)
+		say.advance()
 	await seconds(1.0)
-	check(done[0] and screen.find_child("WillowSay", true, false) == null, "a tap and it's gone")
+	check(done[0] and screen.find_child("WillowSay", true, false) == null, "a tap a line and it's gone")
 	screen.queue_free()
 	await frames(2)
 	screen = load("res://scenes/camp3d.tscn").instantiate()
@@ -15990,19 +15997,190 @@ func test_story_words() -> void:
 	Profile.story.chapters = [12]
 	var words := StoryLines.camp_words(true)
 	var said := words.map(func(w): return str(w[1]))
-	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.ENDING + [StoryLines.CROC_ENDING]
-		and words.back()[0] == "鱷魚先生" and Profile.story_seen("ending"),
-		"chapter 12: its word, the account by the fire, the ending's, Mr. Croc's (%s)" % str(said))
+	# (user request, 12/9 "AC合併 也把放魚加進去": the fish let go between the account and the ending's lines; the
+	# invitation to sit - Mr. Croc's by the water - before the last word)
+	var ending: Array = StoryLines.ENDING
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.RELEASE + ending.slice(0, ending.size() - 1)
+		+ [StoryLines.CROC_ENDING, ending.back()] and words[words.size() - 2][0] == "鱷魚先生" and Profile.story_seen("ending"),
+		"chapter 12: its word, the account by the fire, the fish let go, the ending's, Mr. Croc's, the last (%s)" % str(said))
 	Profile.story = {"seen": ["wake", "home"], "chapters": [12]}
 	Profile.characters_joined.append("croc")
 	said = StoryLines.camp_words(true).map(func(w): return str(w[1]))
-	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.ENDING,
-		"joined, he's at the fire: not by the water (%s)" % str(said))
+	check(said == [StoryLines.CHAPTER_END[12]] + StoryLines.ENDING_FIRE + StoryLines.RELEASE + ending.slice(0, ending.size() - 1)
+		+ [StoryLines.INVITE, ending.back()], "joined, he's at the fire: the turtle asks you to sit (%s)" % str(said))
 	# Kept with the save.
 	var data: Dictionary = Profile.snapshot()
 	Profile.story = {"seen": [], "chapters": []}
 	Profile.load_data(data)
 	check(Profile.story_seen("ending") and Profile.story_seen("home"), "kept with the save")
+	Profile.load_data(saved)
+	Profile._save()
+
+
+func test_turtle_at_camp() -> void:
+	# User request (12/9: of our three ways for the old turtle at the camp, "AC合併 也把放魚加進去"): the first morning
+	# it's sat across the fire, then off to the 渡石 and gone in its light; chapter 12 through, sat there through the
+	# account, down to the water to let a fish go, back to the fire, the traveller asked to sit and sitting by it; after
+	# that it stays by the fire, a word with it when it's tapped and the chapters' words to read again.
+	var saved := Profile.snapshot()
+	TitleScreen.sound_unlocked = true
+	var long := []
+	for l in [StoryLines.OPENING_GO, StoryLines.INVITE] + StoryLines.RELEASE + StoryLines.AFTER:
+		if str(l).length() > 30:
+			long.append(l)
+	check(long.is_empty() and StoryLines.AFTER.size() >= 5, "its new lines, none over 30 (%s)" % str(long))
+	# --- The first morning.
+	reset_progress()
+	Profile.story = {"seen": [], "chapters": []}
+	Profile.news.remind = []
+	GameState.last_return = ""
+	var screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	var stage: CampStage = screen._stage
+	var tu: CampTurtle = stage.turtle
+	check(tu != null and tu.mode == "opening", "the first morning: the old turtle at the camp")
+	if tu == null:
+		screen.queue_free()
+		Profile.load_data(saved)
+		return
+	var seat: Dictionary = stage.spots["seat_%d" % CampTurtle.SEAT]
+	check(tu.doing == "sit" and tu.sat and tu.rig.anim.current_animation in ["Sitting_Idle", "Sitting_Talking"]
+		and tu.global_position.distance_to(seat.at) < 0.05 and stage.seat_taken == CampTurtle.SEAT,
+		"sat on the log across the fire (%s, %s)" % [tu.doing, tu.rig.anim.current_animation])
+	var box := RunView3D._aabb(tu.rig)
+	check(absf(box.size.y * tu.scale.y - CampTurtle.TALL) < 0.1, "1.2 m, as by the altars (%.2f)" % (box.size.y * tu.scale.y))
+	check(tu.crook != null and tu.crook.visible and tu.crook.get_parent() == tu
+		and absf(tu.crook.global_basis.get_scale().y - 1.0) < 0.02, "its crook stood by it, its own size")
+	check(stage.life.free_seat(CampTurtle.SEAT) == CampTurtle.JOIN_SEAT and stage.life.free_seat(CampTurtle.JOIN_SEAT) == CampTurtle.JOIN_SEAT,
+		"the traveller keeps to the other log")
+	var say: WillowSay = screen.find_child("WillowSay", true, false)
+	check(say != null and say.cue_of(0) == "opening" and say.cue_of(1) == "to_stone", "its words cued")
+	var talked := false
+	for _i in 40:
+		await frames(1)
+		if tu.rig.anim.current_animation == "Sitting_Talking":
+			talked = true
+	check(talked, "it speaks as its line's said")
+	say.advance()
+	await seconds(2.5)
+	check(tu.doing == "walk" and not tu.sat and stage.seat_taken == -1 and tu.crook.get_parent() == tu._crook_hand
+		and tu.rig.anim.current_animation == "Walk", "up off its log and away, its crook in hand (%s)" % tu.doing)
+	var stone: Vector3 = stage.spots.stone.at
+	var start := tu.global_position.distance_to(stone)
+	await seconds(2.0)
+	check(tu.global_position.distance_to(stone) < start - 0.3, "walking to the 渡石")
+	# (the rest of the way at once)
+	tu.hurry()
+	await frames(2)
+	check(tu.doing == "raise" and tu.global_position.distance_to(stone) < 0.1, "at the 渡石, its crook raised to it (%s)" % tu.doing)
+	var flared := false
+	for _i in 60 * 4:
+		await frames(1)
+		if stage._stone_flare > 0.5:
+			flared = true
+		if not is_instance_valid(tu):
+			break
+	check(flared and not is_instance_valid(tu) and stage.turtle == null and not stage.hotspots.has("turtle"),
+		"the stone blazes and it's gone")
+	screen.queue_free()
+	await frames(2)
+	# --- Chapter 12 through.
+	Profile.story = {"seen": ["wake", "home"], "chapters": [12]}
+	Profile.characters_joined.erase("croc")
+	GameState.last_return = ""
+	screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	stage = screen._stage
+	tu = stage.turtle
+	say = screen.find_child("WillowSay", true, false)
+	check(tu != null and tu.mode == "ending" and tu.sat and say != null, "chapter 12 through: the old turtle sat across the fire")
+	if tu == null or say == null:
+		screen.queue_free()
+		Profile.load_data(saved)
+		return
+	while say.cue_of(say.at) != "release" and say.at < say.lines.size() - 1:
+		say.advance()
+		await frames(2)
+	check(say.waiting and say.current() == WillowSay.WAIT_TEXT and say.current() != StoryLines.RELEASE[0],
+		"the account told, the fish to be let go: the box waits (%s)" % say.current())
+	await seconds(2.0)
+	var shore := tu.shore()
+	var room := INF
+	for rock in stage.shore_rocks:
+		room = minf(room, Vector2(shore.x - rock[0].x, shore.z - rock[0].z).length() - 0.45 * float(rock[1]))
+	check(tu.doing == "walk" and room > 0.4 and shore.z < -6.5, "down to the water, where the shore's rocks aren't (%.2f m clear)" % room)
+	# (a tap on the box: there at once, the fish let go)
+	say.advance()
+	await frames(3)
+	check(tu.doing == "crouch" and tu.global_position.distance_to(shore) < 0.1 and tu.crook.get_parent() == tu,
+		"a tap: at the water at once, crouched, its crook stood by (%s)" % tu.doing)
+	check(not say.waiting and say.current() == StoryLines.RELEASE[0] and not tu._rings.is_empty(),
+		"the fish in - rings on the water - and its words said (%s)" % say.current())
+	say.advance()
+	await frames(2)
+	check(say.current() == StoryLines.RELEASE[1], "and more")
+	say.advance()
+	await frames(2)
+	check(say.waiting and say.cue_of(say.at) == "back", "back to the fire: the box waits")
+	# (this one walked all the way)
+	for _i in 60 * 40:
+		await frames(1)
+		if not say.waiting:
+			break
+	check(not say.waiting and tu.sat and tu.global_position.distance_to(seat.at) < 0.1 and say.current() == StoryLines.ENDING[0],
+		"back on its log, on its own feet: the ending's lines (%s)" % say.current())
+	while say.cue_of(say.at) != "join" and say.at < say.lines.size() - 1:
+		say.advance()
+		await frames(2)
+	check(say.speaker() == StoryLines.CROC and say.current() == StoryLines.CROC_ENDING, "Mr. Croc by the water: come and sit")
+	var sat_down := false
+	for _i in 60 * 30:
+		await frames(1)
+		if stage.life.seated and stage.life.pivot.position.distance_to(stage.spots["seat_%d" % CampTurtle.JOIN_SEAT].at) < 0.6:
+			sat_down = true
+			break
+	check(sat_down, "the traveller comes and sits by the fire with it")
+	say.advance()
+	await frames(2)
+	check(say.current() == StoryLines.ENDING.back(), "the last word last")
+	say.advance()
+	await seconds(1.0)
+	check(screen.find_child("WillowSay", true, false) == null and is_instance_valid(tu) and tu.mode == "after" and tu.sat
+		and stage.hotspots.has("turtle"), "and it stays, sat by the fire")
+	screen.queue_free()
+	await frames(2)
+	# --- After the story.
+	screen = load("res://scenes/camp3d.tscn").instantiate()
+	get_tree().root.add_child(screen)
+	await seconds(1.0)
+	stage = screen._stage
+	tu = stage.turtle
+	check(tu != null and tu.mode == "after" and tu.sat and stage.hotspots.has("turtle") and screen.find_child("WillowSay", true, false) == null,
+		"after the story: by the fire each time, nothing said till it's tapped")
+	if tu != null:
+		var opened := [false]
+		check(stage.life.act_on("turtle", 0, func(): opened[0] = true), "tapped: the traveller goes over")
+		for _i in 60 * 20:
+			await frames(1)
+			if opened[0]:
+				break
+		check(opened[0] and stage.life.pivot.position.distance_to(stage.spots.turtle.at) < 0.4, "to stand before it, and a word")
+	var talk: Control = screen._turtle_talk()
+	await frames(2)
+	var texts: Array = talk.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	check(texts.any(func(x): return x in StoryLines.AFTER), "a word from it (%s)" % str(texts))
+	var again := talk.find_child("ChapterWords", true, false) as Button
+	check(again != null and talk.find_child("OpenClippings", true, false) != null, "the chapters' words to read again, and the clippings")
+	if again != null:
+		again.pressed.emit()
+		await frames(2)
+	var list: Control = screen.find_child("ChapterWordsList", true, false)
+	var all: String = "".join(list.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)) if list != null else ""
+	check(range(1, 13).all(func(ch): return all.contains(str(StoryLines.CHAPTER_END[ch]))), "all twelve")
+	screen.queue_free()
+	await frames(2)
 	Profile.load_data(saved)
 	Profile._save()
 

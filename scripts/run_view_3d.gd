@@ -5786,18 +5786,22 @@ func _fit_crook(c: Dictionary) -> void:
 	c.crook_fit = true
 	if sk == null or crook == null:
 		return
+	crook.transform = crook_hold(sk, float((c.model as Node3D).scale.x))
+	c.crook_hold = crook.transform
+	crook.visible = true
+
+
+## The crook's place on the hand's bone (CROOK_HAND), the skeleton stood as it is now: upright in the skeleton's
+## frame, through the palm, its foot on the ground under it, its hook ahead - its own size whatever the turtle's (the
+## model drawn `k` times its size: undone - user request, 12/9 "手杖維持即可"). The camp's turtle too (CampTurtle).
+static func crook_hold(sk: Skeleton3D, k: float) -> Transform3D:
 	var hand := sk.get_bone_global_pose(sk.find_bone(CROOK_HAND))
 	var palm := hand.origin
 	var knuckle := sk.find_bone("middle_01_r")
 	if knuckle >= 0:
 		palm = hand.origin.lerp(sk.get_bone_global_pose(knuckle).origin, CROOK_PALM)
-	# (upright in the skeleton's frame, its foot on the ground under the palm, its hook ahead - its own size whatever
-	# the turtle's: the model's scale undone, user request, 12/9 "手杖維持即可")
-	var k := float((c.model as Node3D).scale.x)
 	var upright := Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE / maxf(k, 0.001)), Vector3(palm.x, 0.0, palm.z))
-	crook.transform = hand.affine_inverse() * upright
-	c.crook_hold = crook.transform
-	crook.visible = true
+	return hand.affine_inverse() * upright
 
 
 ## The crook stood in the ground at its side (planted) or back in its hand.

@@ -55,13 +55,32 @@ const ENDING := ["我不知道他們去了哪裡。", "但我們還能記得他�
 ## (outline §7: said by the water only while he hasn't joined - once he has, he's at the fire, not there)
 const CROC_ENDING := "坐吧，火旁邊暖和。"
 
+## User request (12/9, "AC合併 也把放魚加進去"): the old turtle there at the camp for the opening and the ending, and
+## staying on by the fire after it (CampTurtle). Each [speaker, line] may carry a cue - [speaker, line, cue] - for what
+## the turtle does as it's said; [speaker, line, cue, true] waits ("……" in the box) till it's done it (WillowSay):
+##   the opening   sat across the fire ("opening"); with OPENING_GO it gets up and goes off to the 渡石, raises its
+##                 crook to it and is gone in its light ("to_stone": it's at the altar before you)
+##   the ending    sat across the fire through the account ("ending"); then down to the water to let a fish go -
+##                 the south bank's old way of seeing someone off (the records: 2069, the year no one died, the rite
+##                 went undone) - RELEASE said there ("release"); back to the fire ("back") for the ending's lines;
+##                 the invitation to sit (Mr. Croc's by the water, or the turtle's own once he's joined - INVITE),
+##                 and the traveller comes and sits by it ("join"); the last word last
+##   after it      it stays, sat by the fire; tapped, a word (AFTER) and the chapters' words to read again
+## These new lines are ours for now, till the user's GPT batch (docs/TURTLE_CAMP_PROMPT.md).
+const OPENING_GO := "我先到祭壇那頭等你。"
+const RELEASE := ["南岸的老規矩：送走一個人，就放一條魚回河裡。", "他們走的時候，沒有人替他們放。今晚，我來放。"]
+const INVITE := "坐下吧，陪我看一會兒火。"
+const AFTER := ["火還是那堆火，你也還是你。", "累了就坐一會兒，紀錄不會跑掉。", "今天的水，聞起來跟從前一樣。",
+	"有空的話，把找到的紀錄念給我聽。", "別走太遠，天亮前要回來。", "我年紀大了，記性只好寫在紙上。"]
+
 
 ## What's to be said at the camp now, as [speaker, line]s - each marked said (Profile.story) as it's
 ## taken. `returned`: just back from a night.
 static func camp_words(returned: bool) -> Array:
 	var out := []
 	if not returned and (Profile.campaign.get("levels", {}) as Dictionary).is_empty() and not Profile.story_seen("wake"):
-		out.append([WILLOW, WAKE])
+		out.append([WILLOW, WAKE, "opening"])
+		out.append([WILLOW, OPENING_GO, "to_stone"])
 		Profile.see_story("wake")
 	if returned and not Profile.story_seen("home"):
 		out.append([WILLOW, HOME])
@@ -71,9 +90,38 @@ static func camp_words(returned: bool) -> Array:
 			continue
 		out.append([WILLOW, str(CHAPTER_END[int(ch)])])
 		if int(ch) == LAST_CHAPTER and not Profile.story_seen("ending"):
-			for line in ENDING_FIRE + ENDING:
-				out.append([WILLOW, line])
-			if not Profile.characters_joined.has(Campaign.HIDDEN_CHARACTER):
-				out.append([CROC, CROC_ENDING])
+			out += ending_words()
 			Profile.see_story("ending")
 	return out
+
+
+## The ending after chapter 12's word, cued for the turtle (above): the account by the fire, the fish let go, the
+## ending's lines, the invitation (Mr. Croc's while he's by the water), the last word.
+static func ending_words() -> Array:
+	var out := []
+	for i in ENDING_FIRE.size():
+		out.append([WILLOW, ENDING_FIRE[i], "ending"] if i == 0 else [WILLOW, ENDING_FIRE[i]])
+	out.append([WILLOW, RELEASE[0], "release", true])
+	for i in range(1, RELEASE.size()):
+		out.append([WILLOW, RELEASE[i]])
+	out.append([WILLOW, ENDING[0], "back", true])
+	for i in range(1, ENDING.size() - 1):
+		out.append([WILLOW, ENDING[i]])
+	if Profile.characters_joined.has(Campaign.HIDDEN_CHARACTER):
+		out.append([WILLOW, INVITE, "join"])
+	else:
+		out.append([CROC, CROC_ENDING, "join"])
+	out.append([WILLOW, ENDING.back()])
+	return out
+
+
+## Whether the turtle's at the camp for `words` (camp_words): "opening", "ending", "after" (the story's over: it
+## stays), or "" (it's at the altars).
+static func turtle_at_camp(words: Array) -> String:
+	for w in words:
+		var cue := str(w[2]) if (w as Array).size() > 2 else ""
+		if cue == "opening":
+			return "opening"
+		if cue == "ending":
+			return "ending"
+	return "after" if Profile.story_seen("ending") else ""

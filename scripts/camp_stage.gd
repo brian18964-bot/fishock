@@ -204,6 +204,12 @@ var _embers_mat: StandardMaterial3D
 var _stone_mat: StandardMaterial3D
 var _boat: Node3D
 var merchant: CampMerchant
+## User request (12/9, "AC合併 也把放魚加進去"): the old turtle, when it's at the camp (add_turtle - the opening, the
+## ending and after it; CampTurtle), and the log it's sat on (-1 none: the traveller sits on the other - CampLife).
+var turtle: CampTurtle
+var seat_taken := -1
+## The rocks along the shore: [where, size] (the turtle lets its fish go where they're not).
+var shore_rocks: Array = []
 ## User request: Mr. Croc on the lake's shore, when he's there (CrocQuests.here()) - null when not.
 var croc: CampCroc
 var _tent_holder: Node3D
@@ -1062,6 +1068,7 @@ func _rocks() -> void:
 		var s := _rng.randf_range(0.4, 1.3)
 		var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.5, 0.9), s))
 		mm.set_instance_transform(i, Transform3D(basis, spots[i]))
+		shore_rocks.append([spots[i], s])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	add_child(mmi)
@@ -1653,6 +1660,25 @@ func _croc() -> void:
 	# (back at camp: one more errand on offer, a few at a time)
 	CrocQuests.come_by()
 	_hotspot("croc", croc, "鱷魚先生", croc.global_position + Vector3(0, 0.9, 0), 0.75, 0.012)
+
+
+## The old turtle here (`mode`: StoryLines.turtle_at_camp - "opening", "ending", "after"), sat on its log by the fire.
+func add_turtle(mode: String) -> CampTurtle:
+	if turtle != null or mode == "" or not ResourceLoader.exists(CharacterArt.MODEL % CampTurtle.MODEL_ID):
+		return turtle
+	turtle = CampTurtle.new()
+	turtle.name = "Turtle"
+	turtle.stage = self
+	turtle.mode = mode
+	add_child(turtle)
+	return turtle
+
+
+## Its place among the camp's things to tap (the story over: a word with it) and where the traveller stands to have it.
+func add_turtle_spot(t: CampTurtle) -> void:
+	var at := t.visit_spot()
+	spots["turtle"] = {"at": at, "face": t.global_position}
+	_hotspot("turtle", t, StoryLines.WILLOW, t.global_position + Vector3(0, 0.6, 0), 0.55, 0.012)
 
 
 ## Now and then an animal's dark shape walks the far bank, at the foot of

@@ -147,8 +147,16 @@ func _ready() -> void:
 	# first morning's, the first return's, the chapter's last; StoryLines)
 	var chapters := Profile.take_news_reminders()
 	var words := StoryLines.camp_words(back != "")
+	# (user request, 12/9 "AC合併 也把放魚加進去": the old turtle here for the opening and the ending - doing what its
+	# words cue - and staying on by the fire after it; CampTurtle)
+	var turtle: CampTurtle = _stage.add_turtle(StoryLines.turtle_at_camp(words)) if _stage != null else null
 	if not words.is_empty():
 		var say := WillowSay.open(self, words)
+		if turtle != null:
+			turtle.listen(say)
+			say.finished.connect(func():
+				if is_instance_valid(turtle) and turtle.mode == "ending":
+					turtle.settle())
 		if not chapters.is_empty():
 			say.finished.connect(func(): _news_reminder(chapters))
 	elif not chapters.is_empty():
@@ -182,6 +190,42 @@ func _news_reminder(chapters: Array) -> Control:
 			note.queue_free()
 			open_page("clippings", "chapter_%d" % ch))
 		note.get_child(0).get_child(0).add_child(go)
+	return note
+
+
+## User request (12/9, "AC合併": after the story the old turtle stays by the fire): tapped, a word from it (one of
+## StoryLines.AFTER), and the chapters' last words to read again, or the clippings book (the core records).
+func _turtle_talk() -> Control:
+	var t: CampTurtle = _stage.turtle if _stage != null else null
+	var note := MenuStyle.notice(self, StoryLines.WILLOW, [t.word() if t != null else StoryLines.AFTER[0]])
+	note.name = "TurtleTalk"
+	var col: Control = note.get_child(0).get_child(0)
+	var again := UiKit.button("回看章末的話", 16)
+	again.name = "ChapterWords"
+	again.custom_minimum_size = Vector2(180, 42)
+	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	again.pressed.connect(func():
+		note.queue_free()
+		_chapter_words())
+	col.add_child(again)
+	var book := UiKit.button("打開剪報冊", 16, "red")
+	book.name = "OpenClippings"
+	book.custom_minimum_size = Vector2(180, 42)
+	book.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	book.pressed.connect(func():
+		note.queue_free()
+		open_page("clippings"))
+	col.add_child(book)
+	return note
+
+
+## The twelve chapters' last words (StoryLines.CHAPTER_END), to read again.
+func _chapter_words() -> Control:
+	var lines := []
+	for ch in range(1, StoryLines.LAST_CHAPTER + 1):
+		lines.append("第 %d 章　%s" % [ch, StoryLines.CHAPTER_END[ch]])
+	var note := MenuStyle.notice(self, "章末的話", lines)
+	note.name = "ChapterWordsList"
 	return note
 
 
@@ -631,6 +675,9 @@ func _open_asked() -> void:
 		return
 	if page == "croc" and _page == null and _home.visible:
 		_croc_talk()
+		return
+	if page == "turtle" and _page == null and _home.visible:
+		_turtle_talk()
 		return
 	if page != "" and _page == null and _home.visible:
 		open_page(page, _asked_tab)
