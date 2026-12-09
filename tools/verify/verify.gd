@@ -19,6 +19,9 @@ extends SceneTree
 ##              OUT/relics.tsv, OUT/relic_runs.tsv; LEVELS=9-1,12-1 for some
 ##   catch_sim  each level's catches rolled as Player rolls them, 20000 casts: how often the
 ##              branch's own fish, catches to even odds (catch_sim_work.gd) -> OUT/catch_sim.tsv
+##   gates      (12/9 design review) each level's bites rolled with their size and length, 20000: what a
+##              catch is worth, how many ask the gate and how many the starting cat can't land with each
+##              rod, the same for the branch's own fish and what they ask (gates_work.gd) -> OUT/gates.tsv
 ##   shots      every level drawn by the real renderer: the game camera at the nearest water in the
 ##              level's own weather, and from high over the map (shots_work.gd) - needs a display:
 ##              xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 ...
