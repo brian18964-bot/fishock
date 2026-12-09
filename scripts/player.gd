@@ -1881,15 +1881,15 @@ func blade_in_hand() -> bool:
 	return Profile.offhand() in BLADES and offhand_in_hand()
 
 
-## The 文物樹 within reach not yet searched this run, the nearest; null if none.
-func reachable_relic_tree() -> RelicTree:
-	var best: RelicTree = null
-	var best_d := RelicTree.REACH
-	for n in get_tree().get_nodes_in_group("relic_trees"):
-		var t := n as RelicTree
-		var d := global_position.distance_to(t.global_position)
-		if not t.searched and d < best_d:
-			best = t
+## User request (12/9): the crow within reach not yet traded with this night, the nearest; null if none (Raven).
+func reachable_raven() -> Raven:
+	var best: Raven = null
+	var best_d := Raven.REACH
+	for n in get_tree().get_nodes_in_group("ravens"):
+		var r := n as Raven
+		var d := global_position.distance_to(r.global_position)
+		if not r.traded and d < best_d:
+			best = r
 			best_d = d
 	return best
 
@@ -1932,16 +1932,21 @@ func take_book(b: BookFind) -> void:
 	GameState.push_message("撿起一本書：《%s》\n回營地後可以放上書架。" % str(Books.find(id).get("title", "")))
 
 
-## The 文物樹 searched: its roots and hollow - a record, or only leaves.
-func search_relic_tree(t: RelicTree) -> void:
-	if t == null or t.searched:
+## The crow's trade window opened (RavenTrade: what it takes, and the record handed over).
+func trade_with_raven(r: Raven) -> void:
+	if r == null or r.traded:
 		return
-	var id := t.search()
-	perform("pick", PICK_TIME)
-	if id == "":
-		GameState.push_message("樹根和樹洞裡只有落葉。")
-		return
-	_keep_news(id, "在文物樹的樹洞裡找到一份舊紀錄")
+	var window := RavenTrade.new()
+	window.raven = r
+	window.player = self
+	get_parent().add_child(window)
+
+
+## The crow's record taken (RavenTrade, once a trade's made): the camp's, said as every record found is.
+func keep_raven_news(id: String) -> void:
+	if id != "":
+		Sfx.play("ui_open", -8.0)
+		GameState.push_message("跟烏鴉換到一份舊紀錄：〈%s〉\n回營地後可以在剪報冊裡讀。" % str(Newspapers.find(id).get("headline", "")))
 
 
 ## The 文物藤 cut off the stone with the blade in hand (a swing): its words seen.
@@ -2619,10 +2624,11 @@ func interaction() -> Dictionary:
 		return _offer(get_parent().get_node("Altar"), "祭壇", "獻祭", false, -34.0)
 	if in_escape_zone and GameState.day_phase == GameState.DayPhase.ESCAPE:
 		return _offer(get_parent().get_node("EscapePoint"), "渡石", "逃離", false, -30.0)
-	# (user request, 12/6: the 文物樹 searched; the 文物藤 cut off a stone with a blade - before, seen but not opened)
-	var relic := reachable_relic_tree()
-	if relic != null and Campaign.taught("news"):
-		return _offer(relic, relic.title(), "採集", false, -62.0)
+	# (user request, 12/9: the crow traded with - in place of the 文物樹; 12/6: the 文物藤 cut off a stone with a blade -
+	# before, seen but not opened)
+	var raven := reachable_raven()
+	if raven != null and Campaign.taught("news"):
+		return _offer(raven, raven.title(), "交換", false, -70.0)
 	var vine := reachable_vine_stone()
 	if vine != null and Campaign.taught("vine"):
 		if not vine.cut:
@@ -2763,11 +2769,12 @@ func _handle_interaction(delta: float) -> void:
 				_turn_rock()
 		"採集":
 			if use_pressed:
-				var relic := reachable_relic_tree()
-				if relic != null and Campaign.taught("news"):
-					search_relic_tree(relic)
-				else:
-					_pick_mushroom(reachable_mushroom())
+				_pick_mushroom(reachable_mushroom())
+		"交換":
+			if use_pressed:
+				var raven := reachable_raven()
+				if raven != null and Campaign.taught("news") and not raven.trading:
+					trade_with_raven(raven)
 		"挖掘":
 			if use_pressed:
 				dig(frost_flower_here())

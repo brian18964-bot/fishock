@@ -4581,7 +4581,7 @@ const CREATURES := {
 	"cow": [1.5, "h", 0.0], "bull": [1.6, "h", 0.0], "donkey": [1.35, "h", 0.0], "alpaca": [1.6, "h", 0.0],
 	"rat": [0.8, "l", 0.0], "frog": [0.5, "l", 0.0], "snake": [1.3, "l", 0.0], "spider": [0.65, "l", 0.0],
 	"black_spider": [0.6, "l", 0.0], "wasp": [0.45, "l", 0.55], "grasshopper": [0.45, "l", 0.0],
-	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.5, "h", 0.0],
+	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.5, "h", 0.0], "raven": [1.55, "h", 0.0],
 	# (the desert's: tools/make_desert_animals.py)
 	"hyena": [1.05, "h", 0.0], "camel": [2.4, "h", 0.0], "iguana": [0.85, "l", 0.0], "scorpion": [0.5, "l", 0.0],
 	# (the villages' farm animals and birds: tools/make_farm_animals.py - the crow's height its standing
@@ -4590,14 +4590,19 @@ const CREATURES := {
 	"crow": [0.42, "h", 0.0],
 }
 const CREATURE_DIR := "res://assets/models/run3d/"
-const BY_SCRIPT := {"ghost.gd": "ghost", "big_ghost.gd": "dragon", "water_ghost.gd": "water_ghost", "willow.gd": "willow"}
+const BY_SCRIPT := {"ghost.gd": "ghost", "big_ghost.gd": "dragon", "water_ghost.gd": "water_ghost", "willow.gd": "willow",
+	"raven.gd": "raven"}
 ## User request (12/9, "老龜取代柳"): the elder by the altar is the old turtle now - the user's Meshy
 ## Peaceful Turtle Sage on the game's skeleton (assets/models/characters/turtle.glb, tools/
 ## build_meshy_character.py "turtle", its shell kept whole by tools/fix_turtle_shell.py), with every
 ## character's clips: Idle, Walk, and Pray as it tends the altar. In its right hand its crook (tools/
 ## make_crook.py), its foot on the ground where the turtle stands. (Its size - 1.5 m, a little shorter than
 ## the travellers - is mine for now; the user can change it.)
-const CREATURE_MODEL := {"willow": "res://assets/models/characters/turtle.glb"}
+## User request (12/9): the crow with the night's record (Raven) - the user's Meshy "Clockwork Raven" on the game's
+## skeleton too (characters/raven.glb, tools/build_meshy_character.py "raven", its tail fan on bones of its own),
+## 1.55 m (mine for now): standing, turned to the traveller when they're near, talking while it trades.
+const CREATURE_MODEL := {"willow": "res://assets/models/characters/turtle.glb",
+	"raven": "res://assets/models/characters/raven.glb"}
 const TURTLE_CROOK := "res://assets/models/run3d/turtle_crook.glb"
 ## (the hand it holds the crook in; how far from the wrist to the knuckles its palm is)
 const CROOK_HAND := "hand_r"
@@ -5566,7 +5571,7 @@ func _sync_creatures(delta: float) -> void:
 			if sector >= 0:
 				var face := Vector2.RIGHT.rotated(sector * PI / 4.0)
 				c.yaw = lerp_angle(float(c.yaw), atan2(face.x, face.y), minf(1.0, delta * 3.0))
-		elif kind in ["water_ghost", "dragon"] and player != null:
+		elif kind in ["water_ghost", "dragon", "raven"] and player != null:
 			# (stood still: facing the traveller)
 			var to := player.global_position - at
 			if to.length() > 1.0:
@@ -5680,6 +5685,8 @@ func _sync_creatures(delta: float) -> void:
 						rig.look_at = Vector3.INF
 			"water_ghost":
 				clip = "Claw" if int(n.get("_phase")) == 2 else "Walk"
+			"raven":
+				clip = "Idle_Talking" if bool(n.get("trading")) else "Idle"
 			"willow":
 				# (the old turtle: walking where the 2D one goes; stood before the altar in its rite,
 				# praying; otherwise standing, its crook in hand)
@@ -5791,18 +5798,11 @@ func _in_view(p: Vector3) -> bool:
 var _drops := {}
 
 
-## User request (12/6: "我打算製作一種植物 文物樹 ... 石碑會被文物藤纏住"): our stand-ins until the user's own models
-## come - the 文物樹 an old bare tree (RELIC_KIND, as wide at its foot as its solid trunk) with pale papers caught
-## in its roots and its hollow, a faint glint at its foot; searched, the papers gone. A stone under 文物藤: the
-## record's own stone (Newspapers.model) - a 石碑 stood half sunk, a 泥板 lying - plain mossy stone under a tangle
-## of dark vines and leaves; cut, the vines gone and its carved page seen; a tablet picked up, gone.
-const RELIC_KIND := "dead_a"
-const RELIC_SCALE := 0.84
-## (the model at RELIC_SCALE, m: its trunk's foot off its origin; the trunk's middle and girth a man's height up,
-## from that foot - measured off its vertices)
-const RELIC_FOOT := Vector3(0.4, 0.0, 0.07)
-const RELIC_HOLLOW := Vector3(-0.05, 1.0, 0.05)
-const RELIC_GIRTH := 0.28
+## User request (12/6: "...石碑會被文物藤纏住"): our stand-ins until the user's own models come - a stone under
+## 文物藤: the record's own stone (Newspapers.model) - a 石碑 stood half sunk, a 泥板 lying - plain mossy stone under a
+## tangle of dark vines and leaves; cut, the vines gone and its carved page seen; a tablet picked up, gone. (The
+## 文物樹 that stood here with papers in its roots is gone - user request, 12/9: the crow has them now, Raven.) A
+## faint glint (RELIC_GLINT) at a book's foot.
 const RELIC_GLINT := Color(1.0, 0.86, 0.6, 0.2)
 const STELE_HIGH := 0.9
 const TABLET_LONG := 0.4
@@ -5815,15 +5815,12 @@ func _sync_relics() -> void:
 		if not is_instance_valid(n):
 			(_relics[n].node as Node3D).queue_free()
 			_relics.erase(n)
-	for n in get_tree().get_nodes_in_group("relic_trees") + get_tree().get_nodes_in_group("vine_stones") \
-			+ get_tree().get_nodes_in_group("book_finds"):
+	for n in get_tree().get_nodes_in_group("vine_stones") + get_tree().get_nodes_in_group("book_finds"):
 		if not _relics.has(n):
-			_relics[n] = _relic_tree(n) if n is RelicTree else (_book_find(n) if n is BookFind else _vine_stone(n))
+			_relics[n] = _book_find(n) if n is BookFind else _vine_stone(n)
 		var r: Dictionary = _relics[n]
 		if n is BookFind:
 			(r.node as Node3D).visible = not (n as BookFind).taken
-		elif n is RelicTree:
-			(r.papers as Node3D).visible = not (n as RelicTree).searched
 		else:
 			var v := n as VineStone
 			(r.vines as Node3D).visible = not v.cut
@@ -5869,73 +5866,6 @@ func _book_find(n: BookFind) -> Dictionary:
 	glow.position.y = 0.015
 	holder.add_child(glow)
 	return {"node": holder}
-
-
-func _relic_tree(n: RelicTree) -> Dictionary:
-	var holder := Node3D.new()
-	holder.name = "RelicTree"
-	add_child(holder)
-	holder.position = to3(n.global_position, land_y(n.global_position))
-	holder.rotation.y = _rng.randf() * TAU
-	var mi := MeshInstance3D.new()
-	# (dressed as every tree is: swaying in the wind, faded near the camera so the traveller behind it is seen,
-	# snow on it in the snow)
-	mi.mesh = _faded(CampModel.tree_mesh(RELIC_KIND))
-	mi.scale = Vector3.ONE * RELIC_SCALE
-	# (the model's trunk stands off its own origin: brought over the 2D trunk)
-	mi.position = -RELIC_FOOT
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	holder.add_child(mi)
-	var papers := Node3D.new()
-	papers.name = "Papers"
-	holder.add_child(papers)
-	var paper_mat := StandardMaterial3D.new()
-	paper_mat.albedo_color = Color(0.88, 0.82, 0.66)
-	paper_mat.roughness = 0.95
-	paper_mat.emission_enabled = true
-	paper_mat.emission = Color(0.88, 0.82, 0.66)
-	paper_mat.emission_energy_multiplier = 0.18
-	paper_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var foot := RelicTree.TRUNK / PX
-	# (caught among the roots, all round, just past the trunk's foot)
-	for k in 5:
-		var leaf := MeshInstance3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(0.28, 0.005, 0.2) * _rng.randf_range(0.8, 1.15)
-		leaf.mesh = q
-		leaf.material_override = paper_mat
-		var a := TAU * k / 5.0 + _rng.randf_range(-0.3, 0.3)
-		leaf.position = Vector3(cos(a), 0, sin(a)) * foot * _rng.randf_range(1.15, 1.5) + Vector3(0, 0.06, 0)
-		leaf.rotation = Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf() * TAU, _rng.randf_range(-0.35, 0.35))
-		papers.add_child(leaf)
-	# (two in the hollow, flat to the trunk a man's height up: its middle there, its girth)
-	for k in 2:
-		var leaf := MeshInstance3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(0.2, 0.15, 0.005)
-		leaf.mesh = q
-		leaf.material_override = paper_mat
-		var a := 0.4 + k * 0.5
-		var out := Vector3(sin(a), 0, cos(a))
-		leaf.position = RELIC_HOLLOW + out * (RELIC_GIRTH + 0.01) + Vector3(0, k * 0.17, 0)
-		leaf.rotation = Vector3(0.08, a, 0.15 - k * 0.3)
-		papers.add_child(leaf)
-	var glow := MeshInstance3D.new()
-	var gq := QuadMesh.new()
-	gq.size = Vector2.ONE * foot * 4.0
-	gq.orientation = PlaneMesh.FACE_Y
-	glow.mesh = gq
-	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	gm.albedo_texture = UiKit.glow()
-	gm.albedo_color = RELIC_GLINT
-	glow.material_override = gm
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glow.position.y = 0.02
-	papers.add_child(glow)
-	return {"node": holder, "papers": papers}
 
 
 func _vine_stone(n: VineStone) -> Dictionary:

@@ -12,8 +12,8 @@ extends RefCounted
 ## user gave. Where they're found (user request, 12/5-12/6: "依照事件的輕重去分散在各地圖 ... 每張地圖的分支可以設定在
 ## 不同的國家，這樣可以把事件的發生報紙遺落"; then "開始執行"): each lies in one branch (assets/data/news_drops.json,
 ## made by tools/assign_news_drops.py) - the 40 core ones handed over by Willow when a run there gets out by the stone
-## (Campaign.give_core_news: "核心可以透過任務或是獻祭完成逃脫後給"), the rest found on its map: the paper ones in the
-## 文物樹 (RelicTree), the carved ones under 文物藤 (VineStone; "我打算製作一種植物 文物樹 ... 石碑會被文物藤纏住，必須
+## (Campaign.give_core_news: "核心可以透過任務或是獻祭完成逃脫後給"), the rest found on its map: the paper ones with the
+## crow (Raven - the 文物樹 before it), the carved ones under 文物藤 (VineStone; "我打算製作一種植物 文物樹 ... 石碑會被文物藤纏住，必須
 ## 用刀具劈開才能看見石碑" - MapGenerator._place_relics) - and read back at the camp, in the 剪報冊 (ClippingBook).
 
 const DATA := "res://assets/data/newspapers.json"
@@ -79,7 +79,7 @@ static func branch_of(id: String) -> String:
 
 
 ## User request (12/6: "石碑會被文物藤纏住"): what's carved - a stone, a clay tablet - lies under 文物藤 (VineStone);
-## the rest (paper, papyrus, parchment, slips) is found in the 文物樹 (RelicTree).
+## the rest (paper, papyrus, parchment, slips) is the crow's to trade (Raven; the 文物樹 had them before).
 const VINE_MEDIUMS := ["石碑", "泥板"]
 
 

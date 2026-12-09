@@ -1,16 +1,14 @@
 extends "res://tests/scenarios.gd"
-## Verification (user request, 12/6: the 文物樹 and the stones under 文物藤 - "執行長時間驗證，找出問題點"): every
-## branch with records (2-2 on) built over SEEDS seeds (env, default 3) with nothing found yet, and each 文物樹 and
-## stone gone over: as many as the branch should grow; on dry land inside the map, off the start; clear of every
-## other solid, of the buildings and the fields; a tree's crown clear of the buildings and of the bank (where the
-## rod swings, as MapGenerator keeps the trees' - BANK_CLEAR); got to on foot from the start (tests/map_audit.gd,
-## within its own reach); drawn in 3D. Then, without the maps, how many runs each branch takes to give up all its
-## records (Campaign.relics_for_run, every tree searched and every vine cut, the core handed over the first time
-## out). -> OUT/relics.tsv, OUT/relic_runs.tsv; printed as it goes ("RELIC ...").
+## Verification (user request, 12/6: the records on the map - "執行長時間驗證，找出問題點"; 12/9: the crow in place of
+## the 文物樹): every branch with records (2-2 on) built over SEEDS seeds (env, default 3) with nothing found yet - the
+## crow made sure to come (Campaign.raven_odds 1) - and the crow and each stone gone over: as many as the branch
+## should have; on dry land inside the map, off the start; clear of every other solid, of the buildings and the
+## fields; got to on foot from the start (tests/map_audit.gd, within its own reach); drawn in 3D. Then, without the
+## maps and at the crow's own odds (Campaign.RAVEN_CHANCE), how many runs each branch takes to give up all its records
+## (Campaign.relics_for_run, every crow traded with and every vine cut, the core handed over the first time out). ->
+## OUT/relics.tsv, OUT/relic_runs.tsv; printed as it goes ("RELIC ...").
 
 const Audit := preload("res://tests/map_audit.gd")
-## (m-ish px: the stand-in dead tree's crown - RunView3D.RELIC_KIND at its scale - past which nothing tall should stand)
-const CROWN := 52.0
 
 var rows := []
 var bad := 0
@@ -27,8 +25,10 @@ func _run() -> void:
 	for lv in Campaign.LEVELS:
 		if Campaign.level_index(lv.id) < first or (only != "" and not str(lv.id) in only.split(",")):
 			continue
+		Campaign.raven_odds = 1.0
 		for s in seeds:
 			await _check(str(lv.id), 11 + s * 7)
+		Campaign.raven_odds = -1.0
 	_runs()
 	Profile.load_data(saved)
 	Profile._save()
@@ -59,21 +59,21 @@ func _check(id: String, s: int) -> void:
 	var lying := Newspapers.in_branch(id)
 	var papers := (lying.more as Array).filter(func(i): return not Newspapers.under_vines(str(i))).size()
 	var carved := (lying.more as Array).filter(func(i): return Newspapers.under_vines(str(i))).size()
-	var want_t := Campaign.RELIC_TREES if papers > 0 else 0
+	var want_t := 1 if papers > 0 else 0
 	var want_v := mini(Campaign.VINE_STONES, carved)
-	var trees := get_tree().get_nodes_in_group("relic_trees")
+	var trees := get_tree().get_nodes_in_group("ravens")
 	var vines := get_tree().get_nodes_in_group("vine_stones")
 	var problems := []
 	if trees.size() != want_t:
-		problems.append("trees %d of %d" % [trees.size(), want_t])
+		problems.append("crows %d of %d" % [trees.size(), want_t])
 	if vines.size() != want_v:
 		problems.append("vines %d of %d" % [vines.size(), want_v])
 	var start: Vector2 = main.get_node("FuelStation").global_position
 	var solids := Solids.all(get_tree())
 	for n: Node2D in trees + vines:
 		var at := n.global_position
-		var tag := "%s@%s" % ["tree" if n is RelicTree else "vine", str(at.round())]
-		var base: float = RelicTree.TRUNK if n is RelicTree else (n as VineStone).base()
+		var tag := "%s@%s" % ["crow" if n is Raven else "vine", str(at.round())]
+		var base: float = Raven.BODY if n is Raven else (n as VineStone).base()
 		if gen._in_any_water(at):
 			problems.append(tag + " in water")
 		if at.x < 60 or at.y < 60 or at.x > Player.WORLD_WIDTH - 60 or at.y > Player.WORLD_HEIGHT - 60:
@@ -90,11 +90,6 @@ func _check(id: String, s: int) -> void:
 		for fld in gen._fields:
 			if gen._rect_distance(fld, at) < base:
 				problems.append(tag + " in a field")
-		if n is RelicTree:
-			if gen._in_ruin(at, CROWN):
-				problems.append(tag + " crown over a building")
-			if gen._shore_distance(at) < CROWN + MapGenerator.BANK_CLEAR:
-				problems.append(tag + " crown over the bank (%d px)" % int(gen._shore_distance(at)))
 		var view: RunView3D = RunView3D.active
 		if view == null or not view._relics.has(n):
 			problems.append(tag + " not drawn")
@@ -144,7 +139,7 @@ func _runs() -> void:
 		while runs < 200 and not all.all(func(i): return Profile.news_found(str(i))):
 			runs += 1
 			var r: Dictionary = camp().relics_for_run(dice)
-			for id in r.trees + r.vines:
+			for id in [r.raven] + r.vines:
 				if str(id) != "":
 					Profile.find_news(str(id))
 		out.append("%s\t%d\t%d\t%d" % [lv.id, all.size(), runs, core_given])

@@ -12,9 +12,9 @@ extends SceneTree
 ##              on its turn, ★/★★, the first clear's rewards, the next map after the whole of one, the
 ##              branch's core records handed over out by the stones and each chapter's pointed to at
 ##              its end (play_work.gd) -> OUT/play.tsv; a level short of its quota says why ("QUOTA")
-##   relics     each branch with records (2-2 on) built over SEEDS seeds (env, default 3): its 文物樹
-##              and 文物藤 as many as they should be, on dry land, clear of solids, buildings, fields,
-##              the start, a tree's crown off the buildings and the bank, got to on foot, drawn in 3D;
+##   relics     each branch with records (2-2 on) built over SEEDS seeds (env, default 3): its crow
+##              (made sure to come) and 文物藤 as many as they should be, on dry land, clear of solids,
+##              buildings, fields, the start, got to on foot, drawn in 3D;
 ##              then how many runs each branch takes to give up all its records (relics_work.gd) ->
 ##              OUT/relics.tsv, OUT/relic_runs.tsv; LEVELS=9-1,12-1 for some
 ##   catch_sim  each level's catches rolled as Player rolls them, 20000 casts: how often the

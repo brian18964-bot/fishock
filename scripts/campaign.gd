@@ -630,8 +630,8 @@ const TUTORIALS := {
 ## seen, not used. The level each is taught in: bait - catching critters, turning rocks (the bait
 ## tutorial); fight - the arrow and the flick in a fight (反甩, its 刺！; FishFight.prompts); mushroom -
 ## picking the glow mushrooms; oxy - picking 魚氧樹; frost - digging under a frost flower. Before
-## its level, a level has it not; the free run (after the story's first map) has them all. news - searching
-## the 文物樹 for the records in it (RelicTree); vine - cutting the 文物藤 off a stone with a blade (VineStone):
+## its level, a level has it not; the free run (after the story's first map) has them all. news - trading the
+## crow for the record it has (Raven; the 文物樹 before it); vine - cutting the 文物藤 off a stone with a blade (VineStone):
 ## none before 2-2, the first branch with records (Newspapers.in_branch). book - picking up a book by a house
 ## (BookFind; user request, 12/8 "5A": the books only in the human world): 7-1, the first with one (Books.WHERE).
 const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "1-4", "oxy": "1-5",
@@ -649,13 +649,14 @@ const ASIDES := {
 	"offerings": "額度滿了！還能繼續獻祭：每多獻一些，供品池就多一份更好的魚骨，逃離時祭壇從裡面挑一塊給你。但供品裡可能藏著邪惡的東西，湊滿三個就全部泡湯，見好就收。",
 	# (user request, 12/6: the 文物樹 and the 文物藤, the records in them read back at the camp - who wrote them
 	# isn't said yet: the story names people only in chapter 7)
-	"news": "那棵老樹的根和樹洞裡夾著很久以前留下的東西。走過去{act}「採集」，有時能找到紀錄，帶回營地在剪報冊裡讀。",
+	# (user request, 12/9: the crow in place of the 文物樹 - what it takes, the user's terms)
+	"news": "那隻烏鴉愛撿人類留下的東西，身上帶著一份舊紀錄。走過去{act}「交換」：價值超過 10 的魚、完整的魚骨，或 500 金幣都行。帶回營地在剪報冊裡讀。",
 	"vine": "那塊石頭被藤纏住了。副手拿著獵刀、手斧或開山刀，走過去{act}「劈開」，就看得到上面刻的字。",
 	# (user request, 12/8 "5A": the books, chapter 7 on - the first chapter that names the people who lived here)
 	"book": "牆邊那本是書，住在這裡的人留下的。走過去{act}「撿起」，帶回營地，放上書架。",
 }
 const ASIDE_GROUP := {"mushroom": "glow_mushrooms", "oxy": "oxy_tree", "frost": "frost_flowers", "hunters": "hunters",
-	"news": "relic_trees", "vine": "vine_stones", "book": "book_finds"}
+	"news": "ravens", "vine": "vine_stones", "book": "book_finds"}
 const ASIDE_NEAR := 150.0
 ## (a beast is spoken of from further off: seen coming)
 const ASIDE_NEAR_BEAST := 320.0
@@ -673,14 +674,21 @@ const FREE_EVENTS := {
 	"rare": {"weight": 0.25, "name": "暗潮之夜", "rare": 2.0, "say": "今晚暗潮湧動：稀有的魚上鉤的機會加倍！"},
 	"big": {"weight": 0.25, "name": "巨物之夜", "size": 1.25, "say": "今晚水裡的魚都特別大！"},
 }
-## User request (12/6: "我打算製作一種植物 文物樹，找到他並採集才有機會獲得報紙文物；石碑會被文物藤纏住，必須用刀具劈開
-## 才能看見石碑"): a run on a branch with records still to find in it grows RELIC_TREES 文物樹 (if any of its
-## paper, slips and the like are left) - each, searched, holding one with RELIC_CHANCE - and VINE_STONES stones
-## under 文物藤 (if any of its carved ones, 石碑 and 泥板, are left), each holding one. (Set by us, the user's to
-## change.) Its core records aren't in either: they're handed over when the run gets out (give_core_news).
-const RELIC_TREES := 2
-const RELIC_CHANCE := 0.6
+## User request (12/6: "...石碑會被文物藤纏住，必須用刀具劈開才能看見石碑"): a run on a branch with records still to
+## find in it has VINE_STONES stones under 文物藤 (if any of its carved ones, 石碑 and 泥板, are left), each holding
+## one. User request (12/9, the crow in place of the 文物樹 - Raven): its paper ones (paper, papyrus, parchment,
+## slips) are the crow's - on a night now and then, RAVEN_CHANCE by the branch's chapter (user's: "1~6低機率出現
+## (約20%)、7~12(約30%)"), it's on the map with one of them, to trade for a fish worth more than RAVEN_FISH_MIN
+## ("價值必須大於10"), a whole bone from the altar ("必須是完整的，不分大小") or RAVEN_GOLD gold ("500以上"). The core
+## records are in neither: they're handed over when the run gets out (give_core_news).
 const VINE_STONES := 1
+const RAVEN_CHANCE := {"early": 0.2, "late": 0.3}
+## (the chapters from which it's RAVEN_CHANCE.late)
+const RAVEN_LATE_FROM := 7
+const RAVEN_FISH_MIN := 10.0
+const RAVEN_GOLD := 500
+## (a test's own odds for the crow: >= 0 in place of RAVEN_CHANCE)
+static var raven_odds := -1.0
 
 
 ## The branch whose records lie on this map: the level's, or a free run's branch ("" - a map made at random -
@@ -701,11 +709,19 @@ func book_for_run() -> String:
 	return ""
 
 
-## This run's 文物樹 and 文物藤: {"trees": [the record each holds, "" none], "vines": [the record under each]} -
-## none before their lessons (LESSONS "news", "vine"), nor on a map made at random; picked with `dice` (their
-## own: the game's dice left as they'd have been).
+## The crow's odds on a night on `branch` (a level's id), by its chapter (RAVEN_CHANCE).
+func raven_chance(branch: String) -> float:
+	if raven_odds >= 0.0:
+		return raven_odds
+	var ch := int(level(branch).get("chapter", 1)) if branch != "" else 1
+	return float(RAVEN_CHANCE.late if ch >= RAVEN_LATE_FROM else RAVEN_CHANCE.early)
+
+
+## This run's crow and 文物藤: {"raven": the record the crow has tonight ("" - no crow), "vines": [the record under
+## each]} - none before their lessons (LESSONS "news", "vine"), nor on a map made at random, nor once the branch's
+## papers are all found; picked with `dice` (their own: the game's dice left as they'd have been).
 func relics_for_run(dice: RandomNumberGenerator = null) -> Dictionary:
-	var out := {"trees": [], "vines": []}
+	var out := {"raven": "", "vines": []}
 	var branch := news_branch()
 	if branch == "":
 		return out
@@ -719,9 +735,8 @@ func relics_for_run(dice: RandomNumberGenerator = null) -> Dictionary:
 		left[j] = keep
 	var papers := left.filter(func(i): return not Newspapers.under_vines(str(i)))
 	var carved := left.filter(func(i): return Newspapers.under_vines(str(i)))
-	if taught("news") and not papers.is_empty():
-		for k in RELIC_TREES:
-			out.trees.append(str(papers.pop_front()) if not papers.is_empty() and dice.randf() < RELIC_CHANCE else "")
+	if taught("news") and not papers.is_empty() and dice.randf() < raven_chance(branch):
+		out.raven = str(papers[0])
 	if taught("vine"):
 		for k in mini(VINE_STONES, carved.size()):
 			out.vines.append(str(carved[k]))

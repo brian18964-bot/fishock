@@ -69,9 +69,10 @@ static func audit(p: Player, main: Node) -> Dictionary:
 			places.append([n, node.global_position])
 	for st in p.get_tree().get_nodes_in_group("fuel_stations"):
 		places.append(["FuelStation", (st as Node2D).global_position])
-	# (user request, 12/6: the 文物樹 and the stones under 文物藤 - each got to within its own reach)
-	for n in p.get_tree().get_nodes_in_group("relic_trees"):
-		places.append(["文物樹", (n as Node2D).global_position, RelicTree.REACH])
+	# (user request, 12/9: the crow with the night's record - the 文物樹 before it; 12/6: the stones under 文物藤 - each
+	# got to within its own reach)
+	for n in p.get_tree().get_nodes_in_group("ravens"):
+		places.append(["文物：烏鴉", (n as Node2D).global_position, Raven.REACH])
 	for n in p.get_tree().get_nodes_in_group("vine_stones"):
 		places.append(["文物藤", (n as Node2D).global_position, VineStone.REACH])
 	# (user request, 12/8 "5A": the night's book by a house)

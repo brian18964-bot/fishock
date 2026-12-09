@@ -15434,32 +15434,35 @@ func test_news_where_they_lie() -> void:
 
 
 func test_relics_on_the_map() -> void:
-	# User request (12/6: "我打算製作一種植物 文物樹，找到他並採集才有機會獲得報紙文物；石碑會被文物藤纏住，必須用刀具劈開才能
-	# 看見石碑"; "核心可以透過任務或是獻祭完成逃脫後給"; "維持，但是要合理解釋為什麼魚貨會消失，文物不會"): a branch's paper
-	# records in its 文物樹, its carved ones under 文物藤 cut open with a blade, its core ones handed over out by the stone;
-	# the records found kept when the dragon takes the fish.
+	# User request (12/6: "石碑會被文物藤纏住，必須用刀具劈開才能看見石碑"; "核心可以透過任務或是獻祭完成逃脫後給"; "維持，但是要合理
+	# 解釋為什麼魚貨會消失，文物不會"): a branch's carved records under 文物藤 cut open with a blade, its core ones handed over
+	# out by the stone; the records found kept when the dragon takes the fish. User request (12/9): its paper records are
+	# the crow's (Raven, in place of the 文物樹) - on a night now and then ("1~6低機率出現(約20%)、7~12(約30%)"), traded
+	# for "漁獲(價值必須大於10)、祭壇給的魚骨頭(必須是完整的，不分大小)、用高額金幣直接買(500以上)".
 	var saved := Profile.snapshot()
 	Profile.news = {"found": [], "read": [], "remind": []}
 	Profile.unequip("offhand")
+	Campaign.raven_odds = 1.0
 	await play_level("1-5")
 	await frames(3)
-	check(get_tree().get_nodes_in_group("relic_trees").is_empty() and get_tree().get_nodes_in_group("vine_stones").is_empty(),
-		"1-5: no 文物樹, no 文物藤 (before their lessons, 2-2)")
+	check(get_tree().get_nodes_in_group("ravens").is_empty() and get_tree().get_nodes_in_group("vine_stones").is_empty(),
+		"1-5: no crow, no 文物藤 (before their lessons, 2-2)")
 	await play_level("2-2")
 	await frames(4)
-	var trees := get_tree().get_nodes_in_group("relic_trees")
+	var ravens := get_tree().get_nodes_in_group("ravens")
 	var vines := get_tree().get_nodes_in_group("vine_stones")
-	check(trees.size() == Campaign.RELIC_TREES and vines.size() == Campaign.VINE_STONES,
-		"2-2: %d 文物樹 and %d under 文物藤 (%d, %d)" % [Campaign.RELIC_TREES, Campaign.VINE_STONES, trees.size(), vines.size()])
+	check(ravens.size() == 1 and vines.size() == Campaign.VINE_STONES and get_tree().get_nodes_in_group("relic_trees").is_empty(),
+		"2-2 (the crow made sure to come): the crow and %d under 文物藤, no 文物樹 (%d, %d)" % [Campaign.VINE_STONES, ravens.size(), vines.size()])
 	var core: Array = Newspapers.in_branch("2-2").core
-	for t in trees:
-		check(str(t.news_id) == "" or (not Newspapers.under_vines(str(t.news_id)) and not str(t.news_id) in core),
-			"a 文物樹 holds a paper record of 2-2's, or nothing (%s)" % str(t.news_id))
+	var raven: Raven = ravens[0] if not ravens.is_empty() else null
+	check(raven != null and str(raven.news_id) != "" and not Newspapers.under_vines(str(raven.news_id))
+		and Newspapers.branch_of(str(raven.news_id)) == "2-2" and not str(raven.news_id) in core,
+		"the crow holds a paper record of 2-2's (%s)" % (str(raven.news_id) if raven else "-"))
 	for v in vines:
 		check(Newspapers.under_vines(str(v.news_id)) and Newspapers.branch_of(str(v.news_id)) == "2-2" and not str(v.news_id) in core,
 			"under the 文物藤: a carved record of 2-2's (%s, %s)" % [str(v.news_id), str(Newspapers.find(str(v.news_id)).medium)])
 	var gen: MapGenerator = main.get_node("MapGenerator")
-	for n: Node2D in trees + vines:
+	for n: Node2D in ravens + vines:
 		var at := n.global_position
 		check(not gen._in_any_water(at) and gen._shore_distance(at) >= 40.0 and at.x > 0.0 and at.y > 0.0
 			and at.x < Player.WORLD_WIDTH and at.y < Player.WORLD_HEIGHT, "%s: on dry land, on the map (%s)" % [n.name, str(at)])
@@ -15467,44 +15470,92 @@ func test_relics_on_the_map() -> void:
 		var base: float = n.solids()[0][1].x
 		check(Solids.clear(get_tree(), at, base + MapGenerator.RELIC_STAND, others).distance_to(at) < 0.5,
 			"%s: room all round to walk up to it" % n.name)
-	# (verification, 12/6: a tree's crown was over the bank where the rod swings - kept off it now, as the map's own
-	# trees are)
-	for t: RelicTree in trees:
-		check(gen._shore_distance(t.global_position) >= MapGenerator.RELIC_CROWN + MapGenerator.BANK_CLEAR,
-			"a 文物樹's crown clear of the bank (%d px from the water)" % int(gen._shore_distance(t.global_position)))
 	await frames(2)
 	var view: RunView3D = RunView3D.active
-	check(view != null and view._relics.size() == trees.size() + vines.size(), "each one in the 3D world")
-	# (verification: the stand-in tree dressed as every tree - faded near the camera, swaying, snowed on)
-	var trunk: MeshInstance3D = (view._relics[trees[0]].node as Node3D).get_child(0) if view != null and not trees.is_empty() else null
-	check(trunk != null and trunk.mesh.surface_get_material(0) is ShaderMaterial
-		and view._fade_shaders.has(trunk.mesh.surface_get_material(0)), "the 文物樹 fades near the camera like the other trees")
-	# The tree searched: a record, or leaves.
-	var tree: RelicTree = trees[0]
-	var paper := ""
-	for id in Newspapers.in_branch("2-2").more:
-		if not Newspapers.under_vines(str(id)):
-			paper = str(id)
-	tree.news_id = paper
-	await put(tree.global_position + Vector2(RelicTree.TRUNK + 16.0, 0))
+	check(view != null and view._relics.size() == vines.size() and raven != null and view._creatures.has(raven),
+		"each one in the 3D world, the crow its model")
+	if raven != null and view != null and view._creatures.has(raven):
+		var rc: Dictionary = view._creatures[raven]
+		check(rc.anim != null and (rc.anim as AnimationPlayer).has_animation("Idle_Talking")
+			and absf(view._aabb(rc.model).size.y - 1.55) < 0.12, "the crow: the game's skeleton and clips, 1.55 m")
+	# Its odds, by the branch's chapter (the user's).
+	Campaign.raven_odds = -1.0
+	check(is_equal_approx(camp().raven_chance("2-2"), 0.2) and is_equal_approx(camp().raven_chance("6-1"), 0.2)
+		and is_equal_approx(camp().raven_chance("7-1"), 0.3) and is_equal_approx(camp().raven_chance("12-1"), 0.3),
+		"20 % in chapters 1-6, 30 % in 7-12")
+	var nights := 0
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	for _i in 400:
+		if str(camp().relics_for_run(dice).raven) != "":
+			nights += 1
+	check(nights > 50 and nights < 115, "about one night in five on 2-2 (%d of 400)" % nights)
+	Campaign.raven_odds = 1.0
+	# The trade: by the crow, 交換.
+	var paper := str(raven.news_id) if raven != null else ""
+	await put(raven.global_position + Vector2(Raven.REACH - 12.0, 0))
 	var offer := player().interaction()
-	check(offer.get("verb", "") == "採集" and offer.get("name", "") == "文物樹", "by the 文物樹: 採集 (%s)" % str(offer))
+	check(offer.get("verb", "") == "交換" and offer.get("name", "") == "烏鴉", "by the crow: 交換 (%s)" % str(offer))
+	gs.carried_fish.clear()
+	Profile.bag = Profile.bag.filter(func(e): return not Bones.is_bone(str(e.id)))
+	Profile.gold = 499
+	var cheap := fish()
+	cheap["value"] = 10.0
+	cheap["name"] = "便宜的魚"
+	gs.add_carried_fish(cheap)
+	Profile.bag_put("bone_broken_m", 1)
+	await tap(KEY_E)
+	await frames(3)
+	var window: RavenTrade = main.find_child("RavenTrade", true, false)
+	check(window != null and raven.trading, "its window open")
+	if window != null:
+		check(window.choice("Fish").disabled and window.choice("Bone").disabled and window.choice("Gold").disabled,
+			"a fish worth 10, a broken bone, 499 gold: none of them will do")
+		window.close()
+		await frames(2)
+	var good := fish()
+	good["value"] = 30.0
+	good["name"] = "好魚"
+	gs.add_carried_fish(good)
+	Profile.bag_put("bone_whole_s", 1)
+	Profile.gold = 500
+	await tap(KEY_E)
+	await frames(3)
+	window = main.find_child("RavenTrade", true, false)
+	check(window != null and not window.choice("Fish").disabled and not window.choice("Bone").disabled
+		and not window.choice("Gold").disabled, "a fish worth 30, a whole bone (small), 500 gold: each will")
 	var said := [""]
 	var heard := func(t): said[0] = str(t)
 	gs.message_posted.connect(heard)
-	await tap(KEY_E)
-	await frames(3)
-	check(Profile.news_found(paper) and tree.searched and said[0].contains(str(Newspapers.find(paper).headline))
-		and said[0].contains("剪報冊"), "searched: a record, the camp's (%s)" % said[0])
-	check(not (view._relics[tree].papers as Node3D).visible, "its papers gone")
-	check(player().reachable_relic_tree() == null, "searched once a run")
-	var empty: RelicTree = trees[1] if trees.size() > 1 else null
-	if empty != null:
-		empty.news_id = ""
-		await put(empty.global_position + Vector2(RelicTree.TRUNK + 16.0, 0))
-		await tap(KEY_E)
+	if window != null:
+		window.choice("Fish").pressed.emit()
+		await frames(2)
+		check(window.choice("Fish_0") == null and window.choice("Fish_1") != null, "the fish it takes listed: the 30 one, not the 10")
+		window.choice("Fish_1").pressed.emit()
 		await frames(3)
-		check(said[0].contains("落葉") and empty.searched, "another: only leaves (%s)" % said[0])
+	check(raven.traded and Profile.news_found(paper) and gs.carried_fish.size() == 1 and str(gs.carried_fish[0].name) == "便宜的魚"
+		and said[0].contains(str(Newspapers.find(paper).headline)) and said[0].contains("剪報冊"),
+		"traded the 30 one: the record the camp's (%s)" % said[0])
+	check(Profile.gold == 500 and Profile.bag_count("bone_whole_s") == 1, "nothing else taken")
+	if window != null and is_instance_valid(window):
+		window.choice("Leave").pressed.emit()
+		await frames(2)
+	check(player().interaction().get("verb", "") != "交換", "one trade a night")
+	# The other two ways (crows of their own, for the trades alone).
+	var by_bone := Raven.make("x-bone")
+	main.add_child(by_bone)
+	var bi := by_bone.bone_offers()
+	check(bi.size() == 1 and str(Profile.bag[bi[0]].id) == "bone_whole_s" and by_bone.trade_bone(bi[0])
+		and Profile.bag_count("bone_whole_s") == 0 and Profile.bag_count("bone_broken_m") == 1 and by_bone.traded,
+		"a whole bone: taken, the broken one left")
+	var by_gold := Raven.make("x-gold")
+	main.add_child(by_gold)
+	check(by_gold.trade_gold() and Profile.gold == 0 and not Raven.make("x").gold_ok(), "500 gold: paid")
+	check(Raven.bone_ok("bone_whole_xl") and not Raven.bone_ok("bone_cracked_l") and not Raven.bone_ok("bone_shard_s"),
+		"any size whole, nothing broken")
+	by_bone.queue_free()
+	by_gold.queue_free()
+	Profile.news.erase("x-bone")
 	# The stone under the vines: seen, not opened without a blade; cut open with one; its words taken down.
 	var vine: VineStone = vines[0]
 	await put(vine.global_position + Vector2(vine.base() + 16.0, 0))
@@ -15550,10 +15601,11 @@ func test_relics_on_the_map() -> void:
 	camp().clear()
 	camp().free_branch = "2-2"
 	var free: Dictionary = camp().relics_for_run()
-	check(free.trees.size() == Campaign.RELIC_TREES and free.vines.size() == Campaign.VINE_STONES, "a free run on 2-2: %s" % str(free))
+	check(str(free.raven) != "" and free.vines.size() == Campaign.VINE_STONES, "a free run on 2-2: %s" % str(free))
 	camp().free_branch = ""
 	free = camp().relics_for_run()
-	check(free.trees.is_empty() and free.vines.is_empty(), "a map made at random: none")
+	check(str(free.raven) == "" and free.vines.is_empty(), "a map made at random: none")
+	Campaign.raven_odds = -1.0
 	Profile.unequip("offhand")
 	Profile.load_data(saved)
 	Profile._save()

@@ -1655,14 +1655,13 @@ func _scatter_frost_flowers() -> void:
 			break
 
 
-## User request (12/6: "我打算製作一種植物 文物樹，找到他並採集才有機會獲得報紙文物；石碑會被文物藤纏住，必須用刀具劈開
-## 才能看見石碑"): this branch's 文物樹 and stones under 文物藤 (Campaign.relics_for_run - none in a map made at
+## User request (12/6: "...石碑會被文物藤纏住，必須用刀具劈開才能看見石碑"; 12/9, the crow in place of the 文物樹):
+## this branch's crow, if it's here tonight, and stones under 文物藤 (Campaign.relics_for_run - none in a map made at
 ## random, none once its records are all found), anywhere on its land away from the start - nothing lit to lead
 ## there (the user's: the player explores). Each on open, dry ground with room all round to walk up to it (clear
 ## of every solid, the shore, the walkways, the fields, the buildings), back from the bank as the altar is (theme
 ## "fixed_inland": on the sea cliff, down off its rise); its trunk or stone then a solid itself.
-## (px: a 文物樹's room - its crown's reach over others'; the room round it to stand in, against the solids)
-const RELIC_CROWN := 70.0
+## (px: the room round each to stand in, against the solids)
 const RELIC_STAND := 26.0
 
 
@@ -1678,7 +1677,7 @@ func _place_relics() -> void:
 	dice.seed = hash([Campaign.news_branch(), altar.global_position if altar != null else Vector2.ZERO,
 		stone.global_position if stone != null else Vector2.ZERO])
 	var relics: Dictionary = Campaign.relics_for_run(dice)
-	if relics.trees.is_empty() and relics.vines.is_empty():
+	if str(relics.raven) == "" and relics.vines.is_empty():
 		return
 	# (the solids as they stand now - the trees' and rocks' bodies are in by this deferred call)
 	var bases := []
@@ -1690,13 +1689,15 @@ func _place_relics() -> void:
 		for n in get_tree().get_nodes_in_group(g):
 			finds.append((n as Node2D).global_position)
 	var things := []
-	for id in relics.trees:
-		things.append(RelicTree.make(str(id)))
+	# (user request, 12/9: the crow in place of the 文物樹 - Raven - on open ground as a tree stood, no crown to keep
+	# clear)
+	if str(relics.raven) != "":
+		things.append(Raven.make(str(relics.raven)))
 	for id in relics.vines:
 		things.append(VineStone.make(str(id)))
 	for thing: Node2D in things:
-		var base: float = RelicTree.TRUNK if thing is RelicTree else (thing as VineStone).base()
-		var reach: float = RELIC_CROWN if thing is RelicTree else 0.0
+		var base: float = Raven.BODY if thing is Raven else (thing as VineStone).base()
+		var reach := 0.0
 		var at := Vector2(-1, -1)
 		# (a crowded map - the Japanese village's paddies and precincts - may have no room for a whole crown clear
 		# of the others': then one whose crown only meets another tree's, never the bank or a building)
