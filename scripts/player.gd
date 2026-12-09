@@ -2628,7 +2628,8 @@ func interaction() -> Dictionary:
 	# before, seen but not opened)
 	var raven := reachable_raven()
 	if raven != null and Campaign.taught("news"):
-		return _offer(raven, raven.title(), "交換", false, -70.0)
+		# (at its feet, not over its head - user request, 12/9: its chatter's over its head)
+		return _offer(raven, raven.title(), "交換", false, 30.0)
 	var vine := reachable_vine_stone()
 	if vine != null and Campaign.taught("vine"):
 		if not vine.cut:

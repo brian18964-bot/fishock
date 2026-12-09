@@ -3593,21 +3593,32 @@ func dragon_on_screen(n: Node2D) -> bool:
 
 
 func dragon_say(n: Node2D, text: String) -> void:
+	creature_say(n, text, SAY_RED if bool(n.call("is_red")) else SAY_BLACK)
+
+
+## User request (12/9, the crow a chatterbox - Raven.say): any creature's words over its head as the dragon's are, in
+## `tint`, held `hold` s; a line longer than `wrap` characters (0: never) broken in two or more, at a stop if there's
+## one near the middle. Over the dragon's head bone; over anything else its height and SAY_OVER more.
+const SAY_OVER := 0.45
+const SAY_STOPS := "，。！？…、—；：,.!?"
+
+
+func creature_say(n: Node2D, text: String, tint: Color, hold := SAY_TIME, wrap := 0) -> void:
 	var c: Dictionary = _creatures.get(n, {})
 	if c.is_empty():
 		return
 	var holder: Node3D = c.node
 	if c.has("said") and is_instance_valid(c.said):
 		(c.said as Node).queue_free()
-	var red := bool(n.call("is_red"))
+	var lines := say_lines(text, wrap)
 	var said := Node3D.new()
 	said.name = "Said"
 	var l := Label3D.new()
-	l.text = text
+	l.text = "\n".join(lines)
 	l.font = UiKit.font()
 	l.font_size = SAY_FONT
 	l.outline_size = 10
-	l.modulate = SAY_RED if red else SAY_BLACK
+	l.modulate = tint
 	l.outline_modulate = Color(0.06, 0.02, 0.02, 0.95)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
@@ -3616,10 +3627,13 @@ func dragon_say(n: Node2D, text: String) -> void:
 	l.pixel_size = SAY_PIXEL
 	said.add_child(l)
 	# (user request: in a frame - a dark rounded box, its edge the dragon's colour, a tail at its foot)
-	var w := UiKit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SAY_FONT).x
+	var w := 0.0
+	for line in lines:
+		w = maxf(w, UiKit.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SAY_FONT).x)
+	var tall := SAY_FONT + (lines.size() - 1) * UiKit.font().get_height(SAY_FONT)
 	var frame := Sprite3D.new()
 	# (user request: the frame the words' own colour - its edge theirs, its ground a deep shade of it)
-	frame.texture = _say_frame(w + SAY_PAD.x * 2.0, SAY_FONT + SAY_PAD.y * 2.0, SAY_RED if red else SAY_BLACK)
+	frame.texture = _say_frame(w + SAY_PAD.x * 2.0, tall + SAY_PAD.y * 2.0, tint)
 	frame.pixel_size = SAY_PIXEL * 2.0
 	frame.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	frame.no_depth_test = true
@@ -3628,14 +3642,15 @@ func dragon_say(n: Node2D, text: String) -> void:
 	frame.offset = Vector2(0, -SAY_TAIL * 0.5)
 	frame.position = Vector3(0, 0, 0)
 	said.add_child(frame)
-	var up := 2.8
+	var up := 2.8 if str(c.get("kind", "")) == "dragon" else float(c.get("size", 1.0)) + SAY_OVER - SAY_UP
 	var rig = c.get("rig")
 	if rig is DragonRig:
 		var sk: Skeleton3D = (rig as DragonRig).get_skeleton()
 		var hb := sk.find_bone("Head")
 		if hb >= 0:
 			up = holder.to_local(sk.global_transform * sk.get_bone_global_pose(hb).origin).y
-	said.position = Vector3(0, up + SAY_UP, 0)
+	# (more lines: the box grown up from its foot, not down over the head)
+	said.position = Vector3(0, up + SAY_UP + (tall - SAY_FONT) * 0.5 * SAY_PIXEL, 0)
 	holder.add_child(said)
 	c.said = said
 	var full_text := l.modulate
@@ -3644,10 +3659,31 @@ func dragon_say(n: Node2D, text: String) -> void:
 	var tw := said.create_tween()
 	tw.tween_property(l, "modulate:a", full_text.a, 0.25)
 	tw.parallel().tween_property(frame, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(SAY_TIME)
+	tw.tween_interval(hold)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
 	tw.parallel().tween_property(frame, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(said.queue_free)
+
+
+## `text` in lines of at most `wrap` characters (0: one line), as even as can be, each break after a stop near
+## where an even one would fall (not inside a run of them, nor before one), else just there.
+static func say_lines(text: String, wrap: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var rest := text
+	while wrap > 0 and rest.length() > wrap:
+		var even := ceili(rest.length() / ceilf(rest.length() / float(wrap)))
+		var cut := even
+		var best := 99
+		for i in range(maxi(2, even - 4), mini(rest.length() - 1, wrap) + 1):
+			if SAY_STOPS.contains(rest[i - 1]) and not SAY_STOPS.contains(rest[i]) and absi(i - even) < best:
+				best = absi(i - even)
+				cut = i
+		while cut < rest.length() - 1 and SAY_STOPS.contains(rest[cut]) and cut < wrap:
+			cut += 1
+		out.append(rest.substr(0, cut))
+		rest = rest.substr(cut)
+	out.append(rest)
+	return out
 
 
 ## The line's frame (w x h px of the line's own, drawn at half that): a dark rounded box, an edge in
@@ -4581,7 +4617,7 @@ const CREATURES := {
 	"cow": [1.5, "h", 0.0], "bull": [1.6, "h", 0.0], "donkey": [1.35, "h", 0.0], "alpaca": [1.6, "h", 0.0],
 	"rat": [0.8, "l", 0.0], "frog": [0.5, "l", 0.0], "snake": [1.3, "l", 0.0], "spider": [0.65, "l", 0.0],
 	"black_spider": [0.6, "l", 0.0], "wasp": [0.45, "l", 0.55], "grasshopper": [0.45, "l", 0.0],
-	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.5, "h", 0.0], "raven": [1.55, "h", 0.0],
+	"ghost": [1.1, "h", 0.9], "dragon": [2.76, "h", 0.0], "water_ghost": [1.6, "h", 0.0], "willow": [1.2, "h", 0.0], "raven": [1.55, "h", 0.0],
 	# (the desert's: tools/make_desert_animals.py)
 	"hyena": [1.05, "h", 0.0], "camel": [2.4, "h", 0.0], "iguana": [0.85, "l", 0.0], "scorpion": [0.5, "l", 0.0],
 	# (the villages' farm animals and birds: tools/make_farm_animals.py - the crow's height its standing
@@ -4596,8 +4632,8 @@ const BY_SCRIPT := {"ghost.gd": "ghost", "big_ghost.gd": "dragon", "water_ghost.
 ## Peaceful Turtle Sage on the game's skeleton (assets/models/characters/turtle.glb, tools/
 ## build_meshy_character.py "turtle", its shell kept whole by tools/fix_turtle_shell.py), with every
 ## character's clips: Idle, Walk, and Pray as it tends the altar. In its right hand its crook (tools/
-## make_crook.py), its foot on the ground where the turtle stands. (Its size - 1.5 m, a little shorter than
-## the travellers - is mine for now; the user can change it.)
+## make_crook.py), its foot on the ground where the turtle stands. (Its size first 1.5 m, mine; user request,
+## 12/9: "烏龜高度縮小20%，手杖維持即可" - 1.2 m now, its crook still the 1.65 m it was: taller than the turtle.)
 ## User request (12/9): the crow with the night's record (Raven) - the user's Meshy "Clockwork Raven" on the game's
 ## skeleton too (characters/raven.glb, tools/build_meshy_character.py "raven", its tail fan on bones of its own),
 ## 1.55 m (mine for now): standing, turned to the traveller when they're near, talking while it trades.
@@ -5686,7 +5722,8 @@ func _sync_creatures(delta: float) -> void:
 			"water_ghost":
 				clip = "Claw" if int(n.get("_phase")) == 2 else "Walk"
 			"raven":
-				clip = "Idle_Talking" if bool(n.get("trading")) else "Idle"
+				# (talking while it trades, and while its chatter's over its head - user request, 12/9)
+				clip = "Idle_Talking" if bool(n.get("trading")) or float(n.get("talk_left")) > 0.0 else "Idle"
 			"willow":
 				# (the old turtle: walking where the 2D one goes; stood before the altar in its rite,
 				# praying; otherwise standing, its crook in hand)
@@ -5754,8 +5791,10 @@ func _fit_crook(c: Dictionary) -> void:
 	var knuckle := sk.find_bone("middle_01_r")
 	if knuckle >= 0:
 		palm = hand.origin.lerp(sk.get_bone_global_pose(knuckle).origin, CROOK_PALM)
-	# (upright in the skeleton's frame, its foot on the ground under the palm, its hook ahead)
-	var upright := Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(palm.x, 0.0, palm.z))
+	# (upright in the skeleton's frame, its foot on the ground under the palm, its hook ahead - its own size whatever
+	# the turtle's: the model's scale undone, user request, 12/9 "手杖維持即可")
+	var k := float((c.model as Node3D).scale.x)
+	var upright := Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE / maxf(k, 0.001)), Vector3(palm.x, 0.0, palm.z))
 	crook.transform = hand.affine_inverse() * upright
 	c.crook_hold = crook.transform
 	crook.visible = true
@@ -5770,7 +5809,7 @@ func _plant_crook(c: Dictionary, planted: bool) -> void:
 	var k := float((c.model as Node3D).scale.x)
 	if planted:
 		crook.reparent(c.node, false)
-		crook.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE * k), CROOK_PLANT * k)
+		crook.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), CROOK_PLANT * k)
 	else:
 		crook.reparent(c.crook_hand, false)
 		crook.transform = c.crook_hold

@@ -650,7 +650,7 @@ const ASIDES := {
 	# (user request, 12/6: the 文物樹 and the 文物藤, the records in them read back at the camp - who wrote them
 	# isn't said yet: the story names people only in chapter 7)
 	# (user request, 12/9: the crow in place of the 文物樹 - what it takes, the user's terms)
-	"news": "那隻烏鴉愛撿人類留下的東西，身上帶著一份舊紀錄。走過去{act}「交換」：價值超過 10 的魚、完整的魚骨，或 500 金幣都行。帶回營地在剪報冊裡讀。",
+	"news": "那隻烏鴉愛撿舊東西，身上帶著一份舊紀錄。走過去{act}「交換」：價值超過 10 的魚、完整的魚骨，或 500 金幣都行。帶回營地在剪報冊裡讀。",
 	"vine": "那塊石頭被藤纏住了。副手拿著獵刀、手斧或開山刀，走過去{act}「劈開」，就看得到上面刻的字。",
 	# (user request, 12/8 "5A": the books, chapter 7 on - the first chapter that names the people who lived here)
 	"book": "牆邊那本是書，住在這裡的人留下的。走過去{act}「撿起」，帶回營地，放上書架。",

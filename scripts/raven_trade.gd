@@ -7,15 +7,17 @@ extends CanvasLayer
 ## 大小)、用高額金幣直接買(500以上)"): a fish from the bag worth more than Campaign.RAVEN_FISH_MIN, a whole bone, or
 ## Campaign.RAVEN_GOLD gold - each greyed with what's needed when there's none to give. A fish or a bone: the ones it
 ## takes listed to pick from. Traded: the record's, and the crow's thanks. Closed with 算了 / 再見 or a tap outside.
+## User request (12/9: "使用三種方式交換報紙都會有各自說詞"): what it says is RavenLines' - its opening (HELLO) a
+## different one each time, its thanks by what it was paid with (FISH, BONE, GOLD), and, closed with nothing traded, a
+## grumble over its head (SNUB).
 
 const PANEL_WIDTH := 540.0
 const MARGIN := 16.0
 const LIST_MAX := 220.0
-const HELLO := "嘎——這是我從人類的屋子裡翻出來的。拿點像樣的東西來換吧。"
-const THANKS := "成交。收好了，別弄丟。"
-
 var raven: Raven
 var player: Player
+## What it opened with (kept while the window's open: back from a list, it's said again, not a new one).
+var hello := ""
 var _backdrop: ColorRect
 var _panel: PanelContainer
 var _text: Label
@@ -59,6 +61,8 @@ func _ready() -> void:
 	list.add_child(_choices)
 	if raven != null:
 		raven.trading = true
+		hello = raven.line("hello")
+		raven.say(hello, false)
 	Backpack.set_sticks_enabled(get_tree(), false)
 	_ways()
 
@@ -66,7 +70,7 @@ func _ready() -> void:
 ## The three ways (and 算了).
 func _ways() -> void:
 	var kind := str(Newspapers.find(raven.news_id).get("medium", "紀錄")) if raven != null else "紀錄"
-	_text.text = "%s\n\n牠帶著：一份舊%s。" % [HELLO, kind]
+	_text.text = "%s\n\n牠帶著：一份舊%s。" % [hello, kind]
 	_clear()
 	var fish := raven.fish_offers()
 	var bones := raven.bone_offers()
@@ -105,23 +109,25 @@ func _list_bones() -> void:
 ## The trades (the buttons' - and the tests').
 func give_fish(index: int) -> void:
 	if raven.trade_fish(index):
-		_done()
+		_done("fish")
 
 
 func give_bone(bag_index: int) -> void:
 	if raven.trade_bone(bag_index):
-		_done()
+		_done("bone")
 
 
 func pay_gold() -> void:
 	if raven.trade_gold():
-		_done()
+		_done("gold")
 
 
-func _done() -> void:
+func _done(paid: String) -> void:
 	_clear()
+	var thanks := raven.line(paid)
+	raven.say(thanks, false)
 	var head := str(Newspapers.find(raven.news_id).get("headline", ""))
-	_text.text = "%s\n\n換到一份舊紀錄：〈%s〉\n回營地後可以在剪報冊裡讀。" % [THANKS, head]
+	_text.text = "%s\n\n換到一份舊紀錄：〈%s〉\n回營地後可以在剪報冊裡讀。" % [thanks, head]
 	if player != null:
 		player.keep_raven_news(raven.news_id)
 	_choice("Leave", "再見", true, close)
@@ -129,8 +135,15 @@ func _done() -> void:
 
 
 func close() -> void:
+	if not is_open():
+		return
 	if raven != null and is_instance_valid(raven):
 		raven.trading = false
+		# (nothing traded: it grumbles after the traveller; traded, its say was in here - quiet a while)
+		if raven.traded:
+			raven.hush()
+		else:
+			raven.say(raven.line("snub"))
 	Backpack.set_sticks_enabled(get_tree(), true)
 	queue_free()
 

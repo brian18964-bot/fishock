@@ -460,6 +460,29 @@ def dragon_growl():
     return norm(fade(reverb(x, 0.3, 0.6, 0.2), 0.01, 0.3), 0.6)
 
 
+def caw():
+    """User request (12/9: "現實中烏鴉很愛叫，我們就把它設計成很聒噪的角色"): the crow's caw under each thing it says
+    (Raven) - two harsh, nasal "kaaw"s: a buzzy voice (a stack of harmonics near 560 Hz, roughened by a fast flutter,
+    a breath of rasp over it) through a crow's throat (formants near 650 Hz, 1.1 and 2.4 kHz), each lifting a little
+    and dropping at its end, the second lower and longer."""
+    d = 1.0
+    x = np.zeros(int(d * SR))
+    for at, f0, length, gain in ((0.0, 560, 0.30, 1.0), (0.40, 515, 0.36, 0.85)):
+        n = int(length * SR)
+        t = np.arange(n) / SR
+        u = t / length
+        f = f0 * (1 + 0.08 * np.sin(np.pi * np.clip(u / 0.6, 0, 1)) - 0.18 * np.clip((u - 0.6) / 0.4, 0, 1) ** 2)
+        f = f * (1 + 0.015 * np.sin(2 * np.pi * 31 * t) + 0.01 * RNG.standard_normal(n).cumsum() / np.sqrt(n))
+        phase = 2 * np.pi * np.cumsum(f) / SR
+        voice = sum(np.sin(phase * k + RNG.uniform(0, 6)) / k ** 0.7 for k in range(1, 18) if k * f0 * 1.1 < SR / 2 - 500)
+        voice = voice * (1 + 0.5 * np.sin(2 * np.pi * 90 * t + RNG.uniform(0, 6)))
+        throat = bandpass(voice, 1100, 380) + bandpass(voice, 2400, 600) * 0.7 + bandpass(voice, 650, 200) * 0.4
+        rasp = bandpass(RNG.uniform(-1.0, 1.0, n), 1800, 1200) * np.std(throat) * 1.2
+        shape = np.clip(u / 0.06, 0, 1) * (1 - np.clip((u - 0.7) / 0.3, 0, 1)) ** 1.5
+        place(x, (throat + rasp) * shape * gain, at)
+    return norm(fade(reverb(x, 0.3, 0.6, 0.15)), 0.7)
+
+
 def escape_sparkle():
     d = 1.6
     x = np.zeros(int(d * SR))
@@ -789,7 +812,7 @@ SOUNDS = {
     "step_snow": lambda: step("snow"), "chain_loop": chain_loop, "whisper": whisper, "moan": moan,
     "emerge": emerge, "cage": cage, "heartbeat_loop": heartbeat_loop, "offering": offering,
     "rock_flip": rock_flip, "flutter": flutter, "chop": chop, "gunshot": gunshot, "tap": tap, "swipe_hit": whoosh_hit, "flop": flop, "thunder": thunder, "dragon_roar": dragon_roar,
-    "dragon_growl": dragon_growl,
+    "dragon_growl": dragon_growl, "caw": caw,
     "escape": escape_sparkle,
     "amb_night": amb_night, "amb_day": amb_day, "amb_water": amb_water, "amb_rain": amb_rain,
     "amb_wind": amb_wind, "amb_swamp": amb_swamp, "amb_jungle": amb_jungle, "amb_surf": amb_surf,

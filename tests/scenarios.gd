@@ -183,6 +183,7 @@ const TESTS := [
 	"test_stories_fit_the_world",
 	"test_news_where_they_lie",
 	"test_relics_on_the_map",
+	"test_raven_chatter",
 	"test_kept_news_said_on_catch",
 	"test_clipping_book",
 	"test_news_chapter_reminder",
@@ -6118,7 +6119,9 @@ func test_turtle_by_the_altar() -> void:
 		and (c.anim as AnimationPlayer).has_animation("Pray") and (c.anim as AnimationPlayer).has_animation("Walk"),
 		"the old turtle: the game's skeleton, its clips")
 	var box := view._aabb(c.model)
-	check(absf(box.size.y - 1.5) < 0.12, "1.5 m tall (%.2f)" % box.size.y)
+	# (user request, 12/9: "烏龜高度縮小20%" - 1.5 m first, 1.2 now)
+	var tall := box.size.y * (c.model as Node3D).scale.y
+	check(absf(tall - 1.2) < 0.1, "1.2 m tall (%.2f)" % tall)
 	# (where the camera sees it: its clips play there)
 	await put(willow.global_position + Vector2(0, 60))
 	var start := willow.global_position
@@ -6148,6 +6151,10 @@ func test_turtle_by_the_altar() -> void:
 		var up := crook.global_basis.y.normalized()
 		check(c.clip == "Idle" and absf(foot.y - holder.global_position.y) < 0.12 and up.y > 0.9,
 			"stood: upright, its foot on the ground (%s, %.2f m off, %.2f up)" % [c.clip, foot.y - holder.global_position.y, up.y])
+		# (user request, 12/9 "手杖維持即可": the turtle smaller, its crook not - its own 1.65 m, taller than the turtle)
+		var long := crook.global_basis.get_scale()
+		check(absf(long.y - 1.0) < 0.02 and (c.model as Node3D).scale.x < 0.85,
+			"its crook its own size though the turtle's shrunk (crook x%.2f, turtle x%.2f)" % [long.y, (c.model as Node3D).scale.x])
 	# The rite: a third of the way to the quota, before the altar - praying.
 	gs.quota_progress = gs.quota_target * 0.4
 	var prayed := false
@@ -6161,7 +6168,8 @@ func test_turtle_by_the_altar() -> void:
 	if crook != null:
 		var holder2: Node3D = c.node
 		check(bool(c.get("crook_planted", false)) and crook.get_parent() == holder2 and crook.global_basis.y.normalized().y > 0.95
-			and absf(crook.global_position.y - holder2.global_position.y) < 0.05,
+			and absf(crook.global_position.y - holder2.global_position.y) < 0.05
+			and absf(crook.global_basis.get_scale().y - 1.0) < 0.02,
 			"praying, its crook stood in the ground at its side (%s %s %.2f %.2f)" % [c.get("crook_planted"), crook.get_parent().name,
 				crook.global_basis.y.normalized().y, crook.global_position.y - holder2.global_position.y])
 
@@ -15609,6 +15617,162 @@ func test_relics_on_the_map() -> void:
 	Profile.unequip("offhand")
 	Profile.load_data(saved)
 	Profile._save()
+
+
+func test_raven_chatter() -> void:
+	# User request (12/9: "烏鴉的台詞可以豐富一些，現實中烏鴉很愛叫，我們就把它設計成很聒噪的角色，使用三種方式交換報紙都會有各自
+	# 說詞(可以三種各自有5~10種說詞)，平常單只是靠近也可以觸發他說話(內容可以天花亂墜，設計20種)"): the crow a chatterbox -
+	# a line over its head (and a caw) when the traveller comes near, more while they stay, none said again till the rest
+	# have been; its trade window's opening and thanks its own lines by how it was paid; a grumble when nothing's traded.
+	check(RavenLines.CHATTER.size() == 20, "20 lines for coming near (%d)" % RavenLines.CHATTER.size())
+	for kind in ["fish", "bone", "gold"]:
+		var n := RavenLines.pool(kind).size()
+		check(n >= 5 and n <= 10, "%s trades: 5-10 lines of their own (%d)" % [kind, n])
+	check(not RavenLines.HELLO.is_empty() and not RavenLines.SNUB.is_empty(), "openings and grumbles")
+	var every: Array = RavenLines.CHATTER + RavenLines.HELLO + RavenLines.FISH + RavenLines.BONE + RavenLines.GOLD + RavenLines.SNUB
+	check(every.all(func(l): return not str(l).contains("人類")) and not str(Campaign.ASIDES.news).contains("人類"),
+		"never 人類 - the travellers meet the word in chapter 7, the crow's about from 2-2")
+	var long: Array = RavenLines.CHATTER.filter(func(l): return str(l).length() > 24)
+	check(long.is_empty(), "the lines over its head short enough for a bubble (%s)" % str(long))
+	var saved := Profile.snapshot()
+	Profile.news = {"found": [], "read": [], "remind": []}
+	Campaign.raven_odds = 1.0
+	await play_level("2-2")
+	await frames(4)
+	var ravens := get_tree().get_nodes_in_group("ravens")
+	var raven: Raven = ravens[0] if not ravens.is_empty() else null
+	check(raven != null, "2-2: the crow's here")
+	if raven == null:
+		Campaign.raven_odds = -1.0
+		Profile.load_data(saved)
+		return
+	# Far off: nothing. Near: a line over its head straight away, its talking clip while it's up.
+	await put(raven.global_position + Vector2(Raven.CHAT_RANGE + 120.0, 0))
+	raven.said = ""
+	raven._chat_wait = 0.0
+	await seconds(1.0)
+	check(raven.said == "", "the traveller far off: it keeps quiet")
+	var heard: Array = []
+	raven.spoke.connect(func(l): heard.append(l))
+	await put(raven.global_position + Vector2(Raven.CHAT_RANGE - 30.0, 0))
+	await frames(3)
+	check(heard.size() == 1 and str(heard[0]) in RavenLines.CHATTER, "come near: it says something (%s)" % str(heard))
+	var view: RunView3D = RunView3D.active
+	var rc: Dictionary = view._creatures.get(raven, {}) if view != null else {}
+	var bubble: Node3D = rc.get("said")
+	var words: Label3D = bubble.find_children("*", "Label3D", false, false)[0] if bubble != null and is_instance_valid(bubble) else null
+	check(words != null and words.text.replace("\n", "") == str(heard[0]) and bubble.position.y > 1.55,
+		"over its head, in its bubble (%s)" % (words.text if words else "-"))
+	await frames(10)
+	check(str(rc.get("clip", "")) == "Idle_Talking", "talking as it says it (%s)" % str(rc.get("clip", "")))
+	# Staying near: again after CHAT_GAP s, something else.
+	await seconds(Raven.CHAT_GAP + 0.5)
+	check(heard.size() == 2 and str(heard[1]) != str(heard[0]) and str(heard[1]) in RavenLines.CHATTER,
+		"staying, it goes on - something else (%s)" % str(heard))
+	await seconds(Raven.SAY_HOLD.z + 1.5)
+	check(raven.talk_left > 0.0 or str(rc.get("clip", "")) == "Idle", "quiet between lines: stood (%s)" % str(rc.get("clip", "")))
+	# All twenty before any's said again; the shuffle the crow's own (the game's dice untouched).
+	seed(4321)
+	var want := randf()
+	seed(4321)
+	var run: Array = []
+	for _i in 20:
+		raven.chatter()
+		run.append(raven.said)
+	check(randf() == want, "its talk draws on its own dice, not the game's")
+	var seen := {}
+	for l in (heard + run).slice(0, 20):
+		seen[l] = true
+	check(seen.size() == 20, "none said twice till all twenty have been (%d different)" % seen.size())
+	# (three rounds from a crow of its own: each all twenty, and a new round never starting with the last one said)
+	var talker := Raven.make("t")
+	talker._rng.seed = 7
+	var rounds: Array = []
+	for _i in 60:
+		var l := talker.line("chatter")
+		talker.said = l
+		rounds.append(l)
+	var whole := true
+	for r in 3:
+		var got := {}
+		for l in rounds.slice(r * 20, r * 20 + 20):
+			got[l] = true
+		whole = whole and got.size() == 20
+	check(whole and rounds[20] != rounds[19] and rounds[40] != rounds[39], "round after round, never the last one first")
+	talker.free()
+	# A bubble's long lines in two.
+	check(RunView3D.say_lines("我奶奶的奶奶，在大傢伙的屋頂上築過巢。", 12) == PackedStringArray(["我奶奶的奶奶，", "在大傢伙的屋頂上築過巢。"]),
+		"a long line broken at its stop (%s)" % str(RunView3D.say_lines("我奶奶的奶奶，在大傢伙的屋頂上築過巢。", 12)))
+	check(RunView3D.say_lines("嘎！小氣鬼！", 12).size() == 1 and RunView3D.say_lines("嘎！小氣鬼！", 0).size() == 1, "a short one whole")
+	# The window: its opening one of HELLO; traded with a fish, its thanks a fish one.
+	await put(raven.global_position + Vector2(Raven.REACH - 12.0, 0))
+	var offer := player().interaction()
+	check(offer.get("verb", "") == "交換" and (offer.at as Vector2).y > raven.global_position.y,
+		"its 交換 at its feet, clear of the words over its head (%s)" % str(offer.get("at")))
+	gs.carried_fish.clear()
+	var good := fish()
+	good["value"] = 30.0
+	gs.add_carried_fish(good)
+	Profile.bag_put("bone_whole_s", 2)
+	Profile.gold = 1500
+	await tap(KEY_E)
+	await frames(3)
+	var window: RavenTrade = main.find_child("RavenTrade", true, false)
+	check(window != null and window.hello in RavenLines.HELLO and window._text.text.begins_with(window.hello),
+		"the window opens with one of its openings (%s)" % (window.hello if window else "-"))
+	heard.clear()
+	if window != null:
+		window.close()
+		await frames(3)
+	check(heard.size() == 1 and str(heard[0]) in RavenLines.SNUB and bubble_of(view, raven) == str(heard[0]),
+		"closed with nothing traded: it grumbles over its head (%s)" % str(heard))
+	await tap(KEY_E)
+	await frames(3)
+	window = main.find_child("RavenTrade", true, false)
+	if window != null:
+		window.choice("Fish").pressed.emit()
+		await frames(2)
+		window.choice("Fish_0").pressed.emit()
+		await frames(3)
+	check(raven.traded and str(raven.said) in RavenLines.FISH and window != null and window._text.text.begins_with(raven.said),
+		"paid with a fish: a fish line (%s)" % str(raven.said))
+	heard.clear()
+	if window != null and is_instance_valid(window):
+		window.close()
+		await frames(3)
+	check(heard.is_empty(), "closed after a trade: no grumble")
+	# The bone and gold trades' lines (windows of their own on crows of their own).
+	for way in ["bone", "gold"]:
+		var other := Raven.make("x-" + way)
+		main.add_child(other)
+		var w := RavenTrade.new()
+		w.raven = other
+		main.add_child(w)
+		await frames(2)
+		if way == "bone":
+			w.give_bone(other.bone_offers()[0])
+		else:
+			w.pay_gold()
+		await frames(2)
+		check(other.traded and str(other.said) in RavenLines.pool(way) and w._text.text.begins_with(other.said),
+			"paid with %s: a %s line (%s)" % [way, way, str(other.said)])
+		w.close()
+		other.queue_free()
+		Profile.news.erase("x-" + way)
+	Campaign.raven_odds = -1.0
+	Profile.load_data(saved)
+	Profile._save()
+
+
+## The words over a creature's head in the 3D world now ("" if none).
+func bubble_of(view: RunView3D, n: Node2D) -> String:
+	if view == null or not view._creatures.has(n):
+		return ""
+	var b = view._creatures[n].get("said")
+	if b == null or not is_instance_valid(b):
+		return ""
+	var ls: Array = (b as Node).find_children("*", "Label3D", false, false)
+	return (ls[0] as Label3D).text.replace("\n", "") if not ls.is_empty() else ""
 
 
 func test_kept_news_said_on_catch() -> void:

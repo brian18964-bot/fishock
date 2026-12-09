@@ -96,6 +96,14 @@ func play(name: String, volume_db := 0.0, pitch_jitter := 0.06) -> void:
 
 
 func play_at(name: String, pos: Vector2, volume_db := 0.0, pitch_jitter := 0.06) -> void:
+	if stream(name) == null:
+		return
+	play_at_pitch(name, pos, volume_db, 1.0 + randf_range(-pitch_jitter, pitch_jitter))
+
+
+## play_at at a pitch the caller chose - for a sound whose maker keeps its own dice (the crow's caws, Raven): drawing
+## the jitter from the game's would shift every random roll after it.
+func play_at_pitch(name: String, pos: Vector2, volume_db: float, pitch: float) -> void:
 	var s := stream(name)
 	if s == null:
 		return
@@ -104,7 +112,7 @@ func play_at(name: String, pos: Vector2, volume_db := 0.0, pitch_jitter := 0.06)
 	p.stream = s
 	p.global_position = pos
 	p.volume_db = volume_db
-	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.pitch_scale = pitch
 	p.play()
 
 
