@@ -687,8 +687,9 @@ func _fill_sell_pane() -> void:
 		var idx := i
 		var fb := FishLife.bar(f)
 		var sub := "腐敗了" if FishLife.state(f) == "rotten" else "%s %d%%" % [fb.label, roundi(float(fb.share) * 100.0)]
-		if Profile.wanted_mult(f) > 1.0:
-			sub = "今日收購 ×%d　%s" % [roundi(Profile.WANTED_MULT), sub]
+		# (the wanted kind's card: said, its bar's share kept - the card's too narrow for its bar's name as well)
+		if Profile.wanted_mult(f) > 1.0 and FishLife.state(f) != "rotten":
+			sub = "今日收購 ×%d　%d%%" % [roundi(Profile.WANTED_MULT), roundi(float(fb.share) * 100.0)]
 		_sell_drag(_card("fish_%s_%d" % [place, i], FishData.icon_of(f), f.get("name", "魚"), sub,
 			FishLife.sale_value(f), func(): _sell_modal({"from": "fish", "list": place, "index": idx}), cards),
 			{"from": "fish", "id": "", "list": place, "index": idx})
