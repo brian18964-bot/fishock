@@ -543,13 +543,57 @@ func arrive_at_camp() -> void:
 			camp_since += minutes * 60.0
 	else:
 		camp_since = now
+	# (the camp's very first day: the merchant's fish picked now)
+	if wanted == "":
+		roll_wanted()
 	_save()
 
 
-## Setting out: the camp's clock stops till the next return.
+## Setting out: the camp's clock stops till the next return - and the merchant's next day's fish is picked.
 func leave_camp() -> void:
 	camp_since = 0.0
+	roll_wanted()
 	_save()
+
+
+# --- Today's wanted fish (今日收購) ------------------------------------------
+
+## User request (12/10 - the design review's 2.1, "讓商人收購有「今日收購魚種」加價。例：指定魚種 ×5"): the frog
+## merchant wants one kind of fish a day - a day the camp's, between two nights out: picked as the traveller
+## sets out, for the return (the first stay of all: as the camp's first come to). That kind sells for WANTED_MULT
+## times its price wherever it's sold (FishLife.sale_value). It's a kind already in the fish log and one that can
+## be gone out and caught - not an epic or legend one, nor a branch's rarest - never the same two days running;
+## none in the log yet, one of the everyday freshwater ones.
+const WANTED_MULT := 5.0
+var wanted := ""
+## (off in the tests - a sale's price the plain one - but for their own; FishLife.sale_value reads wanted_mult)
+var wanted_rolls := true
+var _wanted_rng := RandomNumberGenerator.new()
+
+
+func roll_wanted() -> void:
+	if not wanted_rolls:
+		return
+	var rarest := {}
+	for l in Campaign.LEVELS:
+		for id in l.rules.get("fish_epic", []):
+			rarest[id] = true
+	var pool := []
+	for id in FishData.FISH:
+		if fish_log.has(FishData.FISH[id].name) and UiKit.fish_rarity({"id": id}) == "common" and not rarest.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		pool = FishData.COMMON_FRESH.duplicate()
+	if pool.size() > 1:
+		pool.erase(wanted)
+	_wanted_rng.randomize()
+	wanted = str(pool[_wanted_rng.randi() % pool.size()])
+	_changed()
+
+
+## What `f` sells for is multiplied by: WANTED_MULT if it's today's wanted kind.
+func wanted_mult(f: Dictionary) -> float:
+	return WANTED_MULT if wanted != "" and str(f.get("id", "")) == wanted else 1.0
 
 
 ## User request (Camp v2): low spirit tells on the traveller - by how low
@@ -640,22 +684,29 @@ func tent_unlocked(tent: int) -> bool:
 
 
 ## User request: each character's starting stats (the five: 反應 react, 力量 might,
-## 韌性 resil, 耐力 endure, 幸運 luck) - 10 points each, spread by the animal's
-## nature. No levelling (everything after comes from the rod, talent, fish, gear).
+## 韌性 resil, 耐力 endure, 幸運 luck), spread by the animal's nature. No levelling
+## (everything after comes from the rod, talent, fish, gear).
+## User request (12/10, the design review's 4.2 C - "加大起始素質的差距，讓角色在屬性上也有
+## 身分"): they were 10 points each, the most in one stat 5 - too little to change what any rod
+## lands. Now the four gate stats are twice what they were and the main one at least 8 (the deer's,
+## the second deer's and the sheep's raised to it), so it's 8-10; 幸運 is as it was (each point of it
+## is already rare fish likelier).
 const START_STATS := {
-	"cat": {"react": 4, "luck": 3, "endure": 2, "resil": 1},
-	"owl": {"endure": 4, "react": 3, "resil": 2, "luck": 1},
-	"owl2": {"react": 4, "endure": 2, "luck": 2, "resil": 1, "might": 1},
-	"dog": {"react": 4, "resil": 3, "luck": 2, "endure": 1},
-	"dog3": {"endure": 4, "react": 2, "resil": 2, "might": 1, "luck": 1},
-	"bear": {"might": 5, "resil": 3, "endure": 2},
-	"bear2": {"might": 4, "endure": 3, "resil": 2, "react": 1},
-	"deer": {"react": 3, "endure": 3, "luck": 3, "resil": 1},
-	"deer2": {"luck": 4, "react": 3, "endure": 2, "resil": 1},
-	"sheep": {"endure": 3, "resil": 3, "luck": 2, "might": 1, "react": 1},
-	"sheep2": {"resil": 4, "endure": 3, "might": 2, "luck": 1},
-	"croc": {"might": 4, "resil": 4, "endure": 2},
+	"cat": {"react": 8, "luck": 3, "endure": 4, "resil": 2},
+	"owl": {"endure": 8, "react": 6, "resil": 4, "luck": 1},
+	"owl2": {"react": 8, "endure": 4, "luck": 2, "resil": 2, "might": 2},
+	"dog": {"react": 8, "resil": 6, "luck": 2, "endure": 2},
+	"dog3": {"endure": 8, "react": 4, "resil": 4, "might": 2, "luck": 1},
+	"bear": {"might": 10, "resil": 6, "endure": 4},
+	"bear2": {"might": 8, "endure": 6, "resil": 4, "react": 2},
+	"deer": {"react": 8, "endure": 6, "luck": 3, "resil": 2},
+	"deer2": {"luck": 4, "react": 8, "endure": 4, "resil": 2},
+	"sheep": {"endure": 8, "resil": 6, "luck": 2, "might": 2, "react": 2},
+	"sheep2": {"resil": 8, "endure": 6, "might": 4, "luck": 1},
+	"croc": {"might": 8, "resil": 8, "endure": 4},
 }
+## (the most a character's main stat starts with, and the least - the review's 4.2 C)
+const START_MAIN := Vector2i(8, 10)
 
 
 ## User request (talents): the talent each character took in place of its own
@@ -2580,6 +2631,7 @@ func snapshot() -> Dictionary:
 		"glow_serial": glow_serial,
 		"spirit": spirit,
 		"camp_since": camp_since,
+		"wanted": wanted,
 		"stats": stats,
 		"campaign": campaign,
 		"records": records,
@@ -2657,6 +2709,7 @@ func load_data(data: Dictionary) -> void:
 		character = "cat"
 	spirit = clampf(float(data.get("spirit", SPIRIT_MAX)), 0.0, SPIRIT_MAX)
 	camp_since = float(data.get("camp_since", 0.0))
+	wanted = str(data.get("wanted", ""))
 	stats = {"escapes": 0, "gold_spent": 0, "legends": 0}
 	stats.merge(data.get("stats", {}), true)
 	campaign = {"levels": {}, "chapter_bonus": [], "curse_clears": 0, "best_curses": 0}

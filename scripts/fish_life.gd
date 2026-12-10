@@ -641,7 +641,8 @@ static func wealth_bonus(f: Dictionary) -> int:
 ## What it sells for (gold; at least 1 unless rotten) - the same wherever it's
 ## sold: the tank page's 販售, the merchant's 收購.
 static func sale_value(f: Dictionary) -> int:
-	return 0 if state(f) == "rotten" else maxi(1, roundi(worth(f))) + wealth_bonus(f)
+	# (user request, 12/10 - the design review's 2.1: the merchant's wanted kind of the day, WANTED_MULT times)
+	return 0 if state(f) == "rotten" else maxi(1, roundi(worth(f) * Profile.wanted_mult(f))) + wealth_bonus(f)
 
 
 ## The bar to show: its share (0..1) and what it is.

@@ -111,6 +111,8 @@ const TESTS := [
 	"test_affixes",
 	"test_stats_gate_weak",
 	"test_talents",
+	"test_wanted_fish",
+	"test_human_world_walls_and_nights",
 	"test_rods_and_stats_page",
 	"test_camp_pages_nav",
 	"test_damage_numbers",
@@ -305,6 +307,9 @@ func _fresh_game(rng_seed := 7) -> void:
 	Campaign.dev_all_open = _dev_open
 	# The plain free run unless a test plays a level (and no free night of its own rolled for it).
 	Campaign.free_events = false
+	# (no merchant's wanted kind of the day - a sale's price the plain one - but in its own test)
+	Profile.wanted_rolls = false
+	Profile.wanted = ""
 	# (the camp anywhere, as in the game - a test that pins it to the middle puts it back)
 	MapGenerator.random_camp = true
 	camp().clear()
@@ -6817,6 +6822,11 @@ func test_campaign_unlocks_and_achievements() -> void:
 	var lake_levels: int = camp().LEVELS.filter(func(l): return int(l.chapter) <= camp().NATURE_LAST).size()
 	check(range(2, camp().CHAPTERS.size() + 1).all(func(n): return ("chapter_%d" % n) in journey_ids)
 		and int(all_stars[0][5].stars) == lake_levels * 3, "an achievement for each chapter; the lake's stars are %d" % (lake_levels * 3))
+	# (user request, 12/10 - the design review's 5.1: the 78 said as what it is - any 78 - not "all"; and every star's own,
+	# as many as the levels' three each)
+	var every: Array = camp().ACHIEVEMENTS.filter(func(a): return str(a[0]) == "stars_all")
+	check(not str(all_stars[0][3]).contains("全部") and every.size() == 1 and int(every[0][5].stars) == camp().LEVELS.size() * 3
+		and str(every[0][3]).contains(str(camp().LEVELS.size() * 3)), "「收集 78 顆星」; all %d stars an achievement of its own" % (camp().LEVELS.size() * 3))
 	check(CampaignHud.CH_NUM.size() >= camp().CHAPTERS.size() and (load("res://scripts/journey.gd").CH_NUM as Array).size() >= camp().CHAPTERS.size(),
 		"the level's opening card and the journey page name every chapter (第七章 too)")
 	check(camp().level_open("1-1") and not camp().level_open("1-2") and not camp().chapter_open(2), "only 1-1 to begin with")
@@ -9742,6 +9752,145 @@ func test_stats_gate_weak() -> void:
 	Profile.load_data(saved)
 
 
+## User request (12/10 - the design review's 2.1, "讓商人收購有「今日收購魚種」加價。例：指定魚種 ×5"): the frog
+## merchant wants one kind a day - picked as the traveller sets out - and pays five times for it wherever it's sold.
+func test_wanted_fish() -> void:
+	var saved := Profile.snapshot()
+	Profile.wanted_rolls = true
+	Profile.fish_log = {}
+	Profile.wanted = ""
+	Profile.roll_wanted()
+	check(Profile.wanted in FishData.COMMON_FRESH, "nothing caught yet: one of the everyday freshwater kinds (%s)" % Profile.wanted)
+	# (the log's own kinds - never an epic or legend one, nor a branch's rarest)
+	Profile.fish_log = {}
+	for id in ["carp", "crucian", "nile_perch", "wels", "swordfish"]:
+		Profile.fish_log[FishData.FISH[id].name] = {"count": 1, "best_value": 1.0}
+	var seen := {}
+	var last := ""
+	var never_twice := true
+	for _i in 40:
+		Profile.roll_wanted()
+		seen[Profile.wanted] = true
+		never_twice = never_twice and Profile.wanted != last
+		last = Profile.wanted
+	check(seen.keys().all(func(k): return k in ["carp", "crucian"]) and seen.size() == 2, "only the kinds that can be gone out for: %s" % str(seen.keys()))
+	check(never_twice, "never the same two days running")
+	# (a day is the camp's between two nights: picked as the traveller sets out; the first stay's on arriving)
+	var before := Profile.wanted
+	Profile.leave_camp()
+	check(Profile.wanted != before and Profile.wanted in ["carp", "crucian"], "setting out: tomorrow's kind (%s)" % Profile.wanted)
+	Profile.wanted = ""
+	Profile.arrive_at_camp()
+	check(Profile.wanted != "", "the camp's very first day: one picked on arriving")
+	before = Profile.wanted
+	Profile.arrive_at_camp()
+	check(Profile.wanted == before, "back at the camp with the game opened again: the same day's kind")
+	# Five times the price, wherever it's sold.
+	Profile.wanted = "carp"
+	var carp := plain({"name": "鯉魚", "id": "carp", "value": 3.0, "size": "small", "rarity": "common"})
+	var crucian := plain({"name": "鯽魚", "id": "crucian", "value": 3.0, "size": "small", "rarity": "common"})
+	check(FishLife.sale_value(carp) == 15 and FishLife.sale_value(crucian) == 3, "the wanted carp 15, a crucian its own 3 (%d, %d)" % [FishLife.sale_value(carp), FishLife.sale_value(crucian)])
+	var dead := carp.duplicate(true)
+	FishLife.kill(dead)
+	check(FishLife.sale_value(dead) == roundi(FishLife.worth(dead) * Profile.WANTED_MULT), "a dead one: five times what it's worth now")
+	Profile.gold = 0
+	Profile.tank = [carp.duplicate(true)]
+	check(Profile.sell_fish("tank", 0) == 15 and Profile.gold == 15, "sold from the tank at the wanted price")
+	# The shop says it, and the wanted kind's card.
+	Profile.fish_box = [dead]
+	var page: Control = load("res://scenes/shop.tscn").instantiate()
+	get_tree().root.add_child(page)
+	await frames(3)
+	page.find_child("Tab_sell", true, false).pressed.emit()
+	await frames(2)
+	page.find_child("SellTab_box", true, false).pressed.emit()
+	await frames(2)
+	var line: Label = page.find_child("WantedFish", true, false)
+	check(line != null and line.text.contains("鯉魚") and line.text.contains("×5"), "收購: 「%s」" % (line.text if line else "-"))
+	var card: Node = page.find_child("Card_fish_box_0", true, false)
+	var words := ""
+	if card != null:
+		for l in card.find_children("*", "Label", true, false):
+			words += (l as Label).text
+	check(words.contains("今日收購"), "the wanted kind's card says so (%s)" % words)
+	page.queue_free()
+	await frames(2)
+	# (kept with the profile)
+	check(str(Profile.snapshot().get("wanted", "")) == "carp", "saved with the profile")
+	Profile.wanted_rolls = false
+	Profile.load_data(saved)
+	Profile.wanted = ""
+
+
+## User request (12/10 - the design review's 1.2 and 1.3 B): the sea branches' wall - four bites in ten a fish no rod
+## lands alone - in the human world's last two branches of each map too (its style's rarest); and each map's third
+## branch a night of its own, made of what the game has: all-night sandstorm, the dragon woken by the lanterns, the
+## tower's ghosts, the yamame run, the oil short, the dark tide.
+func test_human_world_walls_and_nights() -> void:
+	var walls_ok := true
+	for l in camp().LEVELS:
+		var want := 0.4 if int(l.chapter) >= 7 and str(l.id).ends_with("-4") or int(l.chapter) >= 7 and str(l.id).ends_with("-5") else 0.0
+		walls_ok = walls_ok and is_equal_approx(float(camp().rules_for(l.id).wall), want)
+	check(walls_ok, "the wall at 7-4 to 12-5's x-4 and x-5 only (0.4)")
+	camp().begin_level("7-4")
+	check(is_equal_approx(FishData.wall_share, 0.4), "7-4: its wall on for the run")
+	var n := 4000
+	var walls := 0
+	for _i in n:
+		var pool: Array = FishData.pool_for("adobe", "common", "common")
+		if pool == ["nile_perch"]:
+			walls += 1
+	check(abs(float(walls) / n - 0.4) < 0.04, "about four bites in ten the Nile perch (%.2f)" % (float(walls) / n))
+	# (even the smallest: two stats, one past what the cat with any rod - the golden one too - can try)
+	var need := FishData.gate_for("nile_perch", UiKit.fish_rarity({"id": "nile_perch"}), float(FishData.LENGTH_CM.nile_perch[0]))
+	var no_rod := true
+	for tier in Profile.ROD_TIERS.size():
+		var past := false
+		for st in need:
+			var have := Stats.rod_stat(st, tier) + int(Profile.START_STATS.cat.get(st, 0))
+			past = past or float(int(need[st]) - have) / float(need[st]) > Stats.CHALLENGE
+		no_rod = no_rod and past
+	check(need.size() == 2 and no_rod, "it asks two stats, past the cat with any rod (%s)" % str(need))
+	camp().begin_free([], "", "7-4")
+	check(is_equal_approx(FishData.wall_share, 0.4), "the free run on 7-4's branch: its wall too")
+	camp().begin_free([], "adobe")
+	check(FishData.wall_share == 0.0, "a free run of the style's own: none")
+	# The third branches' nights.
+	camp().begin_level("7-3")
+	var plan: Array = camp().weather_plan()
+	check(str(plan[0][0]) == "SANDSTORM" and float(plan[0][1]) > 1.0e6, "7-3: the sandstorm all night")
+	camp().begin_level("8-3")
+	check(int(camp().rules.big_wake) == 0, "8-3: the dragon woken from the start")
+	camp().begin_level("9-3")
+	check(int(camp().rules.ghosts) == 4 and int(camp().rules.meddle) == 5, "9-3: two more small ghosts, more meddling")
+	camp().begin_level("10-3")
+	var yamame := 0
+	for _i in 1000:
+		if FishData.pool_for("japan", "common", "common") == ["yamame"]:
+			yamame += 1
+	check(FishData.storm_fish == "yamame" and yamame > 400, "10-3: the yamame run (%d in 1000 everyday pools)" % yamame)
+	camp().begin_level("11-3")
+	check(is_equal_approx(float(camp().rules.fuel), FuelStation.BASE_TOTAL_FUEL * 0.5) and is_equal_approx(float(camp().rules.drain), 1.6),
+		"11-3: half the camp's oil, the lamp burning faster")
+	camp().begin_level("12-3")
+	check(is_equal_approx(FishData.rare_mult, 2.0), "12-3: the dark tide - the rare ones twice as likely")
+	var told := {}
+	for ch in range(7, 13):
+		told[str(camp().level("%d-3" % ch).teach)] = true
+	check(told.size() == 6, "each map's third branch says its own night")
+	camp().clear()
+	check(FishData.wall_share == 0.0 and FishData.storm_fish == "" and is_equal_approx(FishData.rare_mult, 1.0), "the plain run: none of them")
+	# (the 8-3 dragon out at the run's start, before night)
+	await play_level("8-3")
+	for _i in 120:
+		await frames(1)
+		var big: Node = main.get_node_or_null("BigGhost")
+		if big != null and int(big.get("mode")) != BigGhost.Mode.ASLEEP:
+			break
+	var dragon: Node = main.get_node_or_null("BigGhost")
+	check(dragon != null and int(dragon.get("mode")) != BigGhost.Mode.ASLEEP and not gs.is_night, "8-3: the dragon out in the daylight")
+
+
 func test_talents() -> void:
 	var saved := Profile.snapshot()
 	Profile.load_data({"gold": 0, "character": "deer"})
@@ -9749,14 +9898,19 @@ func test_talents() -> void:
 	var base := {}
 	for st in ["react", "might", "resil", "endure", "luck"]:
 		base[st] = Stats.total(st)
-	var sums_ok := true
+	# (user request, 12/10 - the design review's 4.2 C: the starting stats further apart - the main one 8-10,
+	# 幸運 as it was; once 10 points each, the most in one 5)
+	var mains_ok := true
 	for c in Profile.CHARACTERS:
-		var sum := 0
-		for v in Profile.START_STATS.get(c[0], {}).values():
-			sum += int(v)
-		sums_ok = sums_ok and sum == 10
-	check(sums_ok, "every character starts with 10 points in all")
-	check(int(Stats.sources("react").filter(func(x): return x[0] == "起始素質").map(func(x): return x[1]).front()) == 3, "the deer's starting 反應 is told as a source")
+		var own: Dictionary = Profile.START_STATS.get(c[0], {})
+		var main := 0
+		for st in Stats.IDS:
+			main = maxi(main, int(own.get(st, 0)))
+		mains_ok = mains_ok and main >= Profile.START_MAIN.x and main <= Profile.START_MAIN.y and int(own.get("luck", 0)) <= 4
+	check(mains_ok, "every character's main stat starts at 8-10, its 幸運 no more than before")
+	check(Profile.START_STATS.bear.might == 10 and Profile.START_STATS.cat.react == 8 and Profile.START_STATS.cat.luck == 3,
+		"the bear's 力量 10, the cat's 反應 8 and its 幸運 still 3")
+	check(int(Stats.sources("react").filter(func(x): return x[0] == "起始素質").map(func(x): return x[1]).front()) == 8, "the deer's starting 反應 is told as a source")
 	check(Abilities.has("deer") and Abilities.active_kind() == "deer", "its own ability at first")
 	var expect := {"reflex": {"react": 10}, "weights": {"might": 10}, "leak": {"resil": 10}, "grit": {"endure": 10}, "lucky": {"luck": 10},
 		"tough": {"might": 5, "endure": 5}, "veteran": {"react": 5, "resil": 5}, "mood": {"react": 2, "might": 2, "resil": 2, "endure": 2, "luck": 2}}
@@ -12002,8 +12156,14 @@ func test_story_lessons() -> void:
 	camp().begin_level("1-3")
 	check(camp().taught("fight") and not camp().taught("oxy"), "1-3: the flick taught there")
 	camp().begin_level("1-5")
-	check(camp().taught("hunters") and camp().taught("offerings") and camp().taught("oxy") and not camp().taught("frost"),
-		"1-5: the wolves and the offerings (1-4), 魚氧樹; not the frost flower")
+	check(camp().taught("hunters") and not camp().taught("offerings") and camp().taught("oxy") and not camp().taught("frost"),
+		"1-5: the wolves (1-4), 魚氧樹; not the offerings yet, nor the frost flower")
+	# (user request, 12/10 - the design review's 1.4 C: 1-4 taught three at once - the offerings went to 2-1; no evil
+	# offering comes before they're told of, and 1-5's ★★★ is its own lesson's lures, not one more offered)
+	camp().begin_level("2-1")
+	check(camp().taught("offerings") and camp().rules.evil and not camp().rules_for("1-4").evil and not camp().rules_for("1-5").evil
+		and str(camp().level("2-1").teach).contains("供品") and not str(camp().level("1-4").teach).contains("供品"),
+		"2-1: the offerings taught, their evil on there - none at 1-4 and 1-5")
 	# (user request: the altar's bone once the quota's met, the evil among more offerings - told; the
 	# wolves many in places - a blade to keep them off, said)
 	check(str(camp().TUTORIALS.first_cast[6][0]).contains("魚骨") and str(camp().ASIDES.offerings).contains("邪惡")
@@ -12057,14 +12217,21 @@ func test_story_lessons() -> void:
 		else:
 			check(str(offer.get("verb", "")) == "採集", "1-2: the mushroom picked")
 			check(hud != null and hud._aside.contains("發光蘑菇"), "1-2: Willow says what it is (%s)" % (hud._aside if hud else "-"))
-	# 1-4: the quota met, Willow on the offerings to come.
+	# 1-4: the quota met, not a word on the offerings (user request, 12/10: they're 2-1's now) - 2-1: told.
 	await play_level("1-4")
 	var f := plain(fish())
 	f["value"] = float(camp().rules.quota) + 1.0
 	gs.add_carried_fish(f)
 	gs.sacrifice_at(0)
 	await frames(2)
-	check(camp().aside_queue.any(func(t): return str(t).contains("邪惡")), "1-4: the quota met, the offerings and their evil told")
+	check(not camp().aside_queue.any(func(t): return str(t).contains("邪惡")), "1-4: the quota met, the offerings not told yet")
+	await play_level("2-1")
+	f = plain(fish())
+	f["value"] = float(camp().rules.quota) + 1.0
+	gs.add_carried_fish(f)
+	gs.sacrifice_at(0)
+	await frames(2)
+	check(camp().aside_queue.any(func(t): return str(t).contains("邪惡")), "2-1: the quota met, the offerings and their evil told")
 	await play_level("3-3")
 	check(camp().aside_queue.any(func(t): return str(t).contains("獵刀")), "3-3: the blade advised as it starts")
 
@@ -12197,22 +12364,18 @@ func test_tutorials_completable() -> void:
 			"big_ghost":
 				check(r.big_ghost and float(r.day) > 0.0, "%s: the big ghost, and night to wake it" % l.id)
 	# (an audit of the stars: each asks what its words say - "not pounced on" the beasts' pounces, not the
-	# flicks; "the water ghost" its own; "stay on and offer" an offering after the quota, not an evil one;
-	# "in the blizzard" the quota made in a storm)
+	# flicks; "the water ghost" its own; "with the lures" lure catches (1-5's since 12/10 - the offerings
+	# after the quota are 2-1's lesson now); "in the blizzard" the quota made in a storm)
 	var by: Dictionary = {}
 	for l in camp().LEVELS:
 		by[l.id] = l.stars[1]
 	check(by["3-3"].stat == "animal_hit" and by["4-3"].stat == "animal_hit" and by["2-3"].stat == "water_ghost_hit"
-		and by["1-5"].stat == "offer_after_quota" and by["3-4"].stat == "quota_storm", "each star asks what it says")
+		and by["1-5"].stat == "catch_lure" and by["3-4"].stat == "quota_storm", "each star asks what it says")
 	await play_level("1-5")
-	var f := plain(fish())
-	f["value"] = float(camp().rules.quota) + 1.0
-	gs.add_carried_fish(f)
-	gs.add_carried_fish(fish())
-	gs.sacrifice_at(0)
-	check(not camp().condition_met(by["1-5"]), "1-5: the quota made, nothing more offered - not yet")
-	gs.sacrifice_at(0)
-	check(camp().condition_met(by["1-5"]), "1-5: one more offered after the quota - the star")
+	camp().stat("catch_lure", 2.0)
+	check(not camp().condition_met(by["1-5"]), "1-5: two caught on a lure - not yet")
+	camp().stat("catch_lure")
+	check(camp().condition_met(by["1-5"]), "1-5: three caught on a lure - the star")
 
 
 func test_surf() -> void:

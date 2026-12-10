@@ -48,7 +48,7 @@ const DEFAULT_RULES := {
 	"ghosts": 1, "meddle": 4, "big_ghost": true, "big_wake": -1, "water_ghost": 1.0, "heart": 1.0,
 	"hunters": true, "beasts": {}, "weather": "random", "rocks": [8, 10], "critters": 6,
 	"hotspot": true, "bait": -1, "escalate": true, "evil": true, "night_fails": false, "safe": false,
-	"tutorial": "", "gift": {}, "hide": [],
+	"tutorial": "", "gift": {}, "hide": [], "wall": 0.0,
 }
 
 ## User request (the human world's chapters put in the order of their times): which chapter each of
@@ -95,20 +95,20 @@ const LEVELS := [
 		"rules": {"night_fails": true, "safe": true, "theme": "forest_pine", "map": "L", "ponds": [6, 1], "day": 300.0, "quota": 18.0, "ghosts": 1, "meddle": 2, "big_ghost": false, "water_ghost": 1.6, "hunters": false, "weather": "foggy", "critters": 10, "escalate": false, "evil": false, "tutorial": "lamp", "hide": ["lure", "quick"], "mods": {"shore_extras": {"reeds": 0.3, "lilypad": 0.12, "driftwood": 0.05}, "trees": 22}, "fish": ["swamp_eel", "betta"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到黃鱔或鬥魚"}, {"stat": "water_ghost_hit", "text": "不被水鬼拉到", "max": 0}],
 		"reward": {"gold": 130, "items": {"battery": 2}}},
-	{"id": "1-4", "chapter": 1, "name": "雙子湖", "teach": "小鬼、狼、額度滿後的供品",
+	{"id": "1-4", "chapter": 1, "name": "雙子湖", "teach": "小鬼、狼",
 		"intro": "兩座深湖之間的林地。鹿群在湖邊，狼在林子裡。魚群湧現時要把握。",
-		"rules": {"night_fails": true, "theme": "forest_pine", "map": "L", "ponds": [2, 1], "day": 300.0, "quota": 26.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": {"FISH_RUN": 0.35, "FOG": 0.12, "DRIZZLE": 0.12}, "critters": 6, "escalate": false, "tutorial": "ghost", "hide": ["lure"], "mods": {"animals": {"deer": 2.5, "stag": 1.5, "wolf": 0.8}}, "fish": [], "fish_epic": ["wels"]},
+		"rules": {"night_fails": true, "theme": "forest_pine", "map": "L", "ponds": [2, 1], "day": 300.0, "quota": 26.0, "ghosts": 1, "meddle": 3, "big_ghost": false, "weather": {"FISH_RUN": 0.35, "FOG": 0.12, "DRIZZLE": 0.12}, "critters": 6, "escalate": false, "evil": false, "tutorial": "ghost", "hide": ["lure"], "mods": {"animals": {"deer": 2.5, "stag": 1.5, "wolf": 0.8}}, "fish": [], "fish_epic": ["wels"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到巨型鯰魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 170}},
 	{"id": "1-5", "chapter": 1, "name": "深林大湖", "teach": "路亞與龍、魚氧樹",
 		"intro": "森林最深處的一座巨湖，四周散著小池。暴雨、狼群，還有醒過來的龍。",
 		"tip": "這裡狼很多：營地青蛙商人賣的獵刀、開山刀拿在副手上，能擋開撲擊、揮刀把狼趕走；強光也能嚇跑牠。",
-		"rules": {"theme": "forest_pine", "map": "XL", "ponds": [4, 1], "day": 360.0, "quota": 35.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": "stormy", "critters": 4, "tutorial": "lure", "gift": {"lure_minnow": 6}, "hide": [], "mods": {"animals": {"deer": 1.5, "wolf": 1.6, "fox": 1.0}}, "fish": [], "fish_epic": ["alligator_gar"]},
-		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鱷雀鱔"}, {"stat": "offer_after_quota", "text": "達標後留下來再獻祭一次", "min": 1}],
+		"rules": {"theme": "forest_pine", "map": "XL", "ponds": [4, 1], "day": 360.0, "quota": 35.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": "stormy", "critters": 4, "evil": false, "tutorial": "lure", "gift": {"lure_minnow": 6}, "hide": [], "mods": {"animals": {"deer": 1.5, "wolf": 1.6, "fox": 1.0}}, "fish": [], "fish_epic": ["alligator_gar"]},
+		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鱷雀鱔"}, {"stat": "catch_lure", "text": "用路亞釣到 3 條魚", "min": 3}],
 		"reward": {"gold": 260, "items": {"lure_redhead": 3}}},
-	{"id": "2-1", "chapter": 2, "name": "荒田魚塭", "teach": "熱點",
+	{"id": "2-1", "chapter": 2, "name": "荒田魚塭", "teach": "熱點、額度滿後的供品",
 		"intro": "荒廢田地裡的方正小塘，水淺魚多，田埂上蟲很多。",
-		"rules": {"night_fails": true, "theme": "autumn", "map": "S", "ponds": [3, 1], "day": 240.0, "quota": 12.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 10, "escalate": false, "evil": false, "tutorial": "hotspot", "mods": {"trees": 10, "animal_count": 1}, "fish": ["crayfish", "giant_goldfish"], "fish_epic": []},
+		"rules": {"night_fails": true, "theme": "autumn", "map": "S", "ponds": [3, 1], "day": 240.0, "quota": 12.0, "ghosts": 0, "big_ghost": false, "water_ghost": 0.0, "hunters": false, "weather": "clear", "critters": 10, "escalate": false, "tutorial": "hotspot", "mods": {"trees": 10, "animal_count": 1}, "fish": ["crayfish", "giant_goldfish"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到螯蝦或巨型金魚"}, {"stat": "stolen", "text": "魚獲沒被偷走", "max": 0}],
 		"reward": {"gold": 120}},
 	{"id": "2-2", "chapter": 2, "name": "舊水庫", "teach": "天氣",
@@ -225,21 +225,23 @@ const LEVELS := [
 			"mods": {"farm": {"fenced": 0.95, "fields": 6}}, "fish": ["electric_catfish"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到電鯰"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 360}},
-	{"id": "7-3", "chapter": 7, "name": "沙霧水渠", "teach": "沙塵和霧裡的水鬼",
-		"intro": "風一起，沙塵就蓋過了土屋的屋頂。水渠深處，虎魚咬著倒游鯰的群。",
-		"rules": {"theme": "adobe", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": {"SANDSTORM": 0.3, "FOG": 0.15}, "critters": 5,
+	{"id": "7-3", "chapter": 7, "name": "沙霧水渠", "teach": "整晚的沙塵暴：看不遠，水鬼也在",
+		"intro": "風一起，沙塵就蓋過了土屋的屋頂——今晚的沙塵暴一整夜都不會停。水渠深處，虎魚咬著倒游鯰的群。",
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "adobe", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": [["SANDSTORM", 1.0e9]], "critters": 5,
 			"fish": ["tigerfish", "synodontis"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到虎魚或倒游鯰"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 400}},
 	{"id": "7-4", "chapter": 7, "name": "鬣狗出沒", "teach": "鬣狗從沙地那頭過來",
 		"intro": "聚落外的沙地上，天黑以後鬣狗結群出沒。大湖深處住著巨虎魚。",
-		"rules": {"theme": "adobe", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 33.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"SANDSTORM": 0.2, "FOG": 0.15}, "critters": 4,
+		"rules": {"wall": 0.4, "theme": "adobe", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 33.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"SANDSTORM": 0.2, "FOG": 0.15}, "critters": 4,
 			"mods": {"animals": {"hyena": 1.5, "camel": 0.8, "fox": 0.5}}, "fish": [], "fish_epic": ["goliath_tigerfish"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到巨虎魚"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 440}},
 	{"id": "7-5", "chapter": 7, "name": "大河雷雨", "teach": "土屋聚落的終點",
 		"intro": "雷雨打在土屋的平屋頂上，大河暴漲。裸臀魚從河底游進了聚落旁的深潭。",
-		"rules": {"theme": "adobe", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 41.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4,
+		"rules": {"wall": 0.4, "theme": "adobe", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 41.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4,
 			"fish": [], "fish_epic": ["gymnarchus"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到裸臀魚"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 600, "items": {"lure_rainbow": 2}}},
@@ -256,22 +258,24 @@ const LEVELS := [
 			"mods": {"farm": {"fenced": 0.95, "fields": 5}}, "fish": ["reeves_shad"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鰣魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 340}},
-	{"id": "8-3", "chapter": 8, "name": "霧鎖樓閣", "teach": "起霧的河灣與水鬼",
-		"intro": "雙層的樓閣在霧裡只看得到屋簷。河灣深處，刀鱭成群游過，還有長嘴的鯮魚在追。",
-		"rules": {"theme": "china", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+	{"id": "8-3", "chapter": 8, "name": "霧鎖樓閣", "teach": "樓閣的燈籠整夜亮著：龍一開始就醒了",
+		"intro": "雙層的樓閣在霧裡只看得到屋簷，簷下的燈籠整夜亮著，龍一開始就被引來了。河灣深處，刀鱭成群游過，還有長嘴的鯮魚在追。",
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "china", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "big_wake": 0, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
 			"mods": {"farm": {"extras": ["cn_tower"], "extra": Vector2i(1, 1)}}, "fish": ["coilia", "luciobrama"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到刀鱭或鯮魚"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 380}},
 	{"id": "8-4", "chapter": 8, "name": "竹林狼影", "teach": "狼群穿過竹林",
 		"intro": "鎮外的竹林越來越密。天黑以後，狼從竹林裡出來。深潭裡住著巨魾。",
-		"rules": {"theme": "china", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 32.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
+		"rules": {"wall": 0.4, "theme": "china", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 32.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.5, "deer": 0.8, "fox": 1.0}, "yard": {"groves": [{"kind": "bamboo", "models": ["cn_bamboo"], "count": 5,
 				"rows": Vector2i(2, 3), "cols": Vector2i(3, 5), "gap": 120.0, "jitter": 30.0, "fill": 0.55, "size": Vector2(40, 0)}]}}, "fish": [], "fish_epic": ["goonch"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到巨魾"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 420}},
 	{"id": "8-5", "chapter": 8, "name": "古鎮雷雨", "teach": "中式古鎮的終點",
 		"intro": "雷雨的晚上，大河漲水，鎮上的新街也泡在雨裡。中華鱘從大河游進了鎮外的深潭。",
-		"rules": {"theme": "china", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 40.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4,
+		"rules": {"wall": 0.4, "theme": "china", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 40.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4,
 			"mods": {"farm": {"houses": ["cn_house", "cn_shop_1", "cn_shop_2", "cn_shop_3", "cn_shop_4"],
 				"barns": ["cn_shop_1", "cn_shop_2", "cn_shop_3", "cn_shop_4", "cn_house"]}}, "fish": [], "fish_epic": ["chinese_sturgeon"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到中華鱘"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
@@ -289,21 +293,23 @@ const LEVELS := [
 			"mods": {"farm": {"fenced": 0.95, "fields": 6}}, "fish": ["chub"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到圓鰭雅羅魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 320}},
-	{"id": "9-3", "chapter": 9, "name": "霧中古塔", "teach": "起霧的河灣與水鬼",
-		"intro": "古塔孤零零地站在霧裡。河灣的深處，有東西在水底游動。",
-		"rules": {"theme": "england", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+	{"id": "9-3", "chapter": 9, "name": "霧中古塔", "teach": "古塔的鬼：小鬼多兩隻，也更愛搗亂",
+		"intro": "古塔孤零零地站在霧裡，塔裡住著不肯走的鬼，今晚特別多。河灣的深處，有東西在水底游動。",
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "england", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 4, "meddle": 5, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
 			"mods": {"farm": {"extras": ["eng_tower"], "extra": Vector2i(1, 1)}}, "fish": ["barbel", "zander"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到歐洲鲃或白梭吻鱸"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 360}},
 	{"id": "9-4", "chapter": 9, "name": "荒原狼嚎", "teach": "狼群越過荒原",
 		"intro": "村莊外的荒原，石牆越來越少。天黑以後，狼群從荒原那頭過來。",
-		"rules": {"theme": "england", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
+		"rules": {"wall": 0.4, "theme": "england", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.3}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.5, "deer": 0.8, "fox": 1.0}, "farm": {"fenced": 0.5}}, "fish": [], "fish_epic": ["sea_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到海鱒"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 400}},
 	{"id": "9-5", "chapter": 9, "name": "河谷暴風雨", "teach": "英式村莊的終點",
 		"intro": "暴風雨的晚上，河谷裡的湖水翻騰。深湖的巨型褐鱒浮上來覓食。",
-		"rules": {"theme": "england", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["ferox_trout"]},
+		"rules": {"wall": 0.4, "theme": "england", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["ferox_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到巨型褐鱒"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 560, "items": {"lure_rainbow": 2}}},
 	# User request (the human world's other villages, made as ordinary places - the two whose models the
@@ -327,21 +333,23 @@ const LEVELS := [
 			"fish": ["sakura_masu"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到櫻鱒"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 300}},
-	{"id": "10-3", "chapter": 10, "name": "霧中鳥居", "teach": "起霧的參道與水鬼",
-		"intro": "一座接一座的鳥居消失在霧裡。起霧的晚上，水裡有東西在動。",
-		"rules": {"theme": "japan", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+	{"id": "10-3", "chapter": 10, "name": "霧中鳥居", "teach": "山女魚溯溪：今晚到處都是山女魚",
+		"intro": "一座接一座的鳥居消失在霧裡。今晚山女魚成群溯溪，到處都是，運氣好還會遇到金色的。起霧的晚上，水裡也有別的東西在動。",
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "japan", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 29.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5, "storm_fish": "yamame",
 			"fish": ["hasu", "nigoro"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到馬口魚或似五郎鮒"}, {"stat": "species_both", "text": "兩種獨有魚都釣到", "min": 2}],
 		"reward": {"gold": 340}},
 	{"id": "10-4", "chapter": 10, "name": "山犬之森", "teach": "山犬出沒",
 		"intro": "山村後面的森林，鹿和狐狸很多。天黑以後，山犬從林子裡出來。",
-		"rules": {"theme": "japan", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
+		"rules": {"wall": 0.4, "theme": "japan", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 31.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.4, "deer": 1.2, "fox": 1.0}}, "fish": [], "fish_epic": ["biwa_trout"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到琵琶鱒"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 380}},
 	{"id": "10-5", "chapter": 10, "name": "颱風之夜", "teach": "日式山村的終點",
 		"intro": "颱風來的晚上，河水暴漲。大魚從河口游進了村裡的池塘。",
-		"rules": {"theme": "japan", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["akame"]},
+		"rules": {"wall": 0.4, "theme": "japan", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 39.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["akame"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到日本尖吻鱸"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 540, "items": {"lure_rainbow": 2}}},
 	# User request (the human world's countryside - an ordinary place, not a ruin: user decision): its
@@ -360,9 +368,11 @@ const LEVELS := [
 			"fish": ["bream"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到武昌魚"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 280}},
-	{"id": "11-3", "chapter": 11, "name": "霧中果園", "teach": "起霧的果園與水鬼",
-		"intro": "果園裡的果子沒人摘，落了一地。起霧的晚上，池塘裡有東西在動。",
-		"rules": {"theme": "countryside", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5,
+	{"id": "11-3", "chapter": 11, "name": "霧中果園", "teach": "油不夠：營火的油只有一半，燈也燒得快",
+		"intro": "果園裡的果子沒人摘，落了一地。營地帶來的油只剩一半，燈油也燒得特別快。起霧的晚上，池塘裡有東西在動。",
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "countryside", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 5, "fuel": 250.0, "drain": 1.6,
 			"mods": {"yard": {"groves": [{"kind": "fruit", "models": ["farm_fruit_1", "farm_fruit_2", "farm_fruit_3"], "count": 2,
 				"rows": Vector2i(2, 3), "cols": Vector2i(3, 4), "gap": 105.0, "jitter": 8.0}]}},
 			"fish": ["culter", "bighead_carp"], "fish_epic": []},
@@ -370,13 +380,13 @@ const LEVELS := [
 		"reward": {"gold": 320}},
 	{"id": "11-4", "chapter": 11, "name": "山腳牧場", "teach": "狼群下山",
 		"intro": "靠山的牧場，柵欄圍著空蕩的草地。天黑以後，狼從山上下來。",
-		"rules": {"theme": "countryside", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
+		"rules": {"wall": 0.4, "theme": "countryside", "map": "L", "ponds": [3, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.2, "DRIZZLE": 0.25}, "critters": 4,
 			"mods": {"animals": {"wolf": 1.5, "deer": 0.6}, "farm": {"fenced": 0.9}}, "fish": [], "fish_epic": ["black_carp"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到青魚"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 360}},
 	{"id": "11-5", "chapter": 11, "name": "大河村落", "teach": "鄉村的終點",
 		"intro": "大河邊的村落，田一路種到河岸。暴風雨的晚上，河裡的大魚游進了溝渠和池塘。",
-		"rules": {"theme": "countryside", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 38.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["yellowcheek"]},
+		"rules": {"wall": 0.4, "theme": "countryside", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 38.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 4, "fish": [], "fish_epic": ["yellowcheek"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到鱤魚"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 520, "items": {"lure_minnow": 4}}},
 	# User request (the ruined human world - the human world's last map now, the city; docs/RUINED_WORLD.md): five
@@ -395,14 +405,16 @@ const LEVELS := [
 			"fish": ["clown_knifefish"], "fish_epic": []},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到小丑刀"}, {"stat": "catch_rare", "text": "一晚釣到 2 條稀有魚", "min": 2}],
 		"reward": {"gold": 260}},
-	{"id": "12-3", "chapter": 12, "name": "舊運河區", "teach": "霧裡的運河與水鬼",
-		"intro": "運河兩岸的老屋都空了，有幾間已經塌成瓦礫。起霧的晚上，水裡有東西在動。",
+	{"id": "12-3", "chapter": 12, "name": "舊運河區", "teach": "暗潮：稀有的魚上鉤的機會加倍",
+		"intro": "運河兩岸的老屋都空了，有幾間已經塌成瓦礫。今晚運河裡暗潮湧動，稀有的魚特別多；起霧的晚上，水裡也有別的東西在動。",
 		# User request (12/8, "6B"): the outline puts 12-3 in Fuzhou, on the south bank (Willow, the old altar, the Lin
 		# family - docs/MAIN_STORY_OUTLINE.md §12), so it's the Chinese town's houses and shops gone to ruin, not the
 		# city's streets: weathered hardest, mossy and rust-streaked, a share of them fallen to rubble; its river the
 		# canal, walled, under stone bridges; its plots gone to grass behind broken tile walls; its lanterns mostly
 		# dark; crows, no hens. Its waters stay the ruined city's (the chapter's fish, the night as hard as it was).
-		"rules": {"theme": "china", "waters": "city", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 4,
+		# (user request, 12/10 - the design review's 1.3 B: chapters 7-12 played the same five nights; each map's third
+		# branch has a rule of its own now, made of what the game already has - the free run's curses and nights)
+		"rules": {"theme": "china", "waters": "city", "map": "L", "ponds": [5, 1], "day": 330.0, "quota": 28.0, "ghosts": 2, "meddle": 3, "big_ghost": true, "water_ghost": 1.6, "weather": "foggy", "critters": 4, "rare_mult": 2.0,
 			"mods": {"aged": {"age": 1.0, "moss": 0.75, "rust": 0.35},
 				"river": {"half": Vector2(85.0, 85.0), "canal": true, "bridge": "stone"},
 				"trees": 22,
@@ -421,12 +433,12 @@ const LEVELS := [
 		"reward": {"gold": 300}},
 	{"id": "12-4", "chapter": 12, "name": "塌陷地鐵坑", "teach": "野狗出沒",
 		"intro": "路面整片塌下去，露出淹水的地鐵隧道。野狗在附近遊蕩。",
-		"rules": {"theme": "city", "map": "L", "ponds": [2, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.2}, "critters": 3, "mods": {"animals": {"wolf": 1.5}}, "fish": [], "fish_epic": ["electric_eel"]},
+		"rules": {"wall": 0.4, "theme": "city", "map": "L", "ponds": [2, 1], "day": 330.0, "quota": 30.0, "ghosts": 2, "meddle": 4, "big_ghost": true, "weather": {"FOG": 0.25, "DRIZZLE": 0.2}, "critters": 3, "mods": {"animals": {"wolf": 1.5}}, "fish": [], "fish_epic": ["electric_eel"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到電鰻"}, {"stat": "animal_hit", "text": "沒被野獸撲到", "max": 0}],
 		"reward": {"gold": 340}},
 	{"id": "12-5", "chapter": 12, "name": "河口港區", "teach": "城市的終點",
 		"intro": "河流出海的地方，碼頭和倉庫都荒了。暴風雨中，大魚從海裡游上來。",
-		"rules": {"theme": "city", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 38.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 3, "fish": [], "fish_epic": ["tarpon"]},
+		"rules": {"wall": 0.4, "theme": "city", "map": "XL", "ponds": [5, 1], "day": 360.0, "quota": 38.0, "ghosts": 3, "meddle": 5, "big_ghost": true, "weather": "stormy", "critters": 3, "fish": [], "fish_epic": ["tarpon"]},
 		"stars": [{"stat": "branch_fish", "min": 1, "text": "釣到大海鰱"}, {"stat": "storm", "text": "在暴風雨中撐過去", "min": 1}],
 		"reward": {"gold": 500, "items": {"lure_rainbow": 2}}},
 ]
@@ -474,7 +486,10 @@ const ACHIEVEMENTS := [
 	["chapter_11", "旅程", "田園釣客", "通過第十一章「鄉村」", 300, {"chapter": 11}],
 	["chapter_12", "旅程", "城市拾荒者", "通過第十二章「荒廢都市」", 300, {"chapter": 12}],
 	["stars_45", "旅程", "滿天星", "收集 45 顆星", 200, {"stars": 45}],
-	["stars_75", "旅程", "渡湖紀行", "收集全部 78 顆星", 500, {"stars": 78}],
+	# (user request, 12/10 - the design review's 5.1 B: it said "all 78" - the lake's six chapters' - but any 78 of
+	# the twelve chapters' count, so it says what it is now; C: all the stars, its own)
+	["stars_75", "旅程", "渡湖紀行", "收集 78 顆星", 500, {"stars": 78}],
+	["stars_all", "旅程", "滿天星河", "收集全部 168 顆星", 1000, {"stars": 168}],
 	["catch_100", "釣技", "百尾", "總共釣到 100 條魚", 100, {"life": "catch", "min": 100}],
 	["catch_1000", "釣技", "千尾", "總共釣到 1000 條魚", 500, {"life": "catch", "min": 1000}],
 	["far_50", "釣技", "遠方的回應", "釣到 50 條遠海大魚", 120, {"life": "catch_far", "min": 50}],
@@ -634,7 +649,11 @@ const TUTORIALS := {
 ## crow for the record it has (Raven; the 文物樹 before it); vine - cutting the 文物藤 off a stone with a blade (VineStone):
 ## none before 2-2, the first branch with records (Newspapers.in_branch). book - picking up a book by a house
 ## (BookFind; user request, 12/8 "5A": the books only in the human world): 7-1, the first with one (Books.WHERE).
-const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "1-4", "oxy": "1-5",
+## User request (12/10 - the design review's 1.4 C, "把 1-4 的三樣拆開"): 1-4 taught the small ghosts, the wolves and
+## what more offerings bring all at once; the offerings went to 2-1 (only the ripples there before), with its evil
+## offerings on, and 1-4 and 1-5 have none till then - 1-5's ★★★ (one more offered after the quota) now asks its
+## own lesson's lures.
+const LESSONS := {"bait": "1-2", "mushroom": "1-2", "fight": "1-3", "hunters": "1-4", "offerings": "2-1", "oxy": "1-5",
 	"frost": "3-1", "news": "2-2", "vine": "2-2", "book": "7-1"}
 ## What Willow says of each, the first time it comes up in its lesson's level (aside()): a fight's
 ## first arrow; one of the things near enough (ASIDE_NEAR px) to see.
@@ -1041,6 +1060,14 @@ func hud_hidden(what: String) -> bool:
 
 
 func _apply_world() -> void:
+	# (the design review's 1.2: the share of the bites that are the style's rarest, the wall - FishData.pool_for)
+	FishData.wall_share = float(rules.get("wall", 0.0))
+	# (the design review's 1.3 B: a level's night of its own, as the free run's - one kind everywhere, storm_fish;
+	# the rare ones the likelier, rare_mult)
+	if str(rules.get("storm_fish", "")) != "":
+		FishData.storm_fish = str(rules.storm_fish)
+	if float(rules.get("rare_mult", 1.0)) != 1.0:
+		FishData.rare_mult = float(rules.rare_mult)
 	var size: Vector2 = MAP_SIZES.get(rules.map, MAP_SIZES.L)
 	# User request: the 3D run's map (and its ponds) bigger - the 2D one's
 	# was made for a closer camera.

@@ -621,6 +621,17 @@ var _sell_src := "pack"
 var _sell_tabs := {}
 var _sell_body: VBoxContainer
 var _sell_bag: ItemBoard.BagGrid
+## (the line over the 收購 pane naming the merchant's wanted kind of the day)
+var _wanted_label: Label
+
+
+## "今日收購：鯉魚　價格 ×5" ("" none).
+static func wanted_text() -> String:
+	if Profile.wanted == "" or not FishData.FISH.has(Profile.wanted):
+		return ""
+	return "今日收購：%s　價格 ×%d" % [FishData.FISH[Profile.wanted].name, roundi(Profile.WANTED_MULT)]
+
+
 const SELL_PLACES := [["pack", "包包"], ["stash", "倉庫"], ["tank", "魚缸"], ["box", "魚桶"]]
 
 
@@ -629,6 +640,8 @@ const SELL_PLACES := [["pack", "包包"], ["stash", "倉庫"], ["tank", "魚缸"
 func _fill_sell_pane() -> void:
 	if _sell_body == null:
 		return
+	if _wanted_label != null:
+		_wanted_label.text = wanted_text()
 	for k in _sell_tabs:
 		UiKit.style_tab(_sell_tabs[k], k == _sell_src)
 	_sell_bag.get_parent().visible = _sell_src == "pack"
@@ -674,6 +687,8 @@ func _fill_sell_pane() -> void:
 		var idx := i
 		var fb := FishLife.bar(f)
 		var sub := "腐敗了" if FishLife.state(f) == "rotten" else "%s %d%%" % [fb.label, roundi(float(fb.share) * 100.0)]
+		if Profile.wanted_mult(f) > 1.0:
+			sub = "今日收購 ×%d　%s" % [roundi(Profile.WANTED_MULT), sub]
 		_sell_drag(_card("fish_%s_%d" % [place, i], FishData.icon_of(f), f.get("name", "魚"), sub,
 			FishLife.sale_value(f), func(): _sell_modal({"from": "fish", "list": place, "index": idx}), cards),
 			{"from": "fish", "id": "", "list": place, "index": idx})
@@ -722,6 +737,10 @@ func _build_sell_pane(vendor: Control) -> void:
 		tabs.add_child(b)
 		_sell_tabs[key] = b
 	inner.add_child(tabs)
+	# (user request, 12/10 - the design review's 2.1: the merchant's wanted kind of the day, said over the lists)
+	_wanted_label = UiKit.label("", 15, UiKit.GOLD)
+	_wanted_label.name = "WantedFish"
+	inner.add_child(_wanted_label)
 	_sell_bag = ItemBoard.BagGrid.new(SELL_CELL)
 	_sell_bag.name = "SellBag"
 	_sell_bag.hide_locked = true

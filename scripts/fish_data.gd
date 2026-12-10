@@ -451,6 +451,12 @@ static func waters_for_theme(theme_name: String) -> String:
 ## rolled ("common" / "rare" / "epic") and the water it's cast into (the
 ## purple rare pools hold only the style's own fish and better).
 static func pool_for(water_key: String, zone_key: String, rarity_key: String) -> Array:
+	# (user request, 12/10 - the design review's 1.2: the sea branches' wall - four bites in ten a fish no rod lands
+	# alone - in the human world's last two branches of each map too) WALL's share of the bites in a level with
+	# one (rules.wall, Campaign) are the style's rarest, an epic fish asking two stats past any rod's: without fish
+	# carried for their stats, the quota's made of the rest. The epic rolls keep their own pool (it holds it too).
+	if wall_share > 0.0 and rarity_key != "epic" and STYLE_FISH.has(water_key) and randf() < wall_share:
+		return [STYLE_FISH[water_key][1]]
 	# (user request - the maps' branches: each its own fish - branch_fish with the rare ones and now and
 	# then an everyday catch, branch_epic with the rarest - and a fish that's some branch's own found
 	# only in that branch)
@@ -507,6 +513,9 @@ const STYLE_OWN_CHANCE := 0.3
 static var branch_fish: Array = []
 static var branch_epic: Array = []
 const BRANCH_EVERYDAY := 0.12
+## (the design review's 1.2) this run's share of the bites that are its style's rarest - its level's rules.wall
+## (0 none; set by Campaign for the run, as the branch's fish are).
+static var wall_share := 0.0
 
 ## User request (free mode's nights - Campaign.FREE_EVENTS): tonight's storm of one kind (its id, ""
 ## none): STORM_SHARE of the everyday catches it, GOLDEN_CHANCE of those golden - worth GOLDEN_VALUE
